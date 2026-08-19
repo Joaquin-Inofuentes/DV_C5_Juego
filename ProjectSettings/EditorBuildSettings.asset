@@ -26,4 +26,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Tests/EscenaPerdiste.unity
     guid: 822702750afe99c43a40cd9ffdf9670c
-  m_configObjects: {}
+  m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 8e7c3bc1c48c41e4881d6190fa1c8322, type: 2}
+    com.unity.localization.settings: {fileID: 11400000, guid: e50ef76e32af58c459339267b4a908a0, type: 2}
