@@ -57,6 +57,27 @@ namespace Redes.Views
             return system;
         }
 
+        public static ParticleSystem CreateShockwave(Material material, Transform parent)
+        {
+            ParticleSystem system = Create("ShockwaveTemplate", material, parent, ParticleSystemRenderMode.HorizontalBillboard);
+            var main = system.main;
+            main.duration = 0.1f;
+            main.startLifetime = 0.55f;
+            main.startSpeed = 0f;
+            main.startSize = 1f;
+            main.startColor = new Color(0.2f, 1f, 0.3f, 0.65f);
+
+            Burst(system, 1);
+            Shape(system, ParticleSystemShapeType.Circle, 0f, 0.01f);
+
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.1f), new Keyframe(0.6f, 0.95f), new Keyframe(1f, 1f)));
+
+            FadeOut(system, new Color(0.1f, 0.8f, 0.2f), fadeStart: 0.1f);
+            return system;
+        }
+
         private static ParticleSystem Create(string name, Material material, Transform parent, ParticleSystemRenderMode mode)
         {
             var go = new GameObject(name);

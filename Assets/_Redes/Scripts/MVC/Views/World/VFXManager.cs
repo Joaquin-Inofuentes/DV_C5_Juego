@@ -31,6 +31,8 @@ namespace Redes.Views
         private ParticleSystem _bloodTemplate;
         private ParticleSystem _splatTemplate;
         private ParticleSystem _debrisTemplate;
+        private List<ParticleSystem> _shockwavePool = new List<ParticleSystem>();
+        private ParticleSystem _shockwaveTemplate;
 
         private const float GroundSplatHeight = 0.03f;
 
@@ -62,6 +64,8 @@ namespace Redes.Views
             FillPool(_bloodPool, _bloodTemplate);
             FillPool(_splatPool, _splatTemplate);
             FillPool(_debrisPool, _debrisTemplate);
+            _shockwaveTemplate = ParticleFactory.CreateShockwave(_particleMaterial, transform);
+            FillPool(_shockwavePool, _shockwaveTemplate);
         }
 
         private void FillPool(List<ParticleSystem> pool, ParticleSystem prefab)
@@ -136,6 +140,15 @@ namespace Redes.Views
         {
             Activate(GetFromPool(_debrisPool, _debrisTemplate), position + Vector3.up * 0.5f, Quaternion.identity);
             RedesLog.Info(RedesLog.VFX, $"Debris burst at {position}");
+        }
+
+        /// <summary>Expanding ground shockwave for explosions; its diameter matches the blast radius.</summary>
+        public void PlayShockwave(Vector3 position, float radius)
+        {
+            ParticleSystem wave = GetFromPool(_shockwavePool, _shockwaveTemplate);
+            Activate(wave, position + Vector3.up * 0.15f, Quaternion.identity);
+            if (wave != null) wave.transform.localScale = Vector3.one * (radius * 2f);
+            RedesLog.Info(RedesLog.VFX, $"Shockwave at {position} radius {radius:F1}");
         }
 
         public void PlayMuzzleFlash(Transform muzzlePoint)

@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using System.Collections;
 using Redes.Player;
 using Redes.Core;
+using Redes.Views;
 
 namespace Redes.Combat
 {
@@ -276,52 +277,7 @@ namespace Redes.Combat
                 Destroy(_explosionParticles.gameObject, 4.0f);
             }
 
-            StartCoroutine(GreenExplosionSphereRoutine());
-        }
-
-        private IEnumerator GreenExplosionSphereRoutine()
-        {
-            GameObject greenSphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            greenSphere.transform.position = transform.position;
-
-            Collider col = greenSphere.GetComponent<Collider>();
-            if (col != null) Destroy(col);
-
-            Renderer rend = greenSphere.GetComponent<Renderer>();
-            Material greenMat = new Material(Shader.Find("Standard"));
-            greenMat.color = new Color(0f, 1f, 0f, 0.5f);
-            
-            greenMat.SetFloat("_Mode", 3);
-            greenMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            greenMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            greenMat.SetInt("_ZWrite", 0);
-            greenMat.DisableKeyword("_ALPHATEST_ON");
-            greenMat.EnableKeyword("_ALPHABLEND_ON");
-            greenMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            greenMat.renderQueue = 3000;
-            rend.material = greenMat;
-
-            float duration = 0.5f;
-            float elapsed = 0f;
-            // The primitive sphere has diameter 1, so the radius needs a scale of radius * 2.
-            float maxScale = _explosionRadius * 2f;
-
-            while (elapsed < duration)
-            {
-                elapsed += Time.deltaTime;
-                float progress = elapsed / duration;
-
-                float currentScale = Mathf.Lerp(0.1f, maxScale, Mathf.Sin(progress * Mathf.PI));
-                greenSphere.transform.localScale = Vector3.one * currentScale;
-
-                Color c = greenMat.color;
-                c.a = Mathf.Lerp(0.5f, 0f, progress);
-                greenMat.color = c;
-
-                yield return null;
-            }
-
-            Destroy(greenSphere);
+            VFXManager.Instance?.PlayShockwave(transform.position, _explosionRadius);
         }
     }
 }
