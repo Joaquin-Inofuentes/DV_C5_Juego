@@ -43,7 +43,7 @@ namespace Redes.Combat
             _health -= amount;
             if (_health > 0) return;
 
-            if (_network == null) _network = FindFirstObjectByType<MatchNetworkController>();
+            if (_network == null) _network = FindAnyObjectByType<MatchNetworkController>();
             _network?.RpcPropDestroyed(DestructibleRegistry.IdOf(this));
         }
 

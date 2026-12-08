@@ -128,7 +128,7 @@ namespace Redes.Views
             if (_eventBus != null || Time.unscaledTime < _nextBindTime) return;
             _nextBindTime = Time.unscaledTime + 0.5f;
 
-            var netPlayers = FindObjectsByType<Redes.Player.NetworkPlayer>(FindObjectsSortMode.None);
+            var netPlayers = FindObjectsByType<Redes.Player.NetworkPlayer>();
             foreach (var np in netPlayers)
             {
                 if (np.Object != null && np.Object.IsValid && np.Object.HasInputAuthority)
@@ -216,7 +216,7 @@ namespace Redes.Views
             if (_flow == null && Time.unscaledTime >= _nextLookupTime)
             {
                 _nextLookupTime = Time.unscaledTime + 0.5f;
-                _flow = FindFirstObjectByType<Redes.Controllers.GameFlowController>();
+                _flow = FindAnyObjectByType<Redes.Controllers.GameFlowController>();
             }
 
             return _flow != null && _flow.Phase == Redes.Core.GamePhase.Playing;

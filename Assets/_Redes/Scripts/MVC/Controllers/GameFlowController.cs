@@ -153,7 +153,7 @@ namespace Redes.Controllers
         public void TriggerReturnToLobby()
         {
             _hostService?.Shutdown();
-            FindFirstObjectByType<ResultView>()?.HideResult();
+            FindAnyObjectByType<ResultView>()?.HideResult();
 
             _model.SetPhase(GamePhase.MainMenu);
             LoadingScreenView.Instance?.ShowLoading("RETURNING TO MENU...");

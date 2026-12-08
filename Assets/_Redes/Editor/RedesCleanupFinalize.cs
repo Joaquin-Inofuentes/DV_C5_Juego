@@ -12,7 +12,7 @@ namespace Redes.EditorTools
             var deathPanel = GameObject.Find("DeathScreenPanel");
             if (deathPanel != null) Object.DestroyImmediate(deathPanel);
             int removed = 0;
-            foreach (var go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var go in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include))
                 removed += GameObjectUtility.RemoveMonoBehavioursWithMissingScript(go);
             Debug.Log($"[REDES][TEST] removed {removed} missing-script components");
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);

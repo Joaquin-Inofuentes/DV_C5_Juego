@@ -17,7 +17,7 @@ namespace Redes.Player
             var playerObject = runner.GetPlayerObject(player);
             if (playerObject != null) return playerObject;
 
-            foreach (var networkPlayer in UnityEngine.Object.FindObjectsByType<NetworkPlayer>(FindObjectsSortMode.None))
+            foreach (var networkPlayer in UnityEngine.Object.FindObjectsByType<NetworkPlayer>())
             {
                 if (networkPlayer.Object != null && networkPlayer.Object.InputAuthority == player)
                     return networkPlayer.Object;

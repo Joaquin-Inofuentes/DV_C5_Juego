@@ -195,7 +195,7 @@ namespace Redes.Photon
                     continue;
                 }
 
-                var spawner = FindFirstObjectByType<PlayerSpawner>();
+                var spawner = FindAnyObjectByType<PlayerSpawner>();
                 if (spawner == null || ++_separationAttempts > MaxSeparationAttempts) return true;
 
                 var occupied = new System.Collections.Generic.List<Vector3> { players[0].transform.position };
@@ -344,7 +344,7 @@ namespace Redes.Photon
         private IEnumerator ReturnToLobbyAfterDelay()
         {
             yield return new WaitForSeconds(AutoReturnDelaySeconds);
-            FindFirstObjectByType<GameFlowController>()?.TriggerReturnToLobby();
+            FindAnyObjectByType<GameFlowController>()?.TriggerReturnToLobby();
         }
 
         private IEnumerator RematchSequence()
@@ -369,7 +369,7 @@ namespace Redes.Photon
 
         private MatchController ResolveMatchController()
         {
-            if (_matchController == null) _matchController = FindFirstObjectByType<MatchController>();
+            if (_matchController == null) _matchController = FindAnyObjectByType<MatchController>();
             return _matchController;
         }
 

@@ -12,7 +12,7 @@ namespace Redes.EditorTools
         {
             EditorSceneManager.OpenScene("Assets/_Redes/Scenes/Game.unity");
             var seen = new HashSet<string>();
-            foreach (var renderer in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var renderer in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include))
                 Inspect(renderer, seen);
 
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Redes", "Assets/Prefabs" }))

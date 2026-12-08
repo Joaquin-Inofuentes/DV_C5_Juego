@@ -38,7 +38,7 @@ namespace Redes.EditorTools
                 var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
                 camera.targetTexture = rt;
 
-                foreach (var canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (var canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include))
                 {
                     canvas.renderMode = RenderMode.ScreenSpaceCamera;
                     canvas.worldCamera = camera;
@@ -62,12 +62,12 @@ namespace Redes.EditorTools
 
         private static System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, Action>> States()
         {
-            var main = UnityEngine.Object.FindFirstObjectByType<MainMenuView>(FindObjectsInactive.Include);
-            var lobby = UnityEngine.Object.FindFirstObjectByType<LobbyView>(FindObjectsInactive.Include);
-            var hud = UnityEngine.Object.FindFirstObjectByType<GameHudView>(FindObjectsInactive.Include);
-            var timer = UnityEngine.Object.FindFirstObjectByType<MatchTimerView>(FindObjectsInactive.Include);
-            var result = UnityEngine.Object.FindFirstObjectByType<ResultView>(FindObjectsInactive.Include);
-            var loading = UnityEngine.Object.FindFirstObjectByType<LoadingScreenView>(FindObjectsInactive.Include);
+            var main = UnityEngine.Object.FindAnyObjectByType<MainMenuView>(FindObjectsInactive.Include);
+            var lobby = UnityEngine.Object.FindAnyObjectByType<LobbyView>(FindObjectsInactive.Include);
+            var hud = UnityEngine.Object.FindAnyObjectByType<GameHudView>(FindObjectsInactive.Include);
+            var timer = UnityEngine.Object.FindAnyObjectByType<MatchTimerView>(FindObjectsInactive.Include);
+            var result = UnityEngine.Object.FindAnyObjectByType<ResultView>(FindObjectsInactive.Include);
+            var loading = UnityEngine.Object.FindAnyObjectByType<LoadingScreenView>(FindObjectsInactive.Include);
 
             var list = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, Action>>();
             void Add(string name, Action action) => list.Add(new System.Collections.Generic.KeyValuePair<string, Action>(name, action));
@@ -129,15 +129,15 @@ namespace Redes.EditorTools
             }
             foreach (var view in new MonoBehaviour[]
             {
-                UnityEngine.Object.FindFirstObjectByType<MainMenuView>(FindObjectsInactive.Include),
-                UnityEngine.Object.FindFirstObjectByType<LobbyView>(FindObjectsInactive.Include),
-                UnityEngine.Object.FindFirstObjectByType<LoadingScreenView>(FindObjectsInactive.Include)
+                UnityEngine.Object.FindAnyObjectByType<MainMenuView>(FindObjectsInactive.Include),
+                UnityEngine.Object.FindAnyObjectByType<LobbyView>(FindObjectsInactive.Include),
+                UnityEngine.Object.FindAnyObjectByType<LoadingScreenView>(FindObjectsInactive.Include)
             }) view.gameObject.SetActive(false);
 
-            UnityEngine.Object.FindFirstObjectByType<GameHudView>(FindObjectsInactive.Include).SetVisible(false);
-            var result = UnityEngine.Object.FindFirstObjectByType<ResultView>(FindObjectsInactive.Include);
+            UnityEngine.Object.FindAnyObjectByType<GameHudView>(FindObjectsInactive.Include).SetVisible(false);
+            var result = UnityEngine.Object.FindAnyObjectByType<ResultView>(FindObjectsInactive.Include);
             result.HideResult();
-            var loading = UnityEngine.Object.FindFirstObjectByType<LoadingScreenView>(FindObjectsInactive.Include);
+            var loading = UnityEngine.Object.FindAnyObjectByType<LoadingScreenView>(FindObjectsInactive.Include);
             loading.HideLoading();
         }
 

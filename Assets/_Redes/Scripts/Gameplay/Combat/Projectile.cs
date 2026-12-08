@@ -125,7 +125,7 @@ namespace Redes.Combat
 
         private void PlaySparkAt(Collider hit)
         {
-            var matchNet = FindFirstObjectByType<MatchNetworkController>();
+            var matchNet = FindAnyObjectByType<MatchNetworkController>();
             if (matchNet == null) return;
 
             Vector3 normal = (transform.position - hit.bounds.center).normalized;

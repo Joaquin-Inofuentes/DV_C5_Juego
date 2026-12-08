@@ -27,7 +27,7 @@ namespace Redes.Controllers
             get
             {
                 if (_matchNetworkController == null || _matchNetworkController.Object == null || !_matchNetworkController.Object.IsValid)
-                    _matchNetworkController = FindFirstObjectByType<MatchNetworkController>();
+                    _matchNetworkController = FindAnyObjectByType<MatchNetworkController>();
                 return _matchNetworkController;
             }
         }

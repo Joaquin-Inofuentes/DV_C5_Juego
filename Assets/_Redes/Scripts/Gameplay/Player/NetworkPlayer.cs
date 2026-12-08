@@ -116,7 +116,7 @@ namespace Redes.Player
         [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
         public void RpcNotifyHitMarker()
         {
-            var cursor = FindFirstObjectByType<Redes.Views.CustomCursorView>();
+            var cursor = FindAnyObjectByType<Redes.Views.CustomCursorView>();
             if (cursor != null)
             {
                 cursor.TriggerHit();
@@ -143,7 +143,7 @@ namespace Redes.Player
 
             if (Object.HasInputAuthority)
             {
-                var pc = FindFirstObjectByType<Redes.Controllers.HudController>();
+                var pc = FindAnyObjectByType<Redes.Controllers.HudController>();
                 pc?.Bind(this);
                 UpdateCamera();
             }

@@ -263,7 +263,7 @@ namespace Redes.Photon
 
         private void MarkOpponentLeft()
         {
-            FindFirstObjectByType<ResultView>()?.MarkOpponentLeft();
+            FindAnyObjectByType<ResultView>()?.MarkOpponentLeft();
         }
 
         public void OnConnectedToServer(NetworkRunner runner)
@@ -306,7 +306,7 @@ namespace Redes.Photon
             IsRunning = false;
             _isInSession = false;
             _gameRunner = null;
-            FindFirstObjectByType<GameFlowController>()?.TriggerReturnToLobby();
+            FindAnyObjectByType<GameFlowController>()?.TriggerReturnToLobby();
 
             if (shutdownReason != ShutdownReason.Ok && shutdownReason != ShutdownReason.GameClosed)
                 OnConnectionFailed?.Invoke($"Session ended: {shutdownReason}");

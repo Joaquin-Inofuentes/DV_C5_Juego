@@ -41,7 +41,7 @@ namespace Redes.EditorTools
 
         private static void AssignParticleMaterial(Material particle)
         {
-            var vfx = Object.FindFirstObjectByType<VFXManager>();
+            var vfx = Object.FindAnyObjectByType<VFXManager>();
             var so = new SerializedObject(vfx);
             so.FindProperty("_particleMaterial").objectReferenceValue = particle;
             so.ApplyModifiedProperties();
@@ -68,7 +68,7 @@ namespace Redes.EditorTools
             if (existing != null) Object.DestroyImmediate(existing.gameObject);
 
             Sprite ring = AssetDatabase.LoadAssetAtPath<Sprite>(RingPath);
-            Font font = Object.FindFirstObjectByType<ResultView>().GetComponentInChildren<Text>(true).font;
+            Font font = Object.FindAnyObjectByType<ResultView>().GetComponentInChildren<Text>(true).font;
 
             var root = NewUi("MatchTimer", canvas.transform);
             Anchor(root, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(170f, 170f));
@@ -102,7 +102,7 @@ namespace Redes.EditorTools
             so.FindProperty("_captionText").objectReferenceValue = caption;
             so.ApplyModifiedProperties();
 
-            var match = Object.FindFirstObjectByType<MatchController>();
+            var match = Object.FindAnyObjectByType<MatchController>();
             var matchSo = new SerializedObject(match);
             matchSo.FindProperty("_timerView").objectReferenceValue = view;
             matchSo.ApplyModifiedProperties();
@@ -126,7 +126,7 @@ namespace Redes.EditorTools
 
         private static void MakeBuildingsDestructible(AudioClip breakSound)
         {
-            foreach (var feedback in Object.FindObjectsByType<ObstacleHitFeedback>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var feedback in Object.FindObjectsByType<ObstacleHitFeedback>(FindObjectsInactive.Include))
             {
                 Transform building = feedback.transform.parent;
                 if (building == null || !building.name.StartsWith("Building_")) continue;
@@ -153,7 +153,7 @@ namespace Redes.EditorTools
             Bounds bounds = ground.GetComponentInChildren<Renderer>().bounds;
 
             var spawns = new List<Vector3>();
-            foreach (var spawn in GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            foreach (var spawn in GameObject.FindObjectsByType<Transform>())
                 if (spawn.name.StartsWith("SpawnPoint_")) spawns.Add(spawn.position);
 
             Physics.SyncTransforms();

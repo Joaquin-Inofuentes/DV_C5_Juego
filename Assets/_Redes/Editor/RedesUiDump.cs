@@ -13,7 +13,7 @@ namespace Redes.EditorTools
         {
             EditorSceneManager.OpenScene("Assets/_Redes/Scenes/Game.unity", OpenSceneMode.Single);
             var sb = new StringBuilder("[REDES][TEST] UIDUMP\n");
-            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include))
             {
                 var scaler = canvas.GetComponent<CanvasScaler>();
                 sb.AppendLine($"CANVAS {canvas.name} mode={canvas.renderMode} scaler={(scaler ? scaler.uiScaleMode + " ref=" + scaler.referenceResolution + " match=" + scaler.matchWidthOrHeight : "none")}");

@@ -55,7 +55,7 @@ namespace Redes.EditorTools
             PrefabUtility.UnloadPrefabContents(crate);
 
             EditorSceneManager.OpenScene("Assets/_Redes/Scenes/Game.unity", OpenSceneMode.Single);
-            foreach (var prop in Object.FindObjectsByType<DestructibleProp>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var prop in Object.FindObjectsByType<DestructibleProp>(FindObjectsInactive.Include))
             {
                 var so = new SerializedObject(prop);
                 var target = so.FindProperty("_target").objectReferenceValue as GameObject;

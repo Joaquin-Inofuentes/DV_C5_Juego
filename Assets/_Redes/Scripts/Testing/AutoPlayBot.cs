@@ -76,7 +76,7 @@ namespace Redes.Testing
 
             Flow.OpenLobby();
             yield return WaitFor(() => Flow.Phase == GamePhase.Lobby, 10f, "lobby opened");
-            FindFirstObjectByType<LobbyView>().SetUsername(_botName);
+            FindAnyObjectByType<LobbyView>().SetUsername(_botName);
             yield return new WaitForSeconds(_role == "host" ? 4f : 1f);
 
             if (_role == "host") yield return HostRoom();
@@ -93,7 +93,7 @@ namespace Redes.Testing
 
             if (_rematch)
             {
-                FindFirstObjectByType<ResultView>().TriggerRetry();
+                FindAnyObjectByType<ResultView>().TriggerRetry();
                 RedesLog.Info(RedesLog.TEST, "retry clicked");
                 yield return WaitFor(() => Flow != null && Flow.Phase == GamePhase.Playing && !ResultShowing, 60f, "rematch started");
                 yield return WaitFor(() => MatchRules.Phase == MatchPhase.Countdown || MatchRules.IsPlaying, 30f, "rematch countdown started");
@@ -102,7 +102,7 @@ namespace Redes.Testing
                 yield return PlayMatch(2);
             }
 
-            FindFirstObjectByType<ResultView>().TriggerLobby();
+            FindAnyObjectByType<ResultView>().TriggerLobby();
             RedesLog.Info(RedesLog.TEST, "back to menu clicked");
             yield return WaitFor(() => Flow != null && Flow.Phase == GamePhase.MainMenu && !ResultShowing, 30f, "returned to main menu");
             yield return new WaitForSeconds(1f);
@@ -122,7 +122,7 @@ namespace Redes.Testing
             if (!RedesLog.HasArgument("-uitest")) yield break;
 
             var eventSystem = EventSystem.current;
-            foreach (Button button in FindObjectsByType<Button>(FindObjectsSortMode.None).OrderBy(b => b.name))
+            foreach (Button button in FindObjectsByType<Button>().OrderBy(b => b.name))
             {
                 if (!button.isActiveAndEnabled || !button.interactable) continue;
 
@@ -167,7 +167,7 @@ namespace Redes.Testing
         private IEnumerator HostRoom()
         {
             yield return ProbeButtons("lobby");
-            FindFirstObjectByType<LobbyView>().SetUsername(_botName);
+            FindAnyObjectByType<LobbyView>().SetUsername(_botName);
             Flow.CreateRoom();
             yield return WaitFor(() => Flow.Phase == GamePhase.WaitingForPlayers, 30f, "host waiting for opponent");
             yield return new WaitForSeconds(0.5f);
@@ -184,7 +184,7 @@ namespace Redes.Testing
             };
 
             yield return ProbeButtons("lobby");
-            FindFirstObjectByType<LobbyView>().SetUsername(_botName);
+            FindAnyObjectByType<LobbyView>().SetUsername(_botName);
             yield return WaitFor(() => target != null, 90f, "room visible in lobby");
             yield return new WaitForSeconds(0.5f);
             yield return Shot("room_list");
@@ -251,7 +251,7 @@ namespace Redes.Testing
             TryGetPlayers(out self, out other);
             float selfMoved = self != null ? Vector3.Distance(selfStart, self.transform.position) : -1f;
             float otherMoved = other != null ? Vector3.Distance(otherStart, other.transform.position) : -1f;
-            int bullets = FindObjectsByType<Projectile>(FindObjectsSortMode.None).Length;
+            int bullets = FindObjectsByType<Projectile>().Length;
             RedesLog.Info(RedesLog.TEST, string.Format(CultureInfo.InvariantCulture,
                 "after-result m{0}: phase={1} selfMoved={2:F2} otherMoved={3:F2} bullets={4}",
                 number, MatchRules.Phase, selfMoved, otherMoved, bullets));
@@ -317,7 +317,7 @@ namespace Redes.Testing
         {
             self = null;
             other = null;
-            foreach (NetworkPlayer player in FindObjectsByType<NetworkPlayer>(FindObjectsSortMode.None))
+            foreach (NetworkPlayer player in FindObjectsByType<NetworkPlayer>())
             {
                 if (player.Object == null || !player.Object.IsValid) continue;
                 if (player.Object.HasInputAuthority) self = player;
@@ -331,13 +331,13 @@ namespace Redes.Testing
             return TryGetPlayers(out NetworkPlayer self, out _) ? self.Health.CurrentHealth : int.MaxValue;
         }
 
-        private static GameFlowController Flow => FindFirstObjectByType<GameFlowController>();
+        private static GameFlowController Flow => FindAnyObjectByType<GameFlowController>();
 
         private static bool ResultShowing
         {
             get
             {
-                var view = FindFirstObjectByType<ResultView>();
+                var view = FindAnyObjectByType<ResultView>();
                 return view != null && view.IsShowing;
             }
         }

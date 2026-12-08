@@ -24,7 +24,7 @@ namespace Redes.EditorTools
             _panelSprite = AssetDatabase.LoadAssetAtPath<Sprite>(PanelSpritePath);
 
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            Font font = Object.FindFirstObjectByType<ResultView>().GetComponentInChildren<Text>(true).font;
+            Font font = Object.FindAnyObjectByType<ResultView>().GetComponentInChildren<Text>(true).font;
 
             StyleScalers();
             StyleMainMenu(font);
@@ -51,7 +51,7 @@ namespace Redes.EditorTools
 
         private static void StyleScalers()
         {
-            foreach (var scaler in Object.FindObjectsByType<CanvasScaler>(FindObjectsSortMode.None))
+            foreach (var scaler in Object.FindObjectsByType<CanvasScaler>())
             {
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
                 scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -65,7 +65,7 @@ namespace Redes.EditorTools
 
         private static void StyleMainMenu(Font font)
         {
-            var menu = Object.FindFirstObjectByType<MainMenuView>(FindObjectsInactive.Include).transform;
+            var menu = Object.FindAnyObjectByType<MainMenuView>(FindObjectsInactive.Include).transform;
             StyleLabel(menu.Find("Title"), font, 104, FontStyle.Bold, new Color(1f, 0.56f, 0.2f), outline: true);
             StyleLabel(menu.Find("Subtitle"), font, 40, FontStyle.Normal, Color.white, outline: true);
 
@@ -84,7 +84,7 @@ namespace Redes.EditorTools
 
         private static void StyleLobby(Font font)
         {
-            Transform lobby = Object.FindFirstObjectByType<LobbyView>(FindObjectsInactive.Include).transform;
+            Transform lobby = Object.FindAnyObjectByType<LobbyView>(FindObjectsInactive.Include).transform;
             var lobbyRect = (RectTransform)lobby;
             lobbyRect.anchorMin = Vector2.zero;
             lobbyRect.anchorMax = Vector2.one;
@@ -190,7 +190,7 @@ namespace Redes.EditorTools
 
         private static void StyleResult(Font font)
         {
-            Transform result = Object.FindFirstObjectByType<ResultView>(FindObjectsInactive.Include).transform;
+            Transform result = Object.FindAnyObjectByType<ResultView>(FindObjectsInactive.Include).transform;
             Transform panel = result.Find("ResultPanel");
 
             Transform card = panel.Find("Card");
@@ -240,8 +240,8 @@ namespace Redes.EditorTools
 
         private static void StyleHudCompanions()
         {
-            var hud = Object.FindFirstObjectByType<GameHudView>(FindObjectsInactive.Include);
-            var timer = Object.FindFirstObjectByType<MatchTimerView>(FindObjectsInactive.Include);
+            var hud = Object.FindAnyObjectByType<GameHudView>(FindObjectsInactive.Include);
+            var timer = Object.FindAnyObjectByType<MatchTimerView>(FindObjectsInactive.Include);
             Transform teleport = hud.transform.parent.Find("TeleportHud");
 
             var so = new SerializedObject(hud);

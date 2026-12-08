@@ -68,7 +68,7 @@ namespace Redes.Controllers
         private void CollectActiveEntities()
         {
             _activeEntities.Clear();
-            var players = FindObjectsByType<Redes.Player.NetworkPlayer>(FindObjectsSortMode.None);
+            var players = FindObjectsByType<Redes.Player.NetworkPlayer>();
             foreach (var p in players)
             {
                 if (p.IsActive)
