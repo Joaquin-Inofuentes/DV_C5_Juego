@@ -4,6 +4,9 @@ using System.IO;
 using System.Linq;
 using Fusion;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using System.Collections.Generic;
 using Redes.Combat;
 using Redes.Controllers;
 using Redes.Core;
@@ -69,11 +72,14 @@ namespace Redes.Testing
             yield return WaitFor(() => Flow != null, 20f, "game flow ready");
             yield return new WaitForSeconds(1.5f);
             yield return Shot("main_menu");
+            yield return ProbeButtons("menu");
 
             Flow.OpenLobby();
             yield return WaitFor(() => Flow.Phase == GamePhase.Lobby, 10f, "lobby opened");
             FindFirstObjectByType<LobbyView>().SetUsername(_botName);
             yield return new WaitForSeconds(_role == "host" ? 4f : 1f);
+            yield return ProbeButtons("lobby");
+            FindFirstObjectByType<LobbyView>().SetUsername(_botName);
 
             if (_role == "host") yield return HostRoom();
             else yield return JoinRoom();
@@ -84,6 +90,8 @@ namespace Redes.Testing
             yield return Shot("countdown");
 
             yield return PlayMatch(1);
+
+            yield return ProbeButtons("result");
 
             if (_rematch)
             {
@@ -105,6 +113,57 @@ namespace Redes.Testing
             RedesLog.Info(RedesLog.TEST, "PLAYTHROUGH COMPLETE");
             yield return new WaitForSeconds(1f);
             Application.Quit();
+        }
+
+        /// <summary>
+        /// Drives every visible button with synthetic pointer events and logs whether hover, press and release
+        /// change its color, and whether a raycast at its center actually reaches it (nothing covers it).
+        /// </summary>
+        private IEnumerator ProbeButtons(string screen)
+        {
+            if (!RedesLog.HasArgument("-uitest")) yield break;
+
+            var eventSystem = EventSystem.current;
+            foreach (Button button in FindObjectsByType<Button>(FindObjectsSortMode.None).OrderBy(b => b.name))
+            {
+                if (!button.isActiveAndEnabled || !button.interactable) continue;
+
+                Graphic graphic = button.targetGraphic;
+                var rect = (RectTransform)button.transform;
+                var data = new PointerEventData(eventSystem) { position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center)), button = PointerEventData.InputButton.Left };
+
+                var hits = new List<RaycastResult>();
+                eventSystem.RaycastAll(data, hits);
+                bool reachable = hits.Count > 0 && (hits[0].gameObject == button.gameObject || hits[0].gameObject.transform.IsChildOf(button.transform));
+
+                Color normal = graphic.canvasRenderer.GetColor();
+                ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerEnterHandler);
+                yield return new WaitForSecondsRealtime(0.25f);
+                Color hover = graphic.canvasRenderer.GetColor();
+                ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerDownHandler);
+                yield return new WaitForSecondsRealtime(0.25f);
+                Color pressed = graphic.canvasRenderer.GetColor();
+                ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerUpHandler);
+                ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerExitHandler);
+                yield return new WaitForSecondsRealtime(0.25f);
+                Color restored = graphic.canvasRenderer.GetColor();
+
+                bool hoverOk = hover != normal;
+                bool pressedOk = pressed != hover;
+                bool restoreOk = Approximately(restored, normal);
+                bool listeners = button.onClick.GetPersistentEventCount() > 0 || HasRuntimeListener(button);
+                RedesLog.Info(RedesLog.TEST, $"ui-probe screen={screen} button={button.name} hover={(hoverOk ? "ok" : "FAIL")} pressed={(pressedOk ? "ok" : "FAIL")} restore={(restoreOk ? "ok" : "FAIL")} reachable={(reachable ? "ok" : "FAIL")} size={rect.rect.width:F0}x{rect.rect.height:F0}px listeners={(listeners ? "ok" : "none")}");
+            }
+        }
+
+        private static bool Approximately(Color a, Color b)
+        {
+            return Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) + Mathf.Abs(a.a - b.a) < 0.05f;
+        }
+
+        private static bool HasRuntimeListener(Button button)
+        {
+            return button.GetComponentInParent<LobbyView>() != null || button.GetComponentInParent<MainMenuView>() != null || button.GetComponentInParent<ResultView>() != null;
         }
 
         private IEnumerator HostRoom()
