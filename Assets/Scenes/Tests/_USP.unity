@@ -14920,11 +14920,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1515516152863043292, guid: ba4361ce76647c04993a87a373e4ff6c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -9.72
+      value: 0.74
       objectReference: {fileID: 0}
     - target: {fileID: 1515516152863043292, guid: ba4361ce76647c04993a87a373e4ff6c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.21
+      value: 29.44
       objectReference: {fileID: 0}
     - target: {fileID: 1515516152863043292, guid: ba4361ce76647c04993a87a373e4ff6c, type: 3}
       propertyPath: m_LocalPosition.z
@@ -23443,7 +23443,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1340809799
 RectTransform:
   m_ObjectHideFlags: 0
@@ -29256,10 +29256,10 @@ RectTransform:
   - {fileID: 1467939676}
   m_Father: {fileID: 1977769888}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 395.96002}
-  m_SizeDelta: {x: -1477.27, y: -951.8}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -291}
+  m_SizeDelta: {x: 531.75, y: 284.5}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1685021731
 MonoBehaviour:
@@ -35132,7 +35132,7 @@ PrefabInstance:
       objectReference: {fileID: 8300000, guid: 7b4f8ca2cb0e48645b48d657099454ce, type: 3}
     - target: {fileID: 8879411367877827742, guid: ba4361ce76647c04993a87a373e4ff6c, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8973676155418984376, guid: ba4361ce76647c04993a87a373e4ff6c, type: 3}
       propertyPath: m_Enabled
@@ -37730,18 +37730,6 @@ PrefabInstance:
     - target: {fileID: 2210124867901996439, guid: a9a2fcc0b1fea43468781c3ee6fa5ada, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8146987947287170506, guid: a9a2fcc0b1fea43468781c3ee6fa5ada, type: 3}
-      propertyPath: m_Color.b
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8146987947287170506, guid: a9a2fcc0b1fea43468781c3ee6fa5ada, type: 3}
-      propertyPath: m_Color.g
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8146987947287170506, guid: a9a2fcc0b1fea43468781c3ee6fa5ada, type: 3}
-      propertyPath: m_Color.r
-      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

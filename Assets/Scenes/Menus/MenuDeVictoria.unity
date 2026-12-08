@@ -440,6 +440,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: V_Image
       objectReference: {fileID: 0}
+    - target: {fileID: 2294250326159218675, guid: b0476afed1c74d94c97be253ce7a8cfb, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3167613697842948527, guid: b0476afed1c74d94c97be253ce7a8cfb, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -520,6 +524,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5801148601039503749, guid: b0476afed1c74d94c97be253ce7a8cfb, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 140c768099d77674d9654e085a462059, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -671,8 +671,8 @@ namespace DebugSystem.Editor
             if (circleField != null) circleField.SetValue(deathView, radialImg);
             if (textField != null) textField.SetValue(deathView, countTxt);
 
-            Redes.Views.DeathScreenController deathCtrl = deathPanel.AddComponent<Redes.Views.DeathScreenController>();
-            System.Reflection.FieldInfo viewField = typeof(Redes.Views.DeathScreenController).GetField("_view", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Redes.Controllers.DeathScreenController deathCtrl = deathPanel.AddComponent<Redes.Controllers.DeathScreenController>();
+            System.Reflection.FieldInfo viewField = typeof(Redes.Controllers.DeathScreenController).GetField("_view", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             if (viewField != null) viewField.SetValue(deathCtrl, deathView);
         }
 

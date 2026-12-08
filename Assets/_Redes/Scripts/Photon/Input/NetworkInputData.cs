@@ -1,0 +1,22 @@
+using Fusion;
+using UnityEngine;
+
+namespace Redes.Photon
+{
+    /// <summary>One sample of the local player's input, sent to the host every tick.</summary>
+    public struct NetworkInputData : INetworkInput
+    {
+        public Vector2 Move;
+        /// <summary>World position (x, z) the player is aiming at.</summary>
+        public Vector2 AimDirection;
+        public NetworkButtons Buttons;
+    }
+
+    public enum InputButton
+    {
+        Fire = 0,
+        Reload = 1,
+        Crouch = 2,
+        Teleport = 3
+    }
+}

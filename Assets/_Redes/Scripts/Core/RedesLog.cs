@@ -1,21 +1,21 @@
+using System;
+using System.IO;
+using System.Text;
 using UnityEngine;
 
 namespace Redes.Core
 {
     /// <summary>
-    /// Centralized, flagged debug logger for the whole "Redes" project.
+    /// Central logger. Every message goes to the Unity console and, when enabled, to a
+    /// per-instance log file so two running builds can be audited side by side.
     ///
-    /// WHY THIS EXISTS (SOLID - Single Responsibility):
-    /// All gameplay/network code logs THROUGH this class so the console shows
-    /// consistent, colored flags. The assignment requires seeing very clear
-    /// debug logs, so every system uses one of the channels below.
-    ///
-    /// The actual log STRINGS required by the assignment live where the event
-    /// happens (network, lobby, match, player). This class only formats them.
+    /// Command line switches (all optional):
+    ///   -redeslog &lt;path&gt;   write the log file to this path
+    ///   -peer &lt;name&gt;       tag every line with this peer name (A, B, ...)
+    /// Without -redeslog the file is written to Application.persistentDataPath/Logs.
     /// </summary>
     public static class RedesLog
     {
-        // Flags (channels). Each system uses its own so logs are easy to filter.
         public const string BOOT   = "[REDES][BOOT]";
         public const string NET    = "[REDES][NET]";
         public const string LOBBY  = "[REDES][LOBBY]";
@@ -24,51 +24,110 @@ namespace Redes.Core
         public const string COMBAT = "[REDES][COMBAT]";
         public const string AMMO   = "[REDES][AMMO]";
         public const string VFX    = "[REDES][VFX]";
+        public const string SYNC   = "[REDES][SYNC]";
+        public const string TEST   = "[REDES][TEST]";
+
+        private static readonly object FileGate = new object();
+        private static StreamWriter _file;
+        private static string _peer = "-";
+
+        public static string Peer => _peer;
+        public static string FilePath { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Configure()
+        {
+            _peer = ReadArgument("-peer") ?? "-";
+            string path = ReadArgument("-redeslog") ?? DefaultPath();
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                _file = new StreamWriter(path, false, new UTF8Encoding(false)) { AutoFlush = true };
+                FilePath = path;
+                Application.logMessageReceivedThreaded -= MirrorUnityLog;
+                Application.logMessageReceivedThreaded += MirrorUnityLog;
+                Application.quitting -= Close;
+                Application.quitting += Close;
+                Write("INFO", BOOT, $"log started peer={_peer} file={path} unity={Application.unityVersion} platform={Application.platform}");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"{BOOT} could not open log file '{path}': {ex.Message}");
+            }
+        }
 
         public static void Info(string flag, string message)
         {
-            if (IsSoundOrCursorLog(message))
-            {
-                Debug.Log($"{flag} {message}");
-            }
+            Debug.Log($"{flag} {message}");
         }
 
         public static void Warn(string flag, string message)
         {
-            if (IsSoundOrCursorLog(message))
-            {
-                Debug.LogWarning($"{flag} {message}");
-            }
+            Debug.LogWarning($"{flag} {message}");
         }
 
         public static void Error(string flag, string message)
         {
-            // Siempre mostrar errores del sistema para desarrollo
             Debug.LogError($"{flag} {message}");
-        }
-
-        private static bool IsSoundOrCursorLog(string msg)
-        {
-            if (string.IsNullOrEmpty(msg)) return false;
-            string lower = msg.ToLower();
-            return lower.Contains("sound") || 
-                   lower.Contains("sfx") || 
-                   lower.Contains("audio") || 
-                   lower.Contains("cursor") || 
-                   lower.Contains("teleport");
         }
 
         public static void Trace(string flag, string className, string methodName, string playerContext, string content, string type = "Info")
         {
-            string contextStr = string.IsNullOrEmpty(playerContext) ? "System" : $"Player:{playerContext}";
-            string formatted = $"[{className}::{methodName}] ({contextStr}) -> {content}";
+            string context = string.IsNullOrEmpty(playerContext) ? "System" : $"Player:{playerContext}";
+            string line = $"[{className}::{methodName}] ({context}) -> {content}";
+            if (type == "Warn") Warn(flag, line);
+            else if (type == "Error") Error(flag, line);
+            else Info(flag, line);
+        }
 
-            if (type == "Warn")
-                Warn(flag, formatted);
-            else if (type == "Error")
-                Error(flag, formatted);
-            else
-                Info(flag, formatted);
+        private static void MirrorUnityLog(string condition, string stackTrace, LogType type)
+        {
+            string level = type == LogType.Log ? "INFO" : type == LogType.Warning ? "WARN" : "ERROR";
+            Write(level, null, type == LogType.Error || type == LogType.Exception ? condition + "\n" + stackTrace : condition);
+        }
+
+        private static void Write(string level, string flag, string message)
+        {
+            if (_file == null) return;
+            string line = $"{DateTime.Now:HH:mm:ss.fff} [{_peer}] [{level}] {(flag == null ? string.Empty : flag + " ")}{message}";
+            lock (FileGate)
+            {
+                try { _file.WriteLine(line); }
+                catch (ObjectDisposedException) { }
+            }
+        }
+
+        private static void Close()
+        {
+            lock (FileGate)
+            {
+                _file?.Dispose();
+                _file = null;
+            }
+        }
+
+        private static string DefaultPath()
+        {
+            return Path.Combine(Application.persistentDataPath, "Logs", $"redes_{System.Diagnostics.Process.GetCurrentProcess().Id}.log");
+        }
+
+        public static string ReadArgument(string name)
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+            }
+            return null;
+        }
+
+        public static bool HasArgument(string name)
+        {
+            foreach (string arg in Environment.GetCommandLineArgs())
+            {
+                if (string.Equals(arg, name, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
         }
     }
 }

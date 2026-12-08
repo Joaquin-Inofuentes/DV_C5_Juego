@@ -1,0 +1,55 @@
+using UnityEngine;
+using UnityEngine.UI;
+using Redes.Core;
+
+namespace Redes.Views
+{
+    /// <summary>
+    /// Radial "donut" timer. The ring fills up as the phase runs out and completes exactly when it ends.
+    /// The view only renders what the controller gives it; it knows nothing about the network.
+    /// </summary>
+    public class MatchTimerView : MonoBehaviour
+    {
+        private static readonly Color WaitingColor = new Color(0.6f, 0.6f, 0.7f, 1f);
+        private static readonly Color CountdownColor = new Color(1f, 0.85f, 0.1f, 1f);
+        private static readonly Color PlayingColor = new Color(0.2f, 0.9f, 0.5f, 1f);
+        private static readonly Color UrgentColor = new Color(1f, 0.25f, 0.2f, 1f);
+        private static readonly Color FinishedColor = new Color(0.9f, 0.9f, 0.9f, 1f);
+        private const float UrgentSeconds = 10f;
+
+        [SerializeField] private Image _ring;
+        [SerializeField] private Text _secondsText;
+        [SerializeField] private Text _captionText;
+
+        public void Render(MatchPhase phase, float progress, float remainingSeconds)
+        {
+            switch (phase)
+            {
+                case MatchPhase.WaitingForPlayers:
+                    Apply(0f, WaitingColor, "--", "WAITING FOR PLAYERS");
+                    break;
+                case MatchPhase.Countdown:
+                    Apply(progress, CountdownColor, Mathf.CeilToInt(remainingSeconds).ToString(), "GET READY");
+                    break;
+                case MatchPhase.Playing:
+                    Apply(progress, remainingSeconds <= UrgentSeconds ? UrgentColor : PlayingColor,
+                        Mathf.CeilToInt(remainingSeconds).ToString(), "FIGHT");
+                    break;
+                default:
+                    Apply(1f, FinishedColor, "0", "TIME");
+                    break;
+            }
+        }
+
+        private void Apply(float fill, Color color, string seconds, string caption)
+        {
+            if (_ring != null)
+            {
+                _ring.fillAmount = fill;
+                _ring.color = color;
+            }
+            if (_secondsText != null) _secondsText.text = seconds;
+            if (_captionText != null) _captionText.text = caption;
+        }
+    }
+}

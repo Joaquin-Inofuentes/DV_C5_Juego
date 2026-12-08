@@ -5,43 +5,23 @@ using Fusion;
 namespace Redes.Core
 {
     /// <summary>
-    /// GLOBAL EVENT BUS
-    /// Desacopla la lógica de red de las respuestas visuales/auditivas,
-    /// permitiendo que cualquier sistema (como la UI, Audio o el GameManager)
-    /// se entere de eventos clave sin necesidad de referencias cruzadas directas.
+    /// Global event bus. Decouples network logic from visual/audio responses so any system
+    /// (UI, audio, game flow) can react to key events without direct cross references.
     /// </summary>
     [CreateAssetMenu(fileName = "GameEventBus", menuName = "Redes/Game Event Bus")]
     public class GameEventBus : ScriptableObject
     {
-        // -----------------------
-        // EVENTOS DEL JUGADOR
-        // -----------------------
-
-        /// <summary>
-        /// Se dispara cuando el jugador dispara (útil para animaciones, sonido, UI).
-        /// </summary>
+        /// <summary>Raised when a player fires a shot.</summary>
         public event Action<PlayerRef> OnPlayerShooting;
 
-        /// <summary>
-        /// Se dispara cuando el jugador inicia la recarga.
-        /// </summary>
+        /// <summary>Raised when a player starts reloading.</summary>
         public event Action<PlayerRef> OnPlayerReloadStarted;
 
-        /// <summary>
-        /// Se dispara cuando un jugador recibe daño. 
-        /// Parámetros: victima, nuevaSalud, atacante.
-        /// </summary>
+        /// <summary>Raised when a player takes damage. Arguments: victim, new health, attacker.</summary>
         public event Action<PlayerRef, int, PlayerRef> OnPlayerTookDamage;
 
-        /// <summary>
-        /// Se dispara cuando un jugador muere (salud = 0).
-        /// Parámetros: victima, atacante.
-        /// </summary>
+        /// <summary>Raised when a player dies (health = 0). Arguments: victim, attacker.</summary>
         public event Action<PlayerRef, PlayerRef> OnPlayerDied;
-
-        // -----------------------
-        // MÉTODOS DE DISPARO
-        // -----------------------
 
         public void TriggerPlayerShooting(PlayerRef player)
         {

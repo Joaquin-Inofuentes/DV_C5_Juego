@@ -3741,7 +3741,11 @@ namespace Fusion {
       }
 
       public int GetHashCode(Scene obj) {
+#if UNITY_6000_6_OR_NEWER
+        return obj.handle.GetRawData().GetHashCode();
+#else
         return obj.handle;
+#endif
       }
     }
 
@@ -3898,7 +3902,11 @@ namespace Fusion {
         result.Append("<Invalid>");
       }
 
+#if UNITY_6000_6_OR_NEWER
+      result.Append(", handle:").Append(scene.handle.GetRawData());
+#else
       result.Append(", handle:").Append(scene.handle);
+#endif
       result.Append("]");
       return result.ToString();
     }
