@@ -78,8 +78,6 @@ namespace Redes.Testing
             yield return WaitFor(() => Flow.Phase == GamePhase.Lobby, 10f, "lobby opened");
             FindFirstObjectByType<LobbyView>().SetUsername(_botName);
             yield return new WaitForSeconds(_role == "host" ? 4f : 1f);
-            yield return ProbeButtons("lobby");
-            FindFirstObjectByType<LobbyView>().SetUsername(_botName);
 
             if (_role == "host") yield return HostRoom();
             else yield return JoinRoom();
@@ -168,6 +166,8 @@ namespace Redes.Testing
 
         private IEnumerator HostRoom()
         {
+            yield return ProbeButtons("lobby");
+            FindFirstObjectByType<LobbyView>().SetUsername(_botName);
             Flow.CreateRoom();
             yield return WaitFor(() => Flow.Phase == GamePhase.WaitingForPlayers, 30f, "host waiting for opponent");
             yield return new WaitForSeconds(0.5f);
@@ -183,6 +183,8 @@ namespace Redes.Testing
                 if (open != null) target = open.Name;
             };
 
+            yield return ProbeButtons("lobby");
+            FindFirstObjectByType<LobbyView>().SetUsername(_botName);
             yield return WaitFor(() => target != null, 90f, "room visible in lobby");
             yield return new WaitForSeconds(0.5f);
             yield return Shot("room_list");
