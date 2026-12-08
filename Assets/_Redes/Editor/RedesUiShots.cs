@@ -122,7 +122,7 @@ namespace Redes.EditorTools
 
         private static void ResetVisibility()
         {
-            foreach (string hidden in new[] { "CustomCursorView", "EntityDisplayPanel", "DeathScreenPanel" })
+            foreach (string hidden in new[] { "CustomCursorView", "EntityDisplayPanel" })
             {
                 var go = GameObject.Find(hidden);
                 if (go != null) go.SetActive(false);

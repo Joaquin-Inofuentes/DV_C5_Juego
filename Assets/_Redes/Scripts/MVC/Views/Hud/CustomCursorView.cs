@@ -36,9 +36,6 @@ namespace Redes.Views
         private const float TeleportStartScale = 2.0f;
 
         private Redes.Controllers.GameFlowController _flow;
-        private Redes.Models.GameStateModel _flowModel;
-        private static System.Reflection.FieldInfo _modelField;
-        private bool _offlineTesterPresent;
         private float _nextLookupTime;
         private float _nextBindTime;
 
@@ -141,16 +138,6 @@ namespace Redes.Views
                 }
             }
 
-            // Offline test harness has no NetworkPlayer.
-            if (_eventBus == null)
-            {
-                var tester = FindFirstObjectByType<Redes.Test.OfflinePlayerTester>();
-                if (tester != null)
-                {
-                    _eventBus = tester.GetComponent<PlayerEventBus>();
-                }
-            }
-
             if (_eventBus != null)
             {
                 _eventBus.OnShoot       += HandleShoot;
@@ -228,20 +215,11 @@ namespace Redes.Views
         {
             if (_flow == null && Time.unscaledTime >= _nextLookupTime)
             {
-                _flowModel = null;
                 _nextLookupTime = Time.unscaledTime + 0.5f;
                 _flow = FindFirstObjectByType<Redes.Controllers.GameFlowController>();
-                _offlineTesterPresent = _flow == null && FindFirstObjectByType<Redes.Test.OfflinePlayerTester>() != null;
-                if (_flow != null)
-                {
-                    // GameFlowController exposes no phase accessor; read its private model once.
-                    _modelField ??= typeof(Redes.Controllers.GameFlowController).GetField("_model", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    _flowModel = _modelField?.GetValue(_flow) as Redes.Models.GameStateModel;
-                }
             }
 
-            if (_flow != null && _flowModel != null) return _flowModel.Phase == Redes.Core.GamePhase.Playing;
-            return _flow == null && _offlineTesterPresent;
+            return _flow != null && _flow.Phase == Redes.Core.GamePhase.Playing;
         }
 
         private void Update()

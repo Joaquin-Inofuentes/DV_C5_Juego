@@ -14,7 +14,7 @@ Scripts/
   MVC/                  Presentation layer. No Fusion code except reading networked values.
     Models/             Plain C# state (GameStateModel, PlayerModel, TerrainModel).
     Views/              Menu/ (main menu, lobby, result, loading) | Hud/ | World/ (terrain, animation, VFX) | Common/
-    Controllers/        GameFlowController, MatchController, HudController, DeathScreenController, ...
+    Controllers/        GameFlowController, MatchController, HudController, EntityDisplayController, ...
   Gameplay/             Networked game rules (NetworkBehaviours).
     Player/             NetworkPlayer, PlayerMovement, PlayerShooting, PlayerHealth, AmmoSystem, PlayerCrouch, PlayerTeleport.
     Combat/             Projectile, IDamageable, destructible bomb obstacle, hit feedback.
