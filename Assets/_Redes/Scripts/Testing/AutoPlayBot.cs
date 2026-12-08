@@ -124,7 +124,7 @@ namespace Redes.Testing
             var eventSystem = EventSystem.current;
             foreach (Button button in FindObjectsByType<Button>().OrderBy(b => b.name))
             {
-                if (!button.isActiveAndEnabled || !button.interactable) continue;
+                if (!button.isActiveAndEnabled || !button.interactable || button.name == "RoomButton") continue;
 
                 Graphic graphic = button.targetGraphic;
                 var rect = (RectTransform)button.transform;
@@ -176,19 +176,19 @@ namespace Redes.Testing
 
         private IEnumerator JoinRoom()
         {
-            string target = null;
-            HostNetworkService.Instance.OnRoomListUpdated += sessions =>
-            {
-                var open = sessions?.FirstOrDefault(s => s.IsOpen && s.IsVisible);
-                if (open != null) target = open.Name;
-            };
-
             yield return ProbeButtons("lobby");
             FindAnyObjectByType<LobbyView>().SetUsername(_botName);
-            yield return WaitFor(() => target != null, 90f, "room visible in lobby");
+
+            Button roomButton = null;
+            yield return WaitFor(() =>
+            {
+                roomButton = FindObjectsByType<Button>().FirstOrDefault(b => b.name == "RoomButton" && b.isActiveAndEnabled);
+                return roomButton != null;
+            }, 90f, "room button visible in lobby");
+
             yield return new WaitForSeconds(0.5f);
             yield return Shot("room_list");
-            Flow.JoinRoom(target);
+            roomButton?.onClick.Invoke();
         }
 
         private IEnumerator PlayMatch(int number)
