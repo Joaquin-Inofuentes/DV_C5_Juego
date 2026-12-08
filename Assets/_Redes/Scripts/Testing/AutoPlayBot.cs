@@ -124,7 +124,7 @@ namespace Redes.Testing
             if (!RedesLog.HasArgument("-uitest")) yield break;
 
             var eventSystem = EventSystem.current;
-            foreach (Button button in FindObjectsByType<Button>().OrderBy(b => b.name))
+            foreach (Button button in FindObjectsOfType<Button>().OrderBy(b => b.name))
             {
                 if (!button.isActiveAndEnabled || !button.interactable || button.name == "RoomButton") continue;
 
@@ -184,7 +184,7 @@ namespace Redes.Testing
             Button roomButton = null;
             yield return WaitFor(() =>
             {
-                roomButton = FindObjectsByType<Button>().FirstOrDefault(b => b.name == "RoomButton" && b.isActiveAndEnabled);
+                roomButton = FindObjectsOfType<Button>().FirstOrDefault(b => b.name == "RoomButton" && b.isActiveAndEnabled);
                 return roomButton != null;
             }, 90f, "room button visible in lobby");
 
@@ -253,7 +253,7 @@ namespace Redes.Testing
             TryGetPlayers(out self, out other);
             float selfMoved = self != null ? Vector3.Distance(selfStart, self.transform.position) : -1f;
             float otherMoved = other != null ? Vector3.Distance(otherStart, other.transform.position) : -1f;
-            int bullets = FindObjectsByType<Projectile>().Length;
+            int bullets = FindObjectsOfType<Projectile>().Length;
             RedesLog.Info(RedesLog.TEST, string.Format(CultureInfo.InvariantCulture,
                 "after-result m{0}: phase={1} selfMoved={2:F2} otherMoved={3:F2} bullets={4}",
                 number, MatchRules.Phase, selfMoved, otherMoved, bullets));
@@ -319,7 +319,7 @@ namespace Redes.Testing
         {
             self = null;
             other = null;
-            foreach (NetworkPlayer player in FindObjectsByType<NetworkPlayer>())
+            foreach (NetworkPlayer player in FindObjectsOfType<NetworkPlayer>())
             {
                 if (player.Object == null || !player.Object.IsValid) continue;
                 if (player.Object.HasInputAuthority) self = player;

@@ -128,7 +128,7 @@ namespace Redes.Views
             if (_eventBus != null || Time.unscaledTime < _nextBindTime) return;
             _nextBindTime = Time.unscaledTime + 0.5f;
 
-            var netPlayers = FindObjectsByType<Redes.Player.NetworkPlayer>();
+            var netPlayers = FindObjectsOfType<Redes.Player.NetworkPlayer>();
             foreach (var np in netPlayers)
             {
                 if (np.Object != null && np.Object.IsValid && np.Object.HasInputAuthority)
