@@ -1,3 +1,4 @@
+#if REDES_AUTOTEST
 using System.Collections;
 using System.Globalization;
 using System.IO;
@@ -17,7 +18,8 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 namespace Redes.Testing
 {
     /// <summary>
-    /// Automated play-through used to validate a build with two running instances. It only exists when the
+    /// Automated play-through used to validate a build with two running instances. It is compiled only into the
+    /// test build (scripting define REDES_AUTOTEST), so the delivered game never contains it. It only runs when the
     /// command line contains -autoplay host|join, so a normal run is never affected.
     ///   -autoplay host|join   role of this instance
     ///   -shots &lt;dir&gt;          folder for screenshots of every screen reached
@@ -369,3 +371,5 @@ namespace Redes.Testing
         }
     }
 }
+
+#endif
