@@ -128,7 +128,7 @@ namespace Redes.Views
             if (_eventBus != null || Time.unscaledTime < _nextBindTime) return;
             _nextBindTime = Time.unscaledTime + 0.5f;
 
-            var netPlayers = FindObjectsOfType<Redes.Player.NetworkPlayer>();
+            var netPlayers = Redes.Player.PlayerRegistry.All;
             foreach (var np in netPlayers)
             {
                 if (np.Object != null && np.Object.IsValid && np.Object.HasInputAuthority)
@@ -224,9 +224,16 @@ namespace Redes.Views
 
         private void Update()
         {
+            if (Redes.Photon.TouchSticks.Active)   // en tactil no hay cursor: nada que hacer en cada cuadro
+            {
+                if (_cursorImage != null) _cursorImage.enabled = false;
+                if (_reloadProgressImage != null) _reloadProgressImage.enabled = false;
+                enabled = false;
+                return;
+            }
             TryBindLocalPlayer();
 
-            bool isPlaying = IsMatchPlaying();
+            bool isPlaying = IsMatchPlaying() && !Redes.Photon.TouchSticks.Active;
 
             if (!isPlaying)
             {

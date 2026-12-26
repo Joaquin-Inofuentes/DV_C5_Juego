@@ -14,11 +14,11 @@ namespace Redes.Photon
 
         void StartAsHost(string sessionName);
         void StartAsClient(string sessionName);
+        void StartSplit();
         void Shutdown();
 
         event Action         OnHostStarted;
         event Action<int>    OnPlayerCountChanged;
-        event Action         OnEnoughPlayersToStart;
         event Action<string> OnConnectionFailed;
         event Action<List<SessionInfo>> OnRoomListUpdated;
     }

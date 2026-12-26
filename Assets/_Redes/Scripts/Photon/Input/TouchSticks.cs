@@ -1,0 +1,85 @@
+using System.Runtime.InteropServices;
+using Fusion;
+using Redes.Core;
+using UnityEngine;
+using NetworkPlayer = Redes.Player.NetworkPlayer;
+
+namespace Redes.Photon
+{
+    /// <summary>
+    /// Reads the two HTML sticks of the WebGL template: left moves, right aims and fires.
+    /// The page captures the touches, so the Unity canvas never sees them.
+    /// </summary>
+    public static class TouchSticks
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")] private static extern int TabletTouchActive();
+        [DllImport("__Internal")] private static extern float TabletStick(int axis);
+        [DllImport("__Internal")] private static extern void TabletShowSticks(int mode);
+#else
+        private static int TabletTouchActive() => 0;
+        private static float TabletStick(int axis) => 0f;
+        private static void TabletShowSticks(int mode) { }
+#endif
+        private const float FireThreshold = 0.45f;
+        private const float FirePeriod = 0.24f;   // el disparo es por flanco: se pulsa mientras el stick esta sostenido
+        private const float AimDistance = 8f;
+
+        private static Vector2 _lastDir = Vector2.up;
+
+        public static bool Active => TabletTouchActive() != 0;
+
+        /// <summary>Los sticks solo existen mientras se juega: en menus taparian botones.</summary>
+        public static void SetVisible(bool visible) => TabletShowSticks(!visible ? 0 : !SplitScreen.Split ? 1 : SplitScreen.Stacked ? 3 : 2);
+
+        public static NetworkInputData Read()
+        {
+            var move = new Vector2(TabletStick(0), TabletStick(1));
+            var aim = new Vector2(TabletStick(2), TabletStick(3));
+            if (move.magnitude < 0.2f) move = Vector2.zero;
+
+            if (aim.magnitude > 0.2f) _lastDir = aim.normalized;
+            else if (move != Vector2.zero) _lastDir = move.normalized;
+
+            Vector3 origin = Self() != null ? Self().transform.position : Vector3.zero;
+            var data = new NetworkInputData
+            {
+                Move = move,
+                AimDirection = new Vector2(origin.x, origin.z) + _lastDir * AimDistance
+            };
+            data.Buttons.Set(InputButton.Trigger, aim.magnitude > FireThreshold);
+            data.Buttons.Set(InputButton.Fire, aim.magnitude > FireThreshold && Mathf.Repeat(Time.unscaledTime, FirePeriod) < FirePeriod * 0.5f);
+            return data;
+        }
+
+        private static NetworkPlayer Self() => Redes.Player.PlayerRegistry.Local;
+
+        private static readonly Vector2[] _splitDir = { Vector2.up, Vector2.up };
+
+        /// <summary>Pantalla partida: cuatro ejes por jugador, mas teclado (J1 WASD+Espacio, J2 flechas+Enter).</summary>
+        public static NetworkInputData ReadSplit(int slot, Vector3 origin)
+        {
+            int o = slot * 4;
+            var move = new Vector2(TabletStick(o), TabletStick(o + 1));
+            var aim = new Vector2(TabletStick(o + 2), TabletStick(o + 3));
+            var toSeat = Quaternion.Euler(0f, 0f, -SplitScreen.Facing(slot));   // de la pantalla a la vista de ese jugador
+            move = toSeat * move;
+            aim = toSeat * aim;
+            var keys = slot == 0
+                ? new Vector2(Axis(KeyCode.A, KeyCode.D), Axis(KeyCode.S, KeyCode.W))
+                : new Vector2(Axis(KeyCode.LeftArrow, KeyCode.RightArrow), Axis(KeyCode.DownArrow, KeyCode.UpArrow));
+            if (move.magnitude < 0.2f) move = keys;
+
+            if (aim.magnitude > 0.2f) _splitDir[slot] = aim.normalized;
+            else if (move != Vector2.zero) _splitDir[slot] = move.normalized;
+
+            bool fireKey = slot == 0 ? Input.GetKey(KeyCode.Space) : Input.GetKey(KeyCode.Return) || Input.GetKey(KeyCode.RightControl);
+            var data = new NetworkInputData { Move = move, AimDirection = new Vector2(origin.x, origin.z) + _splitDir[slot] * AimDistance };
+            data.Buttons.Set(InputButton.Trigger, fireKey || aim.magnitude > FireThreshold);
+            data.Buttons.Set(InputButton.Fire, (fireKey || aim.magnitude > FireThreshold) && Mathf.Repeat(Time.unscaledTime, FirePeriod) < FirePeriod * 0.5f);
+            return data;
+        }
+
+        private static float Axis(KeyCode minus, KeyCode plus) => (Input.GetKey(plus) ? 1f : 0f) - (Input.GetKey(minus) ? 1f : 0f);
+    }
+}

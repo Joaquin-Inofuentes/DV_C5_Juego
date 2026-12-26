@@ -107,3 +107,9 @@ InitTestScene*.unity*
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
 
 /Final_DPR/
+
+# Copias de respaldo, capturas de prueba y el video sin comprimir (pasa el limite de GitHub)
+/Respaldo/antes_modos/
+/Tools/evidencia/
+/Entrega/ArenaDuel_todos_los_modos_v2.mp4
+__pycache__/

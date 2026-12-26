@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Redes</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%}
+.zone{position:fixed;display:none;transition:opacity .25s}
+.base,.knob{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.base{width:140px;height:140px;border:3px solid rgba(255,255,255,.45);background:rgba(0,0,0,.18)}
+.knob{width:62px;height:62px;background:rgba(255,255,255,.55)}
+#fire .knob,#fire2 .knob{background:rgba(255,80,60,.75)}
+#msg{position:fixed;left:8px;top:6px;color:#fff;font:14px monospace;text-shadow:0 0 3px #000;pointer-events:none}
+#load{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z-index:5}
+#load.out{opacity:0;pointer-events:none}
+#load b{letter-spacing:.5em;margin:18px 0 14px;animation:pulse 1.4s ease-in-out infinite}
+.spin{width:64px;height:64px;border-radius:50%;border:6px solid rgba(255,255,255,.15);border-top-color:#e86a17;animation:spin .9s linear infinite;will-change:transform}
+.bar{width:60%;max-width:420px;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#e86a17;transform-origin:left;transform:scaleX(.03);transition:transform .3s}
+#load span{font-size:14px;margin-top:10px;opacity:.7}
+.base,.knob{transition:opacity .15s,width .12s,height .12s}
+.zone.on .knob{width:74px;height:74px}
+.zone.on .base{border-color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.45}}
+</style></head><body>
+<canvas id="unity" tabindex="-1"></canvas>
+<div class="zone" id="move"><div class="base"></div><div class="knob"></div></div>
+<div class="zone" id="fire"><div class="base"></div><div class="knob"></div></div>
+<div class="zone" id="move2"><div class="base"></div><div class="knob"></div></div>
+<div class="zone" id="fire2"><div class="base"></div><div class="knob"></div></div>
+<div id="msg"></div>
+<!-- La animacion de carga es CSS: sigue moviendose aunque el motor tenga trabado el hilo principal. -->
+<div id="load"><div class="spin"></div><b>REDES</b><div class="bar"><i></i></div><span id="pct">Cargando…</span></div>
+<script>
+var q = location.search;
+var touch = /Android|iPhone|iPad/i.test(navigator.userAgent) || /[?&]touch=1/.test(q);
+window.tabletInput = { touch: touch, a: [0, 0, 0, 0, 0, 0, 0, 0] };
+
+// ---- sticks ----
+function stick(id, at) {
+  var z = document.getElementById(id), base = z.children[0], knob = z.children[1], finger = null, R = 60;
+  function home() { var r = z.getBoundingClientRect(); return { x: z.atRight ? r.width - z.inset : z.inset, y: z.atTop ? z.inset : r.height - z.inset }; }
+  function put(el, p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; }
+  function rest() { z.classList.remove('on'); var h = home(); put(base, h); put(knob, h); tabletInput.a[at] = tabletInput.a[at + 1] = 0; finger = null; }
+  function move(t) {
+    var r = z.getBoundingClientRect(), h = home(), dx = t.clientX - r.left - h.x, dy = t.clientY - r.top - h.y;
+    var len = Math.hypot(dx, dy); if (len > R) { dx *= R / len; dy *= R / len; }
+    put(knob, { x: h.x + dx, y: h.y + dy }); tabletInput.a[at] = dx / R; tabletInput.a[at + 1] = -dy / R;
+  }
+  function find(e) { for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === finger) return e.changedTouches[i]; return null; }
+  z.addEventListener('touchstart', function (e) { e.preventDefault(); if (finger !== null) return; var t = e.changedTouches[0]; finger = t.identifier; z.classList.add('on'); move(t); }, { passive: false });
+  z.addEventListener('touchmove', function (e) { e.preventDefault(); var t = find(e); if (t) move(t); }, { passive: false });
+  ['touchend', 'touchcancel'].forEach(function (n) { z.addEventListener(n, function (e) { e.preventDefault(); if (find(e)) rest(); }, { passive: false }); });
+  z.rest = rest;
+}
+
+// modo: 0 ocultos, 1 un jugador, 2 partida izquierda/derecha, 3 partida arriba/abajo (J1 abajo).
+// En pantalla partida los jugadores se enfrentan: cada uno tiene sus sticks en su borde, con "mover" a su izquierda.
+var ZONES = ['move', 'fire', 'move2', 'fire2'];
+function layout(mode) {
+  var W = innerWidth, H = innerHeight;
+  // [izquierda, arriba, ancho, alto, pegado a la derecha, pegado arriba]
+  var r = mode === 2 ? [[0, 0, .25, .5, 0, 1], [0, .5, .25, .5, 0, 0], [.75, .5, .25, .5, 1, 0], [.75, 0, .25, .5, 1, 1]]
+        : mode === 3 ? [[0, .66, .38, .34, 0, 0], [.62, .66, .38, .34, 1, 0], [.62, 0, .38, .34, 1, 1], [0, 0, .38, .34, 0, 1]]
+        : [[0, .38, .38, .62, 0, 0], [.62, .38, .38, .62, 1, 0]];
+  var k = mode === 2 ? Math.min(1, W / 4 / 180) : mode === 3 ? Math.min(1, H * .34 / 190) : 1;
+  ZONES.forEach(function (id, i) {
+    var z = document.getElementById(id), q = r[i];
+    z.inset = Math.round((mode === 1 || !mode ? 105 : 88) * k);
+    if (!q) { z.style.display = 'none'; return; }
+    z.style.display = 'block'; z.atRight = q[4]; z.atTop = q[5];
+    z.style.left = q[0] * W + 'px'; z.style.top = q[1] * H + 'px'; z.style.width = q[2] * W + 'px'; z.style.height = q[3] * H + 'px';
+    z.children[0].style.width = z.children[0].style.height = Math.round(140 * k) + 'px';
+  });
+}
+window.showSticks = function (mode) {
+  window.sticksWanted = mode;
+  layout(mode || 1);
+  ZONES.forEach(function (id, i) {
+    var z = document.getElementById(id); z.style.opacity = mode ? 1 : 0; z.style.pointerEvents = mode ? 'auto' : 'none';
+    tabletInput.a[i * 2] = tabletInput.a[i * 2 + 1] = 0;
+    if (z.rest) z.rest();
+  });
+};
+addEventListener('resize', function () { showSticks(window.sticksWanted || 0); });
+
+// Unity pide el tamano del canvas en cada frame y en moviles viejos eso cuesta varios ms: se guarda hasta que cambie.
+(function () {
+  var c = document.querySelector('canvas'), rc = null;
+  if (!c) return;
+  c.getBoundingClientRect = function () { return rc || (rc = Element.prototype.getBoundingClientRect.call(c)); };
+  ['resize', 'orientationchange', 'fullscreenchange', 'webkitfullscreenchange', 'scroll'].forEach(function (e) {
+    addEventListener(e, function () { rc = null; setTimeout(function () { rc = null; }, 300); }, true);
+  });
+})();
+
+var realNow = performance.now.bind(performance);   // las metricas siempre usan el reloj sin cache
+// Fusion lee el reloj por cada tipo de objeto en cada tick y en este equipo cada lectura es cara: en tactil se
+// refresca una vez por tarea del navegador o cada 64 lecturas. ?noclock lo apaga para comparar.
+if (('ontouchstart' in window || /[?&]touch=1/.test(location.search)) && !/[?&]noclock/.test(location.search)) (function () {
+  var real = performance.now.bind(performance), t = 0, n = 0, fresh = false;
+  function expire() { fresh = false; }
+  performance.now = function () {
+    if (!fresh || ++n >= 64) { t = real(); n = 0; if (!fresh) { fresh = true; Promise.resolve().then(expire); } }
+    return t;
+  };
+})();
+
+// ---- metricas de frame: ?hud=1 muestra, window.perfReport() devuelve los percentiles ----
+var frames = [], last = 0;
+function tick() { var t = realNow(); if (last) { frames.push(t - last); if (frames.length > 3600) frames.shift(); } last = t; requestAnimationFrame(tick); }
+window.perfReset = function () { frames = []; last = 0; };
+window.perfReport = function () {
+  var s = frames.slice().sort(function (a, b) { return a - b; }), n = s.length;
+  if (!n) return null;
+  function p(x) { return +s[Math.min(n - 1, Math.floor(x * n))].toFixed(1); }
+  var sum = s.reduce(function (a, b) { return a + b; }, 0);
+  return { n: n, avg: +(sum / n).toFixed(1), fps: +(1000 * n / sum).toFixed(1), p50: p(0.5), p95: p(0.95), p99: p(0.99), max: p(1),
+    over20: +(100 * s.filter(function (v) { return v > 20; }).length / n).toFixed(1) };
+};
+var msg = document.getElementById('msg');
+if (/[?&]hud=1/.test(q)) setInterval(function () { var r = perfReport(); var f = frames.slice(-30), sum = f.reduce(function (a, b) { return a + b; }, 0); if (r) msg.textContent = (1000 * f.length / sum).toFixed(1) + ' fps  p95 ' + r.p95 + ' ms'; }, 1000);
+
+// ---- Unity ----
+var canvas = document.getElementById('unity');
+// Resolucion interna: el ancho se puede forzar con ?w=640. La tablet renderiza chico y el navegador escala.
+var width = +(q.match(/[?&]w=(\d+)/) || [])[1] || (touch ? 640 : 1280);
+function size() { canvas.width = width; canvas.height = Math.round(width * innerHeight / innerWidth); }
+size(); addEventListener('resize', size);
+var s = document.createElement('script');
+s.src = 'Build/{{{ LOADER_FILENAME }}}';
+s.onload = function () {
+  createUnityInstance(canvas, {
+    dataUrl: 'Build/{{{ DATA_FILENAME }}}', frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}', codeUrl: 'Build/{{{ CODE_FILENAME }}}',
+    matchWebGLToCanvasSize: false, devicePixelRatio: 1,
+    webglContextAttributes: { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }
+  }, function (p) {
+    document.querySelector('#load i').style.transform = 'scaleX(' + Math.max(.03, p) + ')';
+    document.getElementById('pct').textContent = p < .9 ? 'Cargando ' + Math.round(p * 100) + '%' : 'Iniciando el juego…';
+  })
+  .then(function (u) {
+    window.unity = u; window.ready = true; document.getElementById('load').className = 'out';
+    if (touch) { ZONES.forEach(function (id, i) { stick(id, i * 2); }); showSticks(window.sticksWanted || 0); }
+    requestAnimationFrame(tick);
+  }, function (err) { document.getElementById('pct').textContent = 'Error: ' + err; });
+};
+document.body.appendChild(s);
+// Pantalla completa y apaisado al primer toque (el navegador lo exige desde un gesto).
+if (touch) addEventListener('touchend', function () {
+  var d = document.documentElement; if (document.fullscreenElement || !d.requestFullscreen) return;
+  d.requestFullscreen().then(function () { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); }).catch(function () {});
+});
+addEventListener('contextmenu', function (e) { e.preventDefault(); });
+</script></body></html>

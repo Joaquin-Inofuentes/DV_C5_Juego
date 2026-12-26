@@ -43,12 +43,15 @@ namespace Redes.Player
 
         public bool IsReady => TeleportCooldown.ExpiredOrNotRunning(Runner);
 
+        private NetworkPlayer _player;
+
         public override void FixedUpdateNetwork()
         {
             if (!Object.HasStateAuthority) return;
-            if (!MatchRules.IsPlaying) return;
+            if (_player == null) _player = GetComponent<NetworkPlayer>();
+            if (_player.IsBot || !MatchRules.IsPlaying || !_player.Health.IsAlive) return;
 
-            if (GetInput(out Photon.NetworkInputData data))
+            if (Photon.PlayerInputSource.TryGet(this, out Photon.NetworkInputData data))
             {
                 bool wantsTeleport = data.Buttons.IsSet(Photon.InputButton.Teleport);
 
@@ -67,6 +70,9 @@ namespace Redes.Player
             Vector3 targetPoint = new Vector3(data.AimDirection.x, origin.y, data.AimDirection.y);
             Vector3 toTarget = targetPoint - origin;
             Vector3 dest = toTarget.magnitude > _range ? origin + toTarget.normalized * _range : targetPoint;
+
+            var map = Maps.MapDirector.Instance;
+            if (map != null) dest = map.Inside(dest);
 
             // Changing LastTeleportDest triggers OnTeleportChangedRender on every client.
             LastTeleportOrigin = origin;

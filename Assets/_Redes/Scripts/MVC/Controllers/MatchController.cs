@@ -41,7 +41,9 @@ namespace Redes.Controllers
             MatchNetworkController network = TryGetNetworkController();
             if (network == null || network.Object == null || !network.Object.IsValid) return;
 
-            _timerView.Render(network.Phase, network.PhaseProgress, network.PhaseRemainingSeconds);
+            // En zombies no hay limite: el reloj cuenta hacia arriba.
+            bool counting = MatchSetup.Zombies && network.Phase == MatchPhase.Playing;
+            _timerView.Render(network.Phase, counting ? 0f : network.PhaseProgress, counting ? network.Elapsed : network.PhaseRemainingSeconds);
         }
 
         // Lookup is throttled so the menu does not scan the scene every frame before a match exists.
@@ -73,9 +75,15 @@ namespace Redes.Controllers
             _resultView.OnLobbyClicked -= HandleLobbyClicked;
         }
 
-        public void NotifyResult(MatchResult result)
+        public void NotifyResult(MatchResult result, string title, string detail)
         {
-            if (_resultView != null) _resultView.ShowResult(result, GameFlowController.LocalUsername);
+            if (_resultView != null) _resultView.ShowResult(result, GameFlowController.LocalUsername, title, detail);
+        }
+
+        public void NotifySplitResult(string first, string second, string detail)
+        {
+            _resultView?.ShowSplitResult(detail);
+            SplitScreenView.ShowResults(first, second);
         }
 
         public void UpdateRematchStatus(string text)

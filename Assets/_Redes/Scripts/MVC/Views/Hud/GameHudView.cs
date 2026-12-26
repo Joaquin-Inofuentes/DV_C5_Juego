@@ -46,13 +46,28 @@ namespace Redes.Views
             _crouchText.text = "CROUCHING";
         }
 
+        /// <summary>De todo el HUD solo queda el reloj, en una esquina.</summary>
         public void SetVisible(bool visible)
         {
-            gameObject.SetActive(visible);
+            gameObject.SetActive(false);
             if (_companions == null) return;
 
             foreach (GameObject companion in _companions)
-                if (companion != null) companion.SetActive(visible);
+            {
+                if (companion == null) continue;
+                var timer = companion.GetComponentInChildren<MatchTimerView>(true);
+                companion.SetActive(visible && timer != null);
+                if (visible && timer != null) InCorner((RectTransform)companion.transform);
+            }
+        }
+
+        /// <summary>Arriba a la derecha; en pantalla partida las esquinas son de los sticks y va sobre la linea divisoria.</summary>
+        private static void InCorner(RectTransform rect)
+        {
+            Vector2 corner = !Core.SplitScreen.Split ? Vector2.one : Core.SplitScreen.Stacked ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 1f);
+            rect.anchorMin = rect.anchorMax = rect.pivot = corner;
+            rect.anchoredPosition = new Vector2(corner.x > 0.9f ? -12f : 0f, corner.y > 0.9f ? -10f : 0f);
+            rect.localScale = Vector3.one * 0.75f;
         }
     }
 }

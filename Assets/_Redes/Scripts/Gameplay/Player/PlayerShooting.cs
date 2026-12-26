@@ -21,13 +21,29 @@ namespace Redes.Player
         [Networked, OnChangedRender(nameof(OnShootCountChanged))] public int ShootCount { get; set; }
         [Networked] public TickTimer ShootTimer { get; set; }
 
+        [Networked] public int WeaponIndex { get; set; }
+        [Networked] public int WeaponAmmo { get; set; }
+        [Networked] public TickTimer DamageBoost { get; set; }
+
         private PlayerEventBus _playerEventBus;
+        private NetworkPlayer _self;
+
+        public Maps.Weapon Weapon => Maps.Weapon.All[Mathf.Clamp(WeaponIndex, 0, Maps.Weapon.All.Length - 1)];
+        public bool IsBoosted => Runner != null && !DamageBoost.ExpiredOrNotRunning(Runner);
+        public void Boost(float seconds) => DamageBoost = TickTimer.CreateFromSeconds(Runner, seconds);
+
+        public void Equip(int index)
+        {
+            WeaponIndex = index;
+            WeaponAmmo = Maps.Weapon.All[index].Ammo;
+        }
 
         public bool IsShooting => !ShootTimer.ExpiredOrNotRunning(Runner);
 
         private void Awake()
         {
             _playerEventBus = GetComponent<PlayerEventBus>();
+            _self = GetComponent<NetworkPlayer>();
         }
 
         // Runs on every client so the shoot feedback (UI, animation) is not host-only.
@@ -45,7 +61,11 @@ namespace Redes.Player
             // Only the State Authority spawns network objects.
             if (!Object.HasStateAuthority) return;
 
-            if (_ammo != null && !_ammo.TryConsume())
+            if (WeaponIndex != 0)
+            {
+                if (!ShootTimer.ExpiredOrNotRunning(Runner)) return;
+            }
+            else if (_ammo != null && !_ammo.TryConsume())
             {
                 if (!_ammo.IsReloading)
                 {
@@ -67,26 +87,33 @@ namespace Redes.Player
 
             if (_projectilePrefab != null && _muzzle != null)
             {
-                SpawnProjectile();
+                Maps.Weapon weapon = Weapon;
+                for (int i = 0; i < weapon.Pellets; i++) SpawnProjectile(weapon, (i - (weapon.Pellets - 1) / 2f) * weapon.Spread);
             }
 
             ShootCount++;
-            ShootTimer = TickTimer.CreateFromSeconds(Runner, FIRE_COOLDOWN_SECONDS);
+            ShootTimer = TickTimer.CreateFromSeconds(Runner, WeaponIndex == 0 ? FIRE_COOLDOWN_SECONDS : Weapon.Cooldown);
+            if (WeaponIndex != 0 && --WeaponAmmo <= 0) WeaponIndex = 0;
 
             if (_eventBus != null) _eventBus.TriggerPlayerShooting(Object.InputAuthority);
 
             GameMessages.PlayerShot(Object.InputAuthority);
         }
 
-        private void SpawnProjectile()
+        private void SpawnProjectile(Maps.Weapon weapon, float angle)
         {
-            PlayerRef owner = Object.InputAuthority;
-            var bullet = Runner.Spawn(_projectilePrefab, _muzzle.position, _muzzle.rotation, PlayerRef.None, (runner, obj) =>
+            int damage = weapon.Damage * (IsBoosted ? 2 : 1);
+            int owner = _self.Seat;
+            var bullet = Runner.Spawn(_projectilePrefab, _muzzle.position, Quaternion.Euler(0f, angle, 0f) * _muzzle.rotation, PlayerRef.None, (runner, obj) =>
             {
                 var projectile = obj.GetComponent<Combat.Projectile>();
                 if (projectile != null)
                 {
                     projectile.Owner = owner;
+                    projectile.ShotDamage = damage;
+                    projectile.ShotSpeed = weapon.Speed;
+                    projectile.ShotLife = weapon.Life;
+                    projectile.ShotBlast = weapon.Blast;
                 }
             });
 

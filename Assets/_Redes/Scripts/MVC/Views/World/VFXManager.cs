@@ -180,20 +180,6 @@ namespace Redes.Views
             }
         }
 
-        private void PlayClipAtPointRouted(AudioClip clip, Vector3 position, float volume)
-        {
-            if (clip == null) return;
-            GameObject tempGo = new GameObject("TempSFX_" + clip.name);
-            tempGo.transform.position = position;
-            AudioSource source = tempGo.AddComponent<AudioSource>();
-            source.clip = clip;
-            source.outputAudioMixerGroup = _sfxGroup;
-            source.volume = volume;
-            source.spatialBlend = 1f;
-            source.minDistance = 2f;
-            source.maxDistance = 20f;
-            source.Play();
-            Destroy(tempGo, clip.length + 0.1f);
-        }
+        private void PlayClipAtPointRouted(AudioClip clip, Vector3 position, float volume) => Sfx.Play(clip, volume, _sfxGroup);
     }
 }

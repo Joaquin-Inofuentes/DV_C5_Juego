@@ -1,0 +1,196 @@
+using Redes.Core;
+using Redes.Photon;
+using Redes.Player;
+using UnityEngine;
+using NetworkPlayer = Redes.Player.NetworkPlayer;
+
+namespace Redes.Maps
+{
+    public enum PickupKind { None, Shotgun, MachineGun, Sniper, Rocket, Triple, Health, Speed, Damage, Teleport }
+
+    public readonly struct Weapon
+    {
+        public readonly string Name;
+        public readonly int Ammo, Damage, Pellets;
+        public readonly float Cooldown, Speed, Spread, Life, Blast;
+        public readonly bool Automatic;
+        public readonly Color Color;
+
+        private Weapon(string name, int ammo, int damage, int pellets, float cooldown, float speed, float spread, float life, float blast, bool automatic, Color color)
+        {
+            Name = name; Ammo = ammo; Damage = damage; Pellets = pellets; Cooldown = cooldown; Speed = speed;
+            Spread = spread; Life = life; Blast = blast; Automatic = automatic; Color = color;
+        }
+
+        /// <summary>Indice = PickupKind de las armas (0 = la pistola de siempre).</summary>
+        public static readonly Weapon[] All =
+        {
+            new Weapon("PISTOL", 0, 25, 1, 0.2f, 42f, 0f, 3f, 0f, false, Color.white),
+            new Weapon("SHOTGUN", 6, 14, 5, 0.65f, 38f, 8f, 0.32f, 0f, false, new Color(1f, 0.55f, 0.1f)),
+            new Weapon("MACHINE GUN", 35, 11, 1, 0.11f, 46f, 0f, 1.2f, 0f, true, new Color(0.3f, 0.9f, 0.3f)),
+            new Weapon("SNIPER", 4, 70, 1, 1.1f, 90f, 0f, 1f, 0f, false, new Color(0.3f, 0.65f, 1f)),
+            new Weapon("ROCKET", 3, 45, 1, 1.1f, 22f, 0f, 2f, 3.2f, false, new Color(1f, 0.2f, 0.2f)),
+            new Weapon("TRIPLE", 10, 20, 3, 0.35f, 40f, 12f, 1f, 0f, false, new Color(0.95f, 0.35f, 1f)),
+        };
+    }
+
+    /// <summary>Objetos que aparecen al azar. El host decide que y donde; el estado va en el arbitro de la partida.</summary>
+    public static class Pickups
+    {
+        public const int Slots = 8;
+        private const int Wanted = 5;
+        private const float SpawnEvery = 3.5f, Lifetime = 16f, Reach = 1.5f;
+        public const float BoostSeconds = 7f;
+        private static readonly float[] Born = new float[Slots];
+        private static float _next;
+
+        public static string Label(PickupKind kind)
+        {
+            switch (kind)
+            {
+                case PickupKind.Health: return "HEALTH +50";
+                case PickupKind.Speed: return "SPEED BOOST";
+                case PickupKind.Damage: return "DOUBLE DAMAGE";
+                case PickupKind.Teleport: return "TELEPORT!";
+                case PickupKind.None: return "";
+                default: return Weapon.All[(int)kind].Name;
+            }
+        }
+
+        public static Color ColorOf(PickupKind kind)
+        {
+            switch (kind)
+            {
+                case PickupKind.Health: return new Color(0.95f, 0.95f, 0.95f);
+                case PickupKind.Speed: return new Color(1f, 0.9f, 0.15f);
+                case PickupKind.Damage: return new Color(1f, 0.25f, 0.55f);
+                case PickupKind.Teleport: return new Color(0.2f, 0.95f, 1f);
+                default: return Weapon.All[(int)kind].Color;
+            }
+        }
+
+        /// <summary>?demo=1: los nueve objetos de a uno, siempre en los mismos dos lugares (para mostrarlos todos).</summary>
+        public static readonly bool Demo = Application.absoluteURL.Contains("demo=1");
+        private static int _demo;
+
+        public static void Reset()
+        {
+            _next = 0f;
+            _demo = 0;
+        }
+
+        private static void DemoSpawn(MatchNetworkController match, float time, int free)
+        {
+            if (time < _next || _demo >= (int)PickupKind.Teleport || PlayerRegistry.Local == null) return;
+            var kind = (PickupKind)(_demo + 1);
+            int hurt = PlayerRegistry.Local.Health.CurrentHealth - 40;
+            if (kind == PickupKind.Health && hurt > 0) PlayerRegistry.Local.Health.TakeHazard(hurt, Vector3.up);   // para que se vea la barra subir
+            Vector3 spot = MapDefs.Center(MapDefs.Active) + new Vector3(_demo % 2 == 0 ? -4f : 4f, 0.05f, -12f);
+            _demo++;
+            _next = time + 1f;
+            Born[free] = time;
+            match.PickupSpots.Set(free, spot);
+            match.PickupKinds.Set(free, (int)kind);
+        }
+
+        public static void HostTick(MatchNetworkController match)
+        {
+            float time = match.Elapsed;
+            if (_next > time + SpawnEvery) _next = 0f;   // partida nueva
+
+            int active = 0, free = -1;
+            for (int i = 0; i < Slots; i++)
+            {
+                if (match.PickupKinds[i] == 0) { free = i; continue; }
+                if (time - Born[i] > Lifetime || time < Born[i]) { match.PickupKinds.Set(i, 0); free = i; continue; }
+                active++;
+
+                Vector3 at = match.PickupSpots[i];
+                var all = PlayerRegistry.All;
+                for (int k = 0; k < all.Count; k++)
+                {
+                    NetworkPlayer p = all[k];
+                    if (p == null || p.Object == null || !p.Object.IsValid || !p.Health.IsAlive) continue;
+                    Vector3 d = p.transform.position - at;
+                    if (d.x * d.x + d.z * d.z > Reach * Reach) continue;
+                    Give(match, p, (PickupKind)match.PickupKinds[i]);
+                    match.PickupKinds.Set(i, 0);
+                    active--;
+                    break;
+                }
+            }
+
+            if (Demo)
+            {
+                if (active == 0 && free >= 0) DemoSpawn(match, time, free);
+                return;
+            }
+            if (free < 0 || active >= Wanted || (time < _next && active >= 3)) return;
+            if (!TryFindSpot(match, out Vector3 spot)) return;
+            _next = time + SpawnEvery;
+            Born[free] = time;
+            match.PickupSpots.Set(free, spot);
+            match.PickupKinds.Set(free, (int)Roll());
+        }
+
+        private static PickupKind Roll()
+        {
+            float r = Random.value;
+            if (r < 0.5f) return (PickupKind)Random.Range(1, 6);
+            if (r < 0.66f) return PickupKind.Health;
+            if (r < 0.78f) return PickupKind.Speed;
+            if (r < 0.9f) return PickupKind.Damage;
+            return PickupKind.Teleport;
+        }
+
+        private static void Give(MatchNetworkController match, NetworkPlayer p, PickupKind kind)
+        {
+            switch (kind)
+            {
+                case PickupKind.Health: p.Health.Heal(50); break;
+                case PickupKind.Speed: p.Movement.Boost(BoostSeconds); break;
+                case PickupKind.Damage: p.Shooting.Boost(BoostSeconds); break;
+                case PickupKind.Teleport:
+                    if (TryFindSpot(match, out Vector3 to, p.transform.position)) p.Movement.Place(to);
+                    break;
+                default: p.Shooting.Equip((int)kind); break;
+            }
+            RedesLog.Info(RedesLog.TEST, $"pickup {kind} -> player {p.Object.InputAuthority}");
+        }
+
+        /// <summary>Un punto libre y con piso cerca de los lugares de aparicion, lejos de los jugadores y de otros objetos.</summary>
+        private static bool TryFindSpot(MatchNetworkController match, out Vector3 spot, Vector3? farFrom = null)
+        {
+            var spawner = Object.FindAnyObjectByType<PlayerSpawner>();
+            Vector3[] anchors = spawner != null ? spawner.Points() : MapDefs.SpawnPoints(MapDefs.Active);
+            spot = default;
+            if (anchors.Length == 0) return false;
+
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                Vector3 a = anchors[Random.Range(0, anchors.Length)];
+                Vector3 b = anchors[Random.Range(0, anchors.Length)];
+                Vector2 jitter = Random.insideUnitCircle * 5f;
+                Vector3 p = Vector3.Lerp(a, b, Random.value) + new Vector3(jitter.x, 0f, jitter.y);
+
+                if (!Physics.Raycast(p + Vector3.up * 4f, Vector3.down, out RaycastHit ground, 6f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (ground.point.y > a.y + 0.5f) continue;
+                p.y = ground.point.y;
+                if (MapDirector.Instance != null && MapDirector.Instance.IsHazard(p)) continue;
+                if (Physics.CheckSphere(p + Vector3.up * 1.1f, 0.9f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (farFrom.HasValue && (p - farFrom.Value).sqrMagnitude < 144f) continue;
+
+                bool crowded = false;
+                foreach (NetworkPlayer other in PlayerRegistry.All)
+                    if (other != null && (other.transform.position - p).sqrMagnitude < 36f) crowded = true;
+                for (int i = 0; i < Slots; i++)
+                    if (match.PickupKinds[i] != 0 && (match.PickupSpots[i] - p).sqrMagnitude < 25f) crowded = true;
+                if (crowded) continue;
+
+                spot = p;
+                return true;
+            }
+            return false;
+        }
+    }
+}

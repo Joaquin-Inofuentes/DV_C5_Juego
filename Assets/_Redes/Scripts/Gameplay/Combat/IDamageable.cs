@@ -11,9 +11,9 @@ namespace Redes.Combat
     public interface IDamageable
     {
         /// <summary>
-        /// Applies damage. 'attacker' identifies who scored the hit (needed for the win/lose notification).
+        /// Applies damage. 'attackerSeat' (-1 = el escenario) identifies who scored the hit (needed for the win/lose notification).
         /// </summary>
-        void TakeDamage(int amount, PlayerRef attacker);
+        void TakeDamage(int amount, int attackerSeat);
 
         bool IsAlive { get; }
     }

@@ -103,7 +103,6 @@ namespace Redes.Player
                     var rb = t.GetComponent<Rigidbody>();
                     if (rb == null) rb = t.gameObject.AddComponent<Rigidbody>();
                     rb.mass = mass;
-                    rb.interpolation = RigidbodyInterpolation.Interpolate;
 
                     Collider col = t.GetComponent<Collider>();
                     if (col == null)
@@ -149,6 +148,7 @@ namespace Redes.Player
 
         public void SetRagdollActive(bool active, Vector3 forceDirection = default)
         {
+            Redes.Gameplay.ClientPhysics.Ragdoll(active);
             if (_animator != null)
             {
                 _animator.enabled = !active;
@@ -170,6 +170,9 @@ namespace Redes.Player
                 {
                     bone.rigidbody.isKinematic = !active;
                     bone.rigidbody.useGravity = active;
+                    // Solo interpola cayendo: en vida la fisica volvia a escribir los huesos, dejaba el cuerpo lejos del
+                    // jugador, el renderer salia de camara y el animator (que no anima lo que no se ve) no lo recuperaba.
+                    bone.rigidbody.interpolation = active ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
                 }
                 if (bone.collider != null)
                 {

@@ -30,6 +30,8 @@ namespace Redes.Combat
 
         private const float FUSE_SECONDS = 2f;
 
+        public AudioClip ExplosionSound => _explosionSound;
+
         public enum BombState
         {
             Normal,
@@ -116,7 +118,7 @@ namespace Redes.Combat
             }
         }
 
-        public void TakeDamage(int amount, PlayerRef attacker)
+        public void TakeDamage(int amount, int attackerSeat)
         {
             if (!Object.HasStateAuthority) return;
             if (CurrentState != BombState.Normal) return;
@@ -124,7 +126,7 @@ namespace Redes.Combat
             _currentHealth -= amount;
             if (_currentHealth <= 0)
             {
-                RedesLog.Info(RedesLog.COMBAT, $"Bomb {Object.Id} set on fire by {attacker}");
+                RedesLog.Info(RedesLog.COMBAT, $"Bomb {Object.Id} set on fire by {attackerSeat}");
                 CurrentState = BombState.OnFire;
                 StartCoroutine(ServerOnFireTimer());
             }
@@ -160,7 +162,7 @@ namespace Redes.Combat
                 var player = other.GetComponentInParent<Redes.Player.NetworkPlayer>();
                 if (player != null)
                 {
-                    damageable.TakeDamage(_explosionDamage, PlayerRef.None);
+                    damageable.TakeDamage(_explosionDamage, -1);
                     RedesLog.Info(RedesLog.COMBAT, $"Bomb {Object.Id} explosion hit player {player.Object.InputAuthority} for {_explosionDamage} damage");
                 }
             }
@@ -266,7 +268,7 @@ namespace Redes.Combat
             }
             else if (_explosionSound != null)
             {
-                AudioSource.PlayClipAtPoint(_explosionSound, transform.position);
+                Views.Sfx.Play(_explosionSound);
             }
 
             if (_explosionParticles != null)

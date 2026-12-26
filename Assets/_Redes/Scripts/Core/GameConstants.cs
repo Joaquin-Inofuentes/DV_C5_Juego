@@ -5,7 +5,7 @@ namespace Redes.Core
     {
         // Session
         public const int MIN_PLAYERS_TO_START = 2;
-        public const int MAX_PLAYERS = 2;
+        public const int MAX_PLAYERS = 8;
         public const string DEFAULT_ROOM_NAME = "RedesRoom";
 
         // Match timing (seconds)

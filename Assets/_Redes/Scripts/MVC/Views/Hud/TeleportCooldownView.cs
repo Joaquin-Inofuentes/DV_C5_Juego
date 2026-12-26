@@ -47,6 +47,19 @@ namespace Redes.Views
 
         private void Update()
         {
+            if (Redes.Photon.TouchSticks.Active)   // en tactil solo hay dos sticks: sin icono de teletransporte
+            {
+                // Este componente vive en el HUD: se apagan solo sus graficos, no el objeto entero.
+                if (_radialImage != null)
+                {
+                    var icon = _radialImage.transform.parent != null && _radialImage.transform.parent != transform
+                        ? _radialImage.transform.parent : _radialImage.transform;
+                    icon.gameObject.SetActive(false);
+                }
+                if (_labelText != null) _labelText.gameObject.SetActive(false);
+                enabled = false;
+                return;
+            }
             if (_teleport == null || _radialImage == null) return;
 
             float progress = _teleport.CooldownProgress;

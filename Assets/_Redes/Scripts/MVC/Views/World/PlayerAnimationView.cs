@@ -31,6 +31,7 @@ namespace Redes.Views
         [Header("Footstep Settings")]
         [SerializeField] private float _footstepInterval = 0.38f;
         private float _footstepTimer;
+        private int _lastStep;
         private float _currentMoveSpeed;
 
         private Redes.Player.NetworkPlayer _netPlayer;
@@ -52,6 +53,7 @@ namespace Redes.Views
             _shooting = GetComponent<PlayerShooting>();
             _health = GetComponent<PlayerHealth>();
             _ammo = GetComponent<AmmoSystem>();
+            FindLegBones();
         }
 
         private void Start()
@@ -110,33 +112,77 @@ namespace Redes.Views
             if (_netPlayer == null || !_netPlayer.Object.IsValid) return;
 
             Vector3 velocity = _movement != null ? _movement.NetworkVelocity : Vector3.zero;
-            float speed = velocity.magnitude;
+            float speed = new Vector2(velocity.x, velocity.z).magnitude;   // sin la caida: no hace correr mas rapido
 
+            bool isMoving = speed > 0.3f;
             if (_animator != null)
             {
-                _animator.SetFloat("MoveSpeed", speed);
-                _animator.SetFloat("MoveSpeedMultiplier", GetFeetDirection(velocity));
-            }
+                AimLegs(velocity, isMoving);
+                _animator.SetFloat(MoveSpeedId, isMoving ? speed : 0f);
+                _animator.SetFloat(MultiplierId, (_backwards ? -1f : 1f) * RunStride.Multiplier(speed));
 
-            bool isMoving = speed > 0.01f;
-
-            if (isMoving)
-            {
-                _footstepTimer -= Time.deltaTime;
-                if (_footstepTimer <= 0f)
+                // El paso suena cuando el ciclo apoya cada pie.
+                AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
+                if (isMoving && state.shortNameHash == RunId)
                 {
-                    _footstepTimer = _footstepInterval;
-                    PlaySound3D(_footstepSound, 0.3f);
+                    int step = RunStride.Foot(state.normalizedTime);
+                    if (step != _lastStep) PlaySound3D(_footstepSound, 0.3f);
+                    _lastStep = step;
                 }
-            }
-            else
-            {
-                _footstepTimer = 0f;
             }
 
             DetectShot();
             DetectReload();
             DetectHealthChange();
+        }
+
+        private static readonly int MoveSpeedId = Animator.StringToHash("MoveSpeed");
+        private static readonly int MultiplierId = Animator.StringToHash("MoveSpeedMultiplier");
+        private static readonly int RunId = Animator.StringToHash("Run");
+        private const float LegTurnSpeed = 720f;   // grados por segundo
+
+        private Transform _pelvis, _spine;
+        private Renderer _body;
+        private bool _backwards;
+        private float _legAngle;
+
+        private void FindLegBones()
+        {
+            if (_animator == null) return;
+            _body = _animator.GetComponentInChildren<SkinnedMeshRenderer>();
+            foreach (Transform bone in _animator.GetComponentsInChildren<Transform>())
+            {
+                if (bone.name == "Bip001 Pelvis") _pelvis = bone;
+                else if (bone.name == "Bip001 Spine") _spine = bone;
+            }
+        }
+
+        /// <summary>
+        /// Se apunta para un lado y se camina para otro, y solo hay un clip de correr hacia adelante: las piernas giran
+        /// hacia donde se camina. Si es hacia atras, giran hacia el lado opuesto y el clip corre al reves.
+        /// </summary>
+        private void AimLegs(Vector3 velocity, bool isMoving)
+        {
+            float target = 0f;
+            if (isMoving)
+            {
+                velocity.y = 0f;
+                float angle = Vector3.SignedAngle(transform.forward, velocity, Vector3.up);
+                _backwards = Mathf.Abs(angle) > (_backwards ? 95f : 115f);   // margen para no titilar de costado
+                target = !_backwards ? angle : angle > 0f ? angle - 180f : angle + 180f;
+            }
+            _legAngle = Mathf.MoveTowards(_legAngle, target, LegTurnSpeed * Time.deltaTime);
+        }
+
+        private void LateUpdate()
+        {
+            // Fuera de camara el animator no reescribe los huesos: girarlos igual acumularia el giro.
+            if (_pelvis == null || _spine == null || Mathf.Abs(_legAngle) < 0.5f) return;
+            if (!_animator.enabled || _body == null || !_body.isVisible) return;
+
+            Quaternion torso = _spine.rotation;
+            _pelvis.rotation = Quaternion.AngleAxis(_legAngle, Vector3.up) * _pelvis.rotation;
+            _spine.rotation = torso;   // el torso y el arma siguen apuntando
         }
 
         private void DetectShot()
@@ -175,6 +221,7 @@ namespace Redes.Views
         {
             int currentHealth = _health != null ? _health.CurrentHealth : 100;
             if (currentHealth == _lastHealth) return;
+            if (_lastHealth <= 0 && currentHealth > 0) ApplyRespawn();
 
             if (currentHealth < _lastHealth)
             {
@@ -347,11 +394,11 @@ namespace Redes.Views
 
             if (_audioSource != null)
             {
-                _audioSource.PlayOneShot(clip, volume);
+                if (Sfx.Allow(clip)) _audioSource.PlayOneShot(clip, volume);
             }
             else
             {
-                AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+                Sfx.Play(clip, volume);
             }
         }
 

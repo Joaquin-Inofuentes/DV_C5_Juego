@@ -1,0 +1,177 @@
+using System;
+using Redes.Core;
+using Redes.Maps;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Redes.Views
+{
+    /// <summary>Preparar la partida: modo, cantidad de jugadores, aliados IA y nivel (con su miniatura).</summary>
+    public class MapSelectView : MonoBehaviour
+    {
+        private static readonly Color Ink = new Color(0.06f, 0.08f, 0.13f, 0.98f);
+        private static readonly Color Card = new Color(0.2f, 0.25f, 0.36f, 1f);
+        private static readonly Color Accent = new Color(0.95f, 0.5f, 0.12f, 1f);
+        private static MapSelectView _open;
+
+        private RectTransform _panel;
+        private Action<int> _picked;
+        private Font _font;
+        private float _since;
+
+        public static void Show(Action<int> picked)
+        {
+            if (_open != null) return;
+            _open = new GameObject("[Setup]", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)).AddComponent<MapSelectView>();
+            _open.Build(picked);
+        }
+
+        private void Build(Action<int> picked)
+        {
+            _picked = picked;
+            var canvas = GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 50;
+            var scaler = GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1024f, 600f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
+            var back = Box(transform, "Shade", Ink);
+            back.rectTransform.anchorMin = Vector2.zero;
+            back.rectTransform.anchorMax = Vector2.one;
+            back.rectTransform.offsetMin = back.rectTransform.offsetMax = Vector2.zero;
+            _panel = new GameObject("Panel", typeof(RectTransform)).GetComponent<RectTransform>();
+            _panel.SetParent(transform, false);
+            _panel.sizeDelta = new Vector2(1000f, 580f);
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _since = Time.unscaledTime;
+            _panel.localScale = Vector3.one * 0.94f;
+            Fill();
+        }
+
+        /// <summary>Se redibuja entero en cada eleccion: asi lo marcado y lo disponible siempre coinciden.</summary>
+        private void Fill()
+        {
+            foreach (Transform child in _panel) Destroy(child.gameObject);
+            Mode mode = MatchSetup.Selected;
+            MatchSetup.SelectedSize = Mathf.Clamp(MatchSetup.SelectedSize, MatchSetup.MinSize(mode), MatchSetup.MaxSize(mode));
+            int size = MatchSetup.SelectedSize;
+
+            for (int i = 0; i < 6; i++)
+            {
+                Mode option = (Mode)i;
+                Choice(MatchSetup.Name(option), mode == option, new Vector2((i % 3 - 1) * 320f, i < 3 ? 248f : 190f), new Vector2(308f, 50f), 22,
+                    () => MatchSetup.Selected = option);
+            }
+
+            Choice("-", false, new Vector2(-420f, 122f), new Vector2(70f, 54f), 36, () => MatchSetup.SelectedSize--);
+            string people = mode == Mode.Solo ? size + " PLAYERS" : MatchSetup.IsZombies(mode) ? size + (size == 1 ? " SURVIVOR" : " SURVIVORS") : (size + 1) / 2 + " VS " + size / 2;
+            Label(_panel, people, 28, Color.white, new Vector2(-267f, 122f), new Vector2(230f, 50f));
+            Choice("+", false, new Vector2(-115f, 122f), new Vector2(70f, 54f), 36, () => MatchSetup.SelectedSize++);
+            Choice(MatchSetup.SelectedBots ? "AI ALLIES & RIVALS: ON" : "AI ALLIES & RIVALS: OFF", MatchSetup.SelectedBots, new Vector2(225f, 122f), new Vector2(470f, 54f), 22,
+                () => MatchSetup.SelectedBots = !MatchSetup.SelectedBots);
+
+            if (mode == Mode.Campaign)
+            {
+                for (int level = 0; level < MatchSetup.CampaignLevels; level++)
+                {
+                    int chosen = level;
+                    Thumb($"{level + 1} · {Modes.Campaign.At(level).Name}", (int)Modes.Campaign.Map(level), MatchSetup.Level == level,
+                        new Vector2((level % 3 - 1) * 235f, level < 3 ? 14f : -128f), 222f, () => MatchSetup.Level = chosen);
+                }
+            }
+            else if (mode == Mode.Escort)
+                Label(_panel, "Blue keeps next to the limo so it advances through the fields.\nRed stops it: destroy it or hold until time runs out.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 120f));
+            else
+                for (int i = 0; i < MapDefs.Count; i++)
+                {
+                    int map = i;
+                    Thumb(MapDefs.Name(i), i, MapDefs.Selected == i, new Vector2((i % 3 - 1) * 235f, i < 3 ? 14f : -128f), 222f, () => MapDefs.Selected = map);
+                }
+
+            Choice("BACK", false, new Vector2(-250f, -250f), new Vector2(260f, 58f), 28, Close);
+            Choice(_picked != null ? "START" : "OK", true, new Vector2(190f, -250f), new Vector2(380f, 58f), 30, () =>
+            {
+                var picked = _picked;
+                Close();
+                picked?.Invoke(MapDefs.Selected);
+            });
+        }
+
+        private void Choice(string text, bool chosen, Vector2 position, Vector2 size, int fontSize, Action onClick)
+        {
+            var button = Button(_panel, text, chosen ? Accent : Card, position, size);
+            Label(button.transform, text, fontSize, Color.white, Vector2.zero, size);
+            button.onClick.AddListener(() =>
+            {
+                onClick();
+                if (this != null && _open == this) Fill();
+            });
+        }
+
+        private void Thumb(string name, int map, bool chosen, Vector2 position, float width, Action onClick)
+        {
+            float picture = (width - 12f) * 9f / 16f;
+            var card = Button(_panel, name, chosen ? Accent : Card, position, new Vector2(width, picture + 34f));
+            var image = new GameObject("Thumb", typeof(RawImage)).GetComponent<RawImage>();
+            image.transform.SetParent(card.transform, false);
+            image.raycastTarget = false;
+            image.texture = Resources.Load<Texture2D>("Thumbs/map" + map);
+            image.rectTransform.sizeDelta = new Vector2(width - 12f, picture);
+            image.rectTransform.anchoredPosition = new Vector2(0f, 11f);
+            Label(card.transform, name, 18, Color.white, new Vector2(0f, -picture / 2f - 4f), new Vector2(width, 26f));
+            card.onClick.AddListener(() =>
+            {
+                onClick();
+                Fill();
+            });
+        }
+
+        private void Update()
+        {
+            float t = Mathf.Clamp01((Time.unscaledTime - _since) / 0.16f);
+            if (_panel.localScale.x < 1f) _panel.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, t);
+        }
+
+        private void Close()
+        {
+            _open = null;
+            Destroy(gameObject);
+        }
+
+        private static Image Box(Transform parent, string name, Color color)
+        {
+            var image = new GameObject(name, typeof(Image)).GetComponent<Image>();
+            image.color = color;
+            image.rectTransform.SetParent(parent, false);
+            return image;
+        }
+
+        private static Button Button(Transform parent, string name, Color color, Vector2 position, Vector2 size)
+        {
+            var image = Box(parent, name, color);
+            image.rectTransform.sizeDelta = size;
+            image.rectTransform.anchoredPosition = position;
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            return button;
+        }
+
+        private void Label(Transform parent, string value, int size, Color color, Vector2 position, Vector2 area)
+        {
+            var text = new GameObject("Label", typeof(Text)).GetComponent<Text>();
+            text.transform.SetParent(parent, false);
+            text.font = _font;
+            text.text = value;
+            text.fontSize = size;
+            text.fontStyle = FontStyle.Bold;
+            text.color = color;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.raycastTarget = false;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.rectTransform.sizeDelta = area;
+            text.rectTransform.anchoredPosition = position;
+        }
+    }
+}

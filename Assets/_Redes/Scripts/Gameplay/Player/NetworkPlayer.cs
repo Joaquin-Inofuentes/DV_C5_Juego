@@ -53,6 +53,18 @@ namespace Redes.Player
 
         [Networked, OnChangedRender(nameof(OnTeamChangedRender))] public PlayerTeam Team { get; set; }
 
+        /// <summary>Puesto 0..7, distinto para cada soldado (personas y bots).</summary>
+        [Networked] public int Seat { get; set; }
+        [Networked] public NetworkBool IsBot { get; set; }
+        [Networked] public int Kills { get; set; }
+        /// <summary>0..1 mientras un companero lo esta levantando (modos de zombies).</summary>
+        [Networked] public float Reviving { get; set; }
+        /// <summary>Host: cuando vuelve a la pelea.</summary>
+        [Networked] public TickTimer RespawnTimer { get; set; }
+
+        /// <summary>Companeros: no se hacen dano y la flecha no los marca.</summary>
+        public static bool Allied(NetworkPlayer a, NetworkPlayer b) => a == b || (a.Team != PlayerTeam.None && a.Team == b.Team);
+
         [Networked] private NetworkButtons _previousButtons { get; set; }
 
         private void OnTeamChangedRender()
@@ -62,26 +74,8 @@ namespace Redes.Player
 
         private void ReportTeam()
         {
-            GetComponent<TeamVisual>()?.Apply(Team);
+            GetComponent<TeamVisual>()?.Apply(Team, Seat);
             RedesLog.Info(RedesLog.SYNC, $"team of player#{Object.InputAuthority.PlayerId} = {Team} (seen on {RedesLog.Peer})");
-        }
-
-        /// <summary>Host only: the first player draws a random team, the second gets the opposite one.</summary>
-        private void AssignTeam()
-        {
-            PlayerTeam taken = PlayerTeam.None;
-            foreach (PlayerRef other in Runner.ActivePlayers)
-            {
-                if (other == Object.InputAuthority) continue;
-
-                var otherPlayer = PlayerLookup.Find(Runner, other)?.GetComponent<NetworkPlayer>();
-                if (otherPlayer != null && otherPlayer.Team != PlayerTeam.None) taken = otherPlayer.Team;
-            }
-
-            Team = taken == PlayerTeam.None
-                ? (Random.value < 0.5f ? PlayerTeam.Red : PlayerTeam.Blue)
-                : (taken == PlayerTeam.Red ? PlayerTeam.Blue : PlayerTeam.Red);
-            RedesLog.Info(RedesLog.MATCH, $"Host assigned team {Team} to player {Object.InputAuthority}");
         }
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
@@ -123,8 +117,16 @@ namespace Redes.Player
             }
         }
 
+        public override void Despawned(NetworkRunner runner, bool hasState) => PlayerRegistry.Remove(this);
+
         public override void Spawned()
         {
+            PlayerRegistry.Add(this);
+
+            // Equipos lentos (tactil): el cliente no predice ni resimula, solo interpola lo que manda el host.
+            // Cambia algo de latencia propia por no perder cientos de milisegundos en cada frame.
+            if (!Object.HasStateAuthority && TouchSticks.Active) Runner.SetIsSimulated(Object, false);
+            Redes.Gameplay.ClientPhysics.SetIdle(!Runner.IsServer && TouchSticks.Active);
             GameMessages.PlayerStarted(Object.InputAuthority);
 
             if (_eventBus != null)
@@ -132,14 +134,16 @@ namespace Redes.Player
                 _eventBus.TriggerSpawned();
             }
 
-            if (Object.HasInputAuthority)
+            if (Object.HasStateAuthority && (IsBot || SplitScreen.Enabled)) NetNickname = IsBot ? $"BOT {Seat + 1}" : $"PLAYER {Seat + 1}";
+            else if (SplitScreen.Enabled) { }
+            else if (Object.HasInputAuthority)
             {
                 RedesLog.Info(RedesLog.PLAYER, $"Sending nickname '{GameFlowController.LocalUsername}' for player {Object.InputAuthority} to the host");
                 RpcSetNickname(GameFlowController.LocalUsername);
             }
 
-            if (Object.HasStateAuthority) AssignTeam();
-            if (Team != PlayerTeam.None) ReportTeam();
+            if (Object.HasStateAuthority) Team = MatchSetup.TeamOf(Seat);
+            ReportTeam();
 
             if (Object.HasInputAuthority)
             {
@@ -158,7 +162,7 @@ namespace Redes.Player
 
         public override void Render()
         {
-            if (Object.HasInputAuthority)
+            if (Object.HasInputAuthority && !SplitScreen.Split)   // en partida la camara la maneja SplitScreenView
             {
                 UpdateCamera();
             }
@@ -167,18 +171,19 @@ namespace Redes.Player
         public override void FixedUpdateNetwork()
         {
             // Block movement and shooting until both players are connected.
-            if (Runner == null || !Runner.IsRunning || !MatchRules.IsPlaying)
+            if (Runner == null || !Runner.IsRunning || !MatchRules.IsPlaying || !_health.IsAlive)
             {
                 return;
             }
 
             // Crouch and teleport read their buttons themselves in their own FixedUpdateNetwork.
-            if (GetInput(out NetworkInputData data))
+            if (PlayerInputSource.TryGet(this, out NetworkInputData data))
             {
                 var pressed = data.Buttons.GetPressed(_previousButtons);
                 _previousButtons = data.Buttons;
 
-                if (pressed.IsSet(InputButton.Fire))
+                // La ametralladora dispara mientras se mantiene; las demas, por pulsacion.
+                if (pressed.IsSet(InputButton.Fire) || (_shooting.Weapon.Automatic && data.Buttons.IsSet(InputButton.Trigger)))
                 {
                     _shooting.Fire();
                 }

@@ -35,14 +35,15 @@ namespace Redes.Views
 
         public void SetPosition(Vector2 screenPos)
         {
+            float yOffset = YOffset * Screen.height / 1080f;   // el mismo lugar relativo en cualquier pantalla
             var rect = transform as RectTransform;
             if (rect != null)
             {
-                rect.position = new Vector3(screenPos.x + XOffset, screenPos.y + YOffset, 0f);
+                rect.position = new Vector3(screenPos.x + XOffset, screenPos.y + yOffset, 0f);
             }
             else
             {
-                transform.position = new Vector3(screenPos.x + XOffset, screenPos.y + YOffset, 0f);
+                transform.position = new Vector3(screenPos.x + XOffset, screenPos.y + yOffset, 0f);
             }
         }
 

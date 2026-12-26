@@ -30,6 +30,9 @@ namespace Redes.Core
         private static readonly object FileGate = new object();
         private static StreamWriter _file;
         private static string _peer = "-";
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private static bool Verbose;   // ?verbose=1 manda todo el registro a la consola del navegador
+#endif
 
         public static string Peer => _peer;
         public static string FilePath { get; private set; }
@@ -38,6 +41,14 @@ namespace Redes.Core
         private static void Configure()
         {
             _peer = ReadArgument("-peer") ?? "-";
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // En el navegador no hay archivo de log, y los trazos de pila cuestan milisegundos por linea.
+            Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            Application.SetStackTraceLogType(LogType.Warning, StackTraceLogType.None);
+            Verbose = HasArgument("-verbose");
+            if (!HasArgument("-autoplay") && !Verbose) Debug.unityLogger.filterLogType = LogType.Warning;
+            return;
+#else
             string path = ReadArgument("-redeslog") ?? DefaultPath();
             try
             {
@@ -54,10 +65,15 @@ namespace Redes.Core
             {
                 Debug.LogWarning($"{BOOT} could not open log file '{path}': {ex.Message}");
             }
+#endif
         }
 
         public static void Info(string flag, string message)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Cada linea cruza a la consola del navegador (milisegundos en la tablet): solo lo que lee la prueba.
+            if (!Verbose && flag != TEST && flag != SYNC) return;
+#endif
             Debug.Log($"{flag} {message}");
         }
 
@@ -111,9 +127,29 @@ namespace Redes.Core
             return Path.Combine(Application.persistentDataPath, "Logs", $"redes_{System.Diagnostics.Process.GetCurrentProcess().Id}.log");
         }
 
+        /// <summary>Command line, or the page query string in WebGL (?autoplay=host equals -autoplay host).</summary>
+        private static string[] Arguments()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            var list = new System.Collections.Generic.List<string>();
+            string url = Application.absoluteURL ?? string.Empty;
+            int q = url.IndexOf('?');
+            if (q >= 0)
+                foreach (string pair in url.Substring(q + 1).Split('&'))
+                {
+                    int eq = pair.IndexOf('=');
+                    list.Add("-" + (eq < 0 ? pair : pair.Substring(0, eq)));
+                    if (eq >= 0) list.Add(Uri.UnescapeDataString(pair.Substring(eq + 1)));
+                }
+            return list.ToArray();
+#else
+            return Environment.GetCommandLineArgs();
+#endif
+        }
+
         public static string ReadArgument(string name)
         {
-            string[] args = Environment.GetCommandLineArgs();
+            string[] args = Arguments();
             for (int i = 0; i < args.Length - 1; i++)
             {
                 if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
@@ -123,7 +159,7 @@ namespace Redes.Core
 
         public static bool HasArgument(string name)
         {
-            foreach (string arg in Environment.GetCommandLineArgs())
+            foreach (string arg in Arguments())
             {
                 if (string.Equals(arg, name, StringComparison.OrdinalIgnoreCase)) return true;
             }

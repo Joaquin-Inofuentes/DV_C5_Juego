@@ -61,7 +61,7 @@ namespace Redes.Player
             Vector3 direction = LastHitDirection != Vector3.zero ? LastHitDirection : Vector3.up;
             bool killed = !IsAlive;
 
-            if (_hitSound != null) AudioSource.PlayClipAtPoint(_hitSound, transform.position);
+            if (_hitSound != null) Redes.Views.Sfx.Play(_hitSound);
 
             if (VFXManager.Instance != null)
             {
@@ -72,6 +72,7 @@ namespace Redes.Player
 
             RedesLog.Info(RedesLog.VFX, $"Damage feedback on player {Object.InputAuthority} (local={Object.HasInputAuthority}, killed={killed})");
 
+            if (SplitScreen.Split) { CameraShake.Trigger(killed ? 0.5f : 0.25f, 0.25f); return; }   // el destello es por mitad
             if (!Object.HasInputAuthority) return;
 
             CameraShake.Trigger(killed ? 0.7f : 0.35f, 0.3f);
@@ -88,50 +89,63 @@ namespace Redes.Player
             OnHealthChanged?.Invoke(CurrentHealth);
         }
 
-        public void TakeDamage(int amount, PlayerRef attacker)
+        /// <summary>Host: dano del escenario (tren, lava, laser, explosiones).</summary>
+        public void TakeHazard(int amount, Vector3 direction)
         {
-            if (!MatchRules.IsPlaying) return;
+            if (!Object.HasStateAuthority || !MatchRules.IsPlaying || !IsAlive) return;
+
+            LastHitDirection = direction == Vector3.zero ? Vector3.up : direction;
+            CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
+            if (IsAlive) return;
+
+            Die(-1);
+        }
+
+        private void Die(int attackerSeat)
+        {
+            GameMessages.PlayerLost(Object.InputAuthority);
+            _playerEventBus?.TriggerDied();
+            _eventBus?.TriggerPlayerDied(Object.InputAuthority, PlayerRef.None);
+            Photon.MatchNetworkController.Instance?.SoldierDied(GetComponent<NetworkPlayer>(), attackerSeat);
+        }
+
+        /// <summary>Host: vuelve a la pelea con la vida completa.</summary>
+        public void Revive(float fraction = 1f)
+        {
+            if (!Object.HasStateAuthority) return;
+            CurrentHealth = Mathf.Max(1, Mathf.RoundToInt(_maxHealth * fraction));
+            LastHitDirection = Vector3.up;
+        }
+
+        public void Heal(int amount)
+        {
+            if (Object.HasStateAuthority && IsAlive) CurrentHealth = Mathf.Min(_maxHealth, CurrentHealth + amount);
+        }
+
+        public void TakeDamage(int amount, int attackerSeat)
+        {
+            if (!MatchRules.IsPlaying || !IsAlive) return;
 
             GameMessages.PlayerHit(Object.InputAuthority);
-
-            if (_playerEventBus != null)
-            {
-                _playerEventBus.TriggerTookDamage(attacker.PlayerId, null);
-            }
+            _playerEventBus?.TriggerTookDamage(attackerSeat + 1, null);
 
             // Only the host mutates health; clients receive it through [Networked].
             if (!Object.HasStateAuthority) return;
 
-            var attackerObject = PlayerLookup.Find(Runner, attacker);
-            LastHitDirection = attackerObject != null
-                ? (transform.position - attackerObject.transform.position).normalized
-                : Vector3.up;
+            NetworkPlayer attacker = PlayerRegistry.BySeat(attackerSeat);
+            LastHitDirection = attacker != null ? (transform.position - attacker.transform.position).normalized : Vector3.up;
+
+            // Las balas de la IA pegan la mitad a las personas: con el francotirador mataba en dos disparos.
+            var self = GetComponent<NetworkPlayer>();
+            if (attacker != null && attacker.IsBot && !self.IsBot) amount = Mathf.Max(1, amount / 2);
 
             CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
-            RedesLog.Info(RedesLog.COMBAT, $"Player {Object.InputAuthority} took {amount} damage from {attacker}, health is now {CurrentHealth}");
+            RedesLog.Info(RedesLog.COMBAT, $"Soldier {self.Seat} took {amount} damage from {attackerSeat}, health is now {CurrentHealth}");
 
-            // Tell the attacker's client to show the hit marker on its cursor.
-            attackerObject?.GetComponent<NetworkPlayer>()?.RpcNotifyHitMarker();
+            if (attacker != null && !attacker.IsBot && !SplitScreen.Enabled) attacker.RpcNotifyHitMarker();
+            _eventBus?.TriggerPlayerTookDamage(Object.InputAuthority, CurrentHealth, attacker != null ? attacker.Object.InputAuthority : PlayerRef.None);
 
-            if (_eventBus != null)
-            {
-                _eventBus.TriggerPlayerTookDamage(Object.InputAuthority, CurrentHealth, attacker);
-            }
-
-            if (!IsAlive)
-            {
-                GameMessages.PlayerLost(Object.InputAuthority);
-
-                if (_playerEventBus != null)
-                {
-                    _playerEventBus.TriggerDied();
-                }
-
-                if (_eventBus != null)
-                {
-                    _eventBus.TriggerPlayerDied(Object.InputAuthority, attacker);
-                }
-            }
+            if (!IsAlive) Die(attackerSeat);
         }
     }
 }

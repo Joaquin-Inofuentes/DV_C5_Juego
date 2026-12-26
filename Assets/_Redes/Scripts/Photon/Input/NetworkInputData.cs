@@ -17,6 +17,8 @@ namespace Redes.Photon
         Fire = 0,
         Reload = 1,
         Crouch = 2,
-        Teleport = 3
+        Teleport = 3,
+        /// <summary>Gatillo apretado (sin pulsos), para armas automaticas.</summary>
+        Trigger = 4
     }
 }

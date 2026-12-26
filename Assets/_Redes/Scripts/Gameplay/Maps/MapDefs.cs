@@ -1,0 +1,44 @@
+using Fusion;
+using UnityEngine;
+
+namespace Redes.Maps
+{
+    public enum MapId { City = 0, TrainYard = 1, FuelDepot = 2, LavaForge = 3, FrozenLake = 4, LaserLab = 5, Fields = 6 }
+
+    /// <summary>Catalogo de mapas. La ciudad es la escena original; los otros se arman por codigo, lejos de ella.</summary>
+    public static class MapDefs
+    {
+        public const string SessionKey = "map";
+        public const int Count = 6;
+        public const float HalfX = 22f, HalfZ = 17f;   // mitad jugable de los mapas armados
+
+        private static readonly string[] Names = { "CITY", "TRAIN YARD", "FUEL DEPOT", "LAVA FORGE", "FROZEN LAKE", "LASER LAB", "COUNTRY ROAD" };
+
+        /// <summary>El que eligio quien crea la sala (o quien juega en pantalla partida).</summary>
+        public static int Selected = int.TryParse(Redes.Core.RedesLog.ReadArgument("-mapa"), out int start) ? Mathf.Clamp(start, 0, Count - 1) : 0;
+        /// <summary>El de la partida en curso, igual en todos los equipos.</summary>
+        public static MapId Active;
+
+        public static string Name(int id) => Names[Mathf.Clamp(id, 0, Names.Length - 1)];
+
+        public static int Of(SessionInfo session)
+        {
+            return session != null && session.Properties != null && session.Properties.TryGetValue(SessionKey, out SessionProperty p) ? (int)p : 0;
+        }
+
+        public static Vector3 Center(MapId id) => new Vector3(400f * (int)id, 0f, 0f);
+
+        private static readonly Vector2[] Spawns =
+        {
+            new Vector2(-17f, -12f), new Vector2(17f, 12f), new Vector2(-17f, 12f), new Vector2(17f, -12f),
+            new Vector2(-18.5f, 0f), new Vector2(18.5f, 0f), new Vector2(-6f, -13f), new Vector2(6f, 13f)
+        };
+
+        public static Vector3[] SpawnPoints(MapId id)
+        {
+            var points = new Vector3[Spawns.Length];
+            for (int i = 0; i < points.Length; i++) points[i] = Center(id) + new Vector3(Spawns[i].x, 0.1f, Spawns[i].y);
+            return points;
+        }
+    }
+}

@@ -13,7 +13,7 @@ namespace Redes.Views
 
             if (_terrainRenderer != null)
             {
-                var mat = new Material(Shader.Find("Standard"));
+                var mat = new Material(Shader.Find("Tablet/VertexLit") ?? Shader.Find("Standard"));
                 mat.color = color;
                 if (texture != null)
                 {

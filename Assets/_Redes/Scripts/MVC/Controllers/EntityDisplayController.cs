@@ -31,11 +31,15 @@ namespace Redes.Controllers
 
         private void InitializePool()
         {
+            enabled = false;   // nombre y barra los reemplaza la barra bajo cada soldado
+            if (enabled == false) return;
+
             if (_viewPrefab == null || _canvasParent == null) return;
 
             for (int i = 0; i < _poolSize; i++)
             {
                 var view = Instantiate(_viewPrefab, _canvasParent);
+                foreach (var text in view.GetComponentsInChildren<UnityEngine.UI.Text>(true)) UiFxInstaller.StabilizeText(text);
                 view.SetVisible(false);
                 _pool.Add(view);
             }
@@ -68,7 +72,7 @@ namespace Redes.Controllers
         private void CollectActiveEntities()
         {
             _activeEntities.Clear();
-            var players = FindObjectsOfType<Redes.Player.NetworkPlayer>();
+            var players = Redes.Player.PlayerRegistry.All;
             foreach (var p in players)
             {
                 if (p.IsActive)

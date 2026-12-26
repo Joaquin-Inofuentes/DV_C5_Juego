@@ -1,0 +1,116 @@
+using Redes.Maps;
+using Redes.Photon;
+using UnityEngine;
+
+namespace Redes.Views
+{
+    /// <summary>Dibuja los objetos para recoger: cada tipo tiene forma y color propios, flotando sobre un aro.</summary>
+    public class PickupView : MonoBehaviour
+    {
+        private readonly GameObject[] _shown = new GameObject[Pickups.Slots];
+        private readonly int[] _kinds = new int[Pickups.Slots];
+        private MatchNetworkController _match;
+
+        public void Bind(MatchNetworkController match) => _match = match;
+
+        private void Update()
+        {
+            bool alive = _match != null && _match.Object != null && _match.Object.IsValid;
+            for (int i = 0; i < Pickups.Slots; i++)
+            {
+                int kind = alive ? _match.PickupKinds[i] : 0;
+                if (kind != _kinds[i])
+                {
+                    if (_shown[i] != null) MeshKit.Dispose(_shown[i]);
+                    _shown[i] = null;   // Destroy recien corre al final del cuadro
+                    _kinds[i] = kind;
+                    if (kind != 0) _shown[i] = Model((PickupKind)kind, transform);
+                }
+                if (_shown[i] == null) continue;
+
+                Vector3 at = _match.PickupSpots[i];
+                _shown[i].transform.position = at;
+                Transform icon = _shown[i].transform.GetChild(1);
+                icon.localPosition = new Vector3(0f, 1.1f + Mathf.Sin(Time.time * 3f + i) * 0.2f, 0f);
+                icon.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
+            }
+        }
+
+        private static GameObject Model(PickupKind kind, Transform parent)
+        {
+            var root = new GameObject("Pickup " + kind);
+            root.transform.SetParent(parent, false);
+            Color color = Pickups.ColorOf(kind);
+
+            var ring = new MeshKit();
+            for (int s = 0; s < 16; s++)
+            {
+                float a = s * Mathf.PI / 8f;
+                ring.Box(new Vector3(Mathf.Cos(a), 0.06f, Mathf.Sin(a)) * 1.05f, new Vector3(0.14f, 0.08f, 0.42f), Color.white, -a * Mathf.Rad2Deg);
+            }
+            ring.Build("Ring", root.transform, MeshKit.Glow(color));
+
+            var icon = new MeshKit();
+            Color dark = new Color(0.16f, 0.17f, 0.2f);
+            switch (kind)
+            {
+                case PickupKind.Health:
+                    icon.Box(Vector3.zero, new Vector3(1.1f, 0.7f, 1.1f), Color.white)
+                        .Box(new Vector3(0f, 0.38f, 0f), new Vector3(0.8f, 0.1f, 0.28f), Color.red)
+                        .Box(new Vector3(0f, 0.38f, 0f), new Vector3(0.28f, 0.1f, 0.8f), Color.red);
+                    break;
+                case PickupKind.Speed:
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float z = i * 0.55f - 0.35f;
+                        icon.Box(new Vector3(-0.27f, 0f, z), new Vector3(0.7f, 0.22f, 0.24f), color, -40f)
+                            .Box(new Vector3(0.27f, 0f, z), new Vector3(0.7f, 0.22f, 0.24f), color, 40f);
+                    }
+                    break;
+                case PickupKind.Damage:
+                    icon.Cylinder(new Vector3(0f, -0.25f, 0f), 0.4f, 0.5f, color, 6)
+                        .Box(Vector3.zero, new Vector3(1.4f, 0.16f, 0.16f), color).Box(Vector3.zero, new Vector3(0.16f, 0.16f, 1.4f), color)
+                        .Box(Vector3.zero, new Vector3(1.2f, 0.16f, 0.16f), color, 45f).Box(Vector3.zero, new Vector3(1.2f, 0.16f, 0.16f), color, -45f);
+                    break;
+                case PickupKind.Teleport:
+                    icon.Cylinder(new Vector3(0f, -0.4f, 0f), 0.6f, 0.12f, color, 8).Cylinder(Vector3.zero, 0.42f, 0.12f, Color.white, 8)
+                        .Cylinder(new Vector3(0f, 0.4f, 0f), 0.24f, 0.12f, color, 8);
+                    break;
+                default:
+                    Gun(icon, kind, dark, color);
+                    break;
+            }
+            var go = icon.Build("Icon", root.transform);
+            go.transform.localScale = Vector3.one * 1.15f;
+            return root;
+        }
+
+        /// <summary>Silueta de cada arma a lo largo de +Z. Sirve para el objeto del piso y para la mano del soldado.</summary>
+        public static void Gun(MeshKit kit, PickupKind kind, Color dark, Color color)
+        {
+            switch (kind)
+            {
+                case PickupKind.Shotgun:
+                    kit.Box(new Vector3(-0.1f, 0f, 0.25f), new Vector3(0.16f, 0.16f, 1.2f), color).Box(new Vector3(0.1f, 0f, 0.25f), new Vector3(0.16f, 0.16f, 1.2f), color)
+                       .Box(new Vector3(0f, -0.05f, -0.55f), new Vector3(0.26f, 0.3f, 0.5f), dark);
+                    break;
+                case PickupKind.MachineGun:
+                    kit.Box(Vector3.zero, new Vector3(0.3f, 0.34f, 0.9f), color).Box(new Vector3(0f, 0f, 0.65f), new Vector3(0.12f, 0.12f, 0.5f), dark)
+                       .Box(new Vector3(0f, -0.35f, 0.05f), new Vector3(0.18f, 0.45f, 0.26f), dark).Box(new Vector3(0f, 0f, -0.6f), new Vector3(0.2f, 0.26f, 0.35f), dark);
+                    break;
+                case PickupKind.Sniper:
+                    kit.Box(new Vector3(0f, 0f, 0.55f), new Vector3(0.11f, 0.11f, 1.3f), dark).Box(new Vector3(0f, 0f, -0.25f), new Vector3(0.22f, 0.26f, 0.8f), color)
+                       .Box(new Vector3(0f, 0.22f, -0.1f), new Vector3(0.14f, 0.14f, 0.55f), color);
+                    break;
+                case PickupKind.Rocket:
+                    kit.Box(Vector3.zero, new Vector3(0.42f, 0.42f, 1.3f), color).Box(new Vector3(0f, 0f, 0.75f), new Vector3(0.54f, 0.54f, 0.22f), dark)
+                       .Box(new Vector3(0f, 0f, -0.75f), new Vector3(0.54f, 0.54f, 0.22f), dark).Box(new Vector3(0f, -0.33f, 0f), new Vector3(0.14f, 0.3f, 0.18f), dark);
+                    break;
+                case PickupKind.Triple:
+                    for (int i = -1; i <= 1; i++) kit.Box(new Vector3(i * 0.24f, 0f, 0.3f), new Vector3(0.12f, 0.12f, 0.9f), color, i * 14f);
+                    kit.Box(new Vector3(0f, -0.03f, -0.3f), new Vector3(0.5f, 0.28f, 0.45f), dark);
+                    break;
+            }
+        }
+    }
+}

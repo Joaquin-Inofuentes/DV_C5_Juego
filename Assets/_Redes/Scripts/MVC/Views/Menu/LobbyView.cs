@@ -16,7 +16,7 @@ namespace Redes.Views
         private const string DefaultUsername = "Player";
         private const int RoomButtonFontSize = 28;
         private const float RoomButtonWidth = 480f;
-        private const float RoomButtonHeight = 64f;
+        private const float RoomButtonHeight = 92f;
 
         [SerializeField] private Text _statusText;
         [SerializeField] private Text _playerCountText;
@@ -30,12 +30,37 @@ namespace Redes.Views
         [SerializeField] private Button _backButton;
 
         public event Action OnBackClicked;
+        private GameObject _mapButton;
 
         public string Username => _usernameInput != null ? _usernameInput.text : DefaultUsername;
 
         private void Awake()
         {
+            // En tablet/navegador no hay teclado comodo: se propone un nombre valido.
+            if (_usernameInput != null && (string.IsNullOrEmpty(_usernameInput.text) || _usernameInput.text == "Username"))
+                _usernameInput.text = (Redes.Photon.TouchSticks.Active ? "Tablet" : "PC") + UnityEngine.Random.Range(10, 99);
+
             if (_backButton != null) _backButton.onClick.AddListener(() => OnBackClicked?.Invoke());
+            BuildMapButton();
+        }
+
+        /// <summary>Quien crea la sala elige el mapa.</summary>
+        private void BuildMapButton()
+        {
+            if (_backButton == null) return;
+            // Abajo a la derecha, en espejo del boton de volver: dentro del panel taparia la lista de salas.
+            var back = (RectTransform)_backButton.transform;
+            var map = Instantiate(_backButton, back.parent);
+            map.name = "MapButton";
+            map.onClick = new Button.ButtonClickedEvent();   // sin el "volver" que trae la copia
+            _mapButton = map.gameObject;
+            var rect = (RectTransform)map.transform;
+            rect.anchorMin = new Vector2(1f - back.anchorMax.x, back.anchorMin.y);
+            rect.anchorMax = new Vector2(1f - back.anchorMin.x, back.anchorMax.y);
+            rect.pivot = new Vector2(1f - back.pivot.x, back.pivot.y);
+            rect.sizeDelta = new Vector2(Mathf.Max(back.sizeDelta.x, 400f), back.sizeDelta.y);
+            rect.anchoredPosition = new Vector2(-back.anchoredPosition.x, back.anchoredPosition.y);
+            MapButton.Attach(map);
         }
 
         public void SetUsername(string value)
@@ -43,20 +68,50 @@ namespace Redes.Views
             if (_usernameInput != null) _usernameInput.text = value;
         }
 
+        private int _statusSize;
+
         public void ShowStatus(string message)
         {
-            if (_statusText != null) _statusText.text = message;
+            if (_statusText == null) return;
+            if (_statusSize == 0) _statusSize = _statusText.fontSize;
+            TextFit.OneLine(_statusText, message, _statusSize);
+        }
+
+        private Button _startButton;
+
+        /// <summary>Anfitrion esperando: puede arrancar sin llenar la sala (la IA completa los puestos).</summary>
+        private void Update()
+        {
+            var match = Redes.Photon.MatchNetworkController.Instance;
+            bool can = match != null && match.Object != null && match.Object.IsValid && match.CanStartNow && !match.StartRequested;
+            if (can && _startButton == null && _backButton != null)
+            {
+                var back = (RectTransform)_backButton.transform;
+                _startButton = Instantiate(_backButton, back.parent);
+                _startButton.name = "StartButton";
+                _startButton.onClick = new Button.ButtonClickedEvent();
+                _startButton.onClick.AddListener(() => { if (Redes.Photon.MatchNetworkController.Instance != null) Redes.Photon.MatchNetworkController.Instance.StartRequested = true; });
+                var rect = (RectTransform)_startButton.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+                rect.pivot = new Vector2(0.5f, 0f);
+                rect.sizeDelta = new Vector2(520f, 130f);
+                rect.anchoredPosition = new Vector2(0f, 60f);
+                var label = _startButton.GetComponentInChildren<Text>(true);
+                if (label != null) label.text = "START NOW";
+            }
+            if (_startButton != null && _startButton.gameObject.activeSelf != can) _startButton.gameObject.SetActive(can);
         }
 
         public void ShowPlayerCount(int current)
         {
             if (_playerCountText != null)
-                _playerCountText.text = $"Players: {current}/{GameConstants.MIN_PLAYERS_TO_START}";
+                _playerCountText.text = $"Players: {current}/{MatchSetup.Size}";
         }
 
         public void ShowButtons()
         {
             if (_hostButton != null) _hostButton.gameObject.SetActive(true);
+            if (_mapButton != null) _mapButton.SetActive(true);
             if (_backButton != null) _backButton.gameObject.SetActive(true);
             if (_roomListContainer != null) _roomListContainer.gameObject.SetActive(true);
         }
@@ -64,6 +119,7 @@ namespace Redes.Views
         public void HideButtons()
         {
             if (_hostButton != null) _hostButton.gameObject.SetActive(false);
+            if (_mapButton != null) _mapButton.SetActive(false);
             if (_backButton != null) _backButton.gameObject.SetActive(false);
             if (_roomListContainer != null) _roomListContainer.gameObject.SetActive(false);
         }
@@ -95,6 +151,19 @@ namespace Redes.Views
             if (!anyOpenRoom) CreateLabel("NoRoomsText", "No rooms yet. Create one.", 24);
         }
 
+        /// <summary>Nombre de la sala sin el numero que la hace unica.</summary>
+        public static string RoomTitle(string sessionName)
+        {
+            int mark = sessionName.LastIndexOf('#');
+            return mark > 0 ? sessionName.Substring(0, mark) : sessionName;
+        }
+
+        private static string RoomMode(SessionInfo session)
+        {
+            int mode = session.Properties != null && session.Properties.TryGetValue(MatchSetup.ModeKey, out SessionProperty p) ? (int)p : (int)Mode.Teams;
+            return mode == (int)Mode.Escort || mode == (int)Mode.Campaign ? MatchSetup.Name((Mode)mode) : $"{MatchSetup.Name((Mode)mode)} · {Maps.MapDefs.Name(Maps.MapDefs.Of(session))}";
+        }
+
         private void CreateRoomButton(SessionInfo session, Action<string> onJoinClicked)
         {
             var buttonObject = new GameObject("RoomButton", typeof(RectTransform));
@@ -105,13 +174,15 @@ namespace Redes.Views
             string sessionName = session.Name;
             button.onClick.AddListener(() => onJoinClicked?.Invoke(sessionName));
 
-            Text label = CreateLabel("Text", $"Join: {session.Name} ({session.PlayerCount}/{session.MaxPlayers})", RoomButtonFontSize, buttonObject.transform);
+            Text label = CreateLabel("Text", $"JOIN {RoomTitle(session.Name)}\n{RoomMode(session)}  {session.PlayerCount}/{session.MaxPlayers}", RoomButtonFontSize, buttonObject.transform);
             label.rectTransform.anchorMin = Vector2.zero;
             label.rectTransform.anchorMax = Vector2.one;
             label.rectTransform.offsetMin = new Vector2(16f, 4f);
             label.rectTransform.offsetMax = new Vector2(-16f, -4f);
 
             ApplyButtonStyle(button);
+            buttonObject.AddComponent<ButtonFx>();
+            buttonObject.AddComponent<PanelFx>().FromScale = 0.8f;
         }
 
         private Text CreateLabel(string objectName, string content, int fontSize, Transform parent = null)
@@ -126,9 +197,9 @@ namespace Redes.Views
             text.color = Color.white;
             text.alignment = TextAnchor.MiddleCenter;
             text.fontStyle = FontStyle.Bold;
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = 12;
-            text.resizeTextMaxSize = fontSize;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;   // el rect creado por codigo es angosto
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            UiFxInstaller.StabilizeText(text);
             return text;
         }
 

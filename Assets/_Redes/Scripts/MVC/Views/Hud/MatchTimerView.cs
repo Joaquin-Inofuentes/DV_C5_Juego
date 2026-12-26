@@ -21,8 +21,17 @@ namespace Redes.Views
         [SerializeField] private Text _secondsText;
         [SerializeField] private Text _captionText;
 
+        private int _shownStep = -1, _shownSeconds = -1;
+        private MatchPhase _shownPhase;
+
         public void Render(MatchPhase phase, float progress, float remainingSeconds)
         {
+            int step = (int)(progress * 120f), seconds = Mathf.CeilToInt(remainingSeconds);
+            if (step == _shownStep && seconds == _shownSeconds && phase == _shownPhase) return;
+            _shownStep = step;
+            _shownSeconds = seconds;
+            _shownPhase = phase;
+
             switch (phase)
             {
                 case MatchPhase.WaitingForPlayers:

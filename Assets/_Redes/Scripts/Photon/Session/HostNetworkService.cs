@@ -42,7 +42,6 @@ namespace Redes.Photon
 
         public event Action OnHostStarted;
         public event Action<int> OnPlayerCountChanged;
-        public event Action OnEnoughPlayersToStart;
         public event Action<string> OnConnectionFailed;
         public event Action<List<SessionInfo>> OnRoomListUpdated;
 
@@ -74,7 +73,12 @@ namespace Redes.Photon
                 if (this == null) return;
 
                 if (!result.Ok)
-                    RedesLog.Warn(RedesLog.LOBBY, $"Lobby join failed ({result.ShutdownReason}). Check the Photon App Id.");
+                {
+                    // En equipos lentos el primer intento puede caer mientras el navegador esta trabado: se reintenta.
+                    RedesLog.Warn(RedesLog.LOBBY, $"Lobby join failed ({result.ShutdownReason}), retrying");
+                    DestroyRunner(ref _lobbyRunner);
+                    if (!_isInSession) Invoke(nameof(StartLobbyWatch), LobbyRetryDelay * 2f);
+                }
             }
             catch (Exception ex)
             {
@@ -85,6 +89,8 @@ namespace Redes.Photon
         public void StartAsHost(string sessionName) => StartSession(GameMode.Host, sessionName);
 
         public void StartAsClient(string sessionName) => StartSession(GameMode.Client, sessionName);
+
+        public void StartSplit() => StartSession(GameMode.Single, "Split screen");
 
         private async void StartSession(GameMode mode, string sessionName)
         {
@@ -103,12 +109,26 @@ namespace Redes.Photon
             {
                 GameMode = mode,
                 SessionName = sessionName,
-                SceneManager = sceneManager
+                SceneManager = sceneManager,
+                ObjectProvider = _gameRunner.gameObject.AddComponent<PooledObjectProvider>()
             };
 
-            if (mode == GameMode.Host)
+            // Ocho soldados a 16 pasos eran casi la mitad del tiempo de la tablet. En linea se deja como esta.
+            var config = NetworkProjectConfig.Global;
+            var rate = config.Simulation.TickRateSelection;
+            rate.Client = mode == GameMode.Single && MatchSetup.SelectedSize > 4 ? 10 : 16;
+            config.Simulation.TickRateSelection = rate;
+
+            if (mode != GameMode.Client)
             {
-                args.PlayerCount = GameConstants.MAX_PLAYERS;
+                MatchSetup.Apply(MatchSetup.Selected, MatchSetup.SelectedSize, MatchSetup.SelectedBots || (SplitScreen.Bot && !MatchSetup.IsZombies(MatchSetup.Selected)));
+                args.PlayerCount = Mathf.Max(2, MatchSetup.Size);
+                args.SessionProperties = new Dictionary<string, SessionProperty>
+                {
+                    { Maps.MapDefs.SessionKey, Maps.MapDefs.Selected }, { MatchSetup.ModeKey, (int)MatchSetup.Active },
+                    { MatchSetup.SizeKey, MatchSetup.Size }, { MatchSetup.BotsKey, MatchSetup.Bots ? 1 : 0 }
+                };
+                Maps.MapDefs.Active = (Maps.MapId)Maps.MapDefs.Selected;
                 args.Scene = SceneRef.FromIndex(Mathf.Max(0, SceneManager.GetActiveScene().buildIndex));
             }
 
@@ -130,15 +150,17 @@ namespace Redes.Photon
         private void OnSessionStarted(GameMode mode, string sessionName)
         {
             IsRunning = true;
+            if (mode == GameMode.Single) return;
 
             if (mode == GameMode.Host)
             {
+                OnHostStarted?.Invoke();
                 GameMessages.RoomCreated(sessionName);
                 GameMessages.WaitingForOpponent();
-                OnHostStarted?.Invoke();
             }
             else
             {
+                OnHostStarted?.Invoke();
                 SessionInfo info = _gameRunner.SessionInfo;
                 GameMessages.RoomJoined(sessionName, $"{info.PlayerCount}/{info.MaxPlayers}");
             }
@@ -211,14 +233,12 @@ namespace Redes.Photon
         private void RefreshPlayerCount()
         {
             ConnectedPlayers = _gameRunner != null ? _gameRunner.ActivePlayers.Count() : 0;
-            RedesLog.Info(RedesLog.SYNC, $"players connected {ConnectedPlayers}/{GameConstants.MIN_PLAYERS_TO_START}");
             OnPlayerCountChanged?.Invoke(ConnectedPlayers);
+        }
 
-            if (ConnectedPlayers >= GameConstants.MIN_PLAYERS_TO_START)
-            {
-                GameMessages.MatchStartedWithTwoPlayers();
-                OnEnoughPlayersToStart?.Invoke();
-            }
+        private void SpawnSecondPlayer(NetworkRunner runner)
+        {
+            if (runner.IsServer && SplitScreen.Split) _playerSpawner.SpawnSecondLocal(runner, _playerPrefab);
         }
 
         private static bool IsShared(NetworkRunner runner) => runner.Topology == Topologies.Shared;
@@ -245,6 +265,7 @@ namespace Redes.Photon
             if (ShouldManageSpawnFor(runner, player) && !_playerSpawner.IsPlayerSpawned(player))
                 _playerSpawner.SpawnPlayer(runner, player, _playerPrefab);
 
+            SpawnSecondPlayer(runner);
             RefreshPlayerCount();
         }
 
@@ -255,10 +276,13 @@ namespace Redes.Photon
             RedesLog.Info(RedesLog.NET, $"Player {player} left");
 
             if (ShouldManageSpawnFor(runner, player))
+            {
                 _playerSpawner.DespawnPlayer(runner, player);
+                if (MatchSetup.Bots && Core.MatchRules.IsPlaying) _playerSpawner.FillBots(runner, _playerPrefab);
+            }
 
             RefreshPlayerCount();
-            MarkOpponentLeft();
+            if (!MatchSetup.Bots && !MatchSetup.Zombies) MarkOpponentLeft();
         }
 
         private void MarkOpponentLeft()
@@ -322,14 +346,8 @@ namespace Redes.Photon
         {
             if (runner != _gameRunner) return;
 
-            int activeCount = runner.ActivePlayers.Count();
-            RedesLog.Info(RedesLog.SYNC, $"scene loaded: server={runner.IsServer} players={activeCount}");
-
             RespawnPlayersAfterSceneLoad(runner);
-
-            OnPlayerCountChanged?.Invoke(activeCount);
-            if (activeCount >= GameConstants.MIN_PLAYERS_TO_START)
-                OnEnoughPlayersToStart?.Invoke();
+            RefreshPlayerCount();
         }
 
         private void RespawnPlayersAfterSceneLoad(NetworkRunner runner)
@@ -346,6 +364,7 @@ namespace Redes.Photon
             _playerSpawner.DespawnAllActivePlayers(runner);
             foreach (PlayerRef player in runner.ActivePlayers)
                 _playerSpawner.SpawnPlayer(runner, player, _playerPrefab);
+            SpawnSecondPlayer(runner);
         }
 
         public void OnSceneLoadStart(NetworkRunner runner) { }

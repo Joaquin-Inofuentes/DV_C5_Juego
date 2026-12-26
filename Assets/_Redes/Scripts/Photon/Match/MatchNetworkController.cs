@@ -1,27 +1,32 @@
 using System.Collections;
+using System.Linq;
 using Fusion;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Redes.Combat;
 using Redes.Controllers;
 using Redes.Core;
+using Redes.Modes;
 using Redes.Views;
+using NetworkPlayer = Redes.Player.NetworkPlayer;
 
 namespace Redes.Photon
 {
     /// <summary>
-    /// Networked match referee. The state authority (host) detects a death and announces the result to every
-    /// client by RPC; it also coordinates the rematch handshake and the "back to menu" notification.
+    /// Networked match referee. The state authority (host) starts the match, keeps the score, revives the fallen,
+    /// runs the objective of the mode and announces the result; every client reads that state from here.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class MatchNetworkController : NetworkBehaviour
     {
         private const float AutoReturnDelaySeconds = 1.5f;
-        private const float RematchLoadingSeconds = 2f;
+        private const float RematchLoadingSeconds = 1.5f;
         private const float RematchStartSeconds = 0.5f;
         private const float SoundVolume = 0.2f;
         private const float MusicVolume = 0.5f;
         private const float SparkFeedbackRadius = 1.5f;
+        private const float RespawnSeconds = 3f;
+        private const float SettleSeconds = 1f;
         private const int ObstacleLayer = 6;
 
         [SerializeField] private MatchController _matchController;
@@ -32,23 +37,54 @@ namespace Redes.Photon
 
         private AudioSource _audioSource;
 
+        public static MatchNetworkController Instance { get; private set; }
+
         [Networked] public int ReadyForRematchCount { get; set; }
         [Networked, OnChangedRender(nameof(OnPhaseReplicated))] public MatchPhase Phase { get; set; }
         [Networked] private TickTimer PhaseTimer { get; set; }
 
-        private const float ReadySettleSeconds = 1.5f;
+        // Objetos para recoger (tipo 0 = hueco libre) y barriles reventados (un bit por barril).
+        [Networked, Capacity(Maps.Pickups.Slots)] public NetworkArray<int> PickupKinds => default;
+        [Networked, Capacity(Maps.Pickups.Slots)] public NetworkArray<Vector3> PickupSpots => default;
+        [Networked] public int BarrelsDown { get; set; }
+
+        [Networked] public int ScoreBlue { get; set; }
+        [Networked] public int ScoreRed { get; set; }
+        [Networked] public int Level { get; set; }
+        [Networked] public NetworkBool StartRequested { get; set; }
+
+        // Capturar la bandera: una por equipo (0 azul, 1 roja). Carrier = puesto + 1, 0 = nadie.
+        [Networked, Capacity(2)] public NetworkArray<Vector3> FlagSpots => default;
+        [Networked, Capacity(2)] public NetworkArray<int> FlagCarriers => default;
+
+        // Escolta: cuanto avanzo la limusina por su camino y cuanta resistencia le queda.
+        [Networked] public float LimoTravel { get; set; }
+        [Networked] public int LimoHealth { get; set; }
+
+        // Zombies: tipo 0 = hueco libre.
+        [Networked, Capacity(Zombies.Slots)] public NetworkArray<int> ZombieKinds => default;
+        [Networked, Capacity(Zombies.Slots)] public NetworkArray<int> ZombieHealth => default;
+        [Networked, Capacity(Zombies.Slots)] public NetworkArray<Vector3> ZombieSpots => default;
+        [Networked] public int Wave { get; set; }
+        [Networked] public int ZombiesLeft { get; set; }
+        [Networked] public float ObjectiveSeconds { get; set; }
+        [Networked] public int MissionDone { get; set; }
+        [Networked] public int Beat { get; set; }
+        [Networked, Capacity(3)] public NetworkArray<Vector3> MissionSpots => default;
+        private int _heard;
+
+        /// <summary>Segundos de pelea transcurridos; los peligros de los mapas se mueven con este reloj.</summary>
+        public float Elapsed => Phase == MatchPhase.Playing ? Mathf.Max(0f, MatchSeconds - PhaseRemainingSeconds) : 0f;
 
         // Test hook: -matchseconds N shortens the match so the time-up path can be audited quickly.
-        private static readonly float MatchSeconds =
-            float.TryParse(RedesLog.ReadArgument("-matchseconds"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float custom) && custom > 0f
-                ? custom : GameConstants.MATCH_SECONDS;
+        private static readonly float ForcedSeconds =
+            float.TryParse(RedesLog.ReadArgument("-matchseconds"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float custom) ? custom : 0f;
+        private static float MatchSeconds => ForcedSeconds > 0f ? ForcedSeconds : MatchSetup.Seconds;
 
         private MatchPhase _appliedPhase = MatchPhase.WaitingForPlayers;
         private float _readySince = -1f;
-        private bool _separationLogged;
-        private int _separationAttempts;
-        private const int MaxSeparationAttempts = 5;
-        private bool _announcedInitial;
+        private bool _announcedInitial, _cinematicPlayed;
+        private Zombies _zombies;
 
         /// <summary>Raised on every peer when the replicated phase changes.</summary>
         public event System.Action<MatchPhase> PhaseChanged;
@@ -88,7 +124,19 @@ namespace Redes.Photon
 
         public override void Spawned()
         {
+            Instance = this;
             _appliedPhase = MatchPhase.WaitingForPlayers;
+            if (!Object.HasStateAuthority && !SplitScreen.Enabled) MatchSetup.Apply(ReadMode(), ReadSize(), ReadBots());
+            if (Object.HasStateAuthority) Level = MatchSetup.Level;
+            else MatchSetup.Level = Level;
+
+            int map = Object.HasStateAuthority ? Maps.MapDefs.Selected : Maps.MapDefs.Of(Runner.SessionInfo);
+            if (MatchSetup.Active == Mode.Escort) map = (int)Maps.MapId.Fields;
+            if (MatchSetup.Active == Mode.Campaign) map = (int)Campaign.Map(Level);
+            Maps.MapDefs.Active = (Maps.MapId)map;
+            Maps.MapDirector.Create(this, Maps.MapDefs.Active);
+            Maps.Pickups.Reset();
+            _zombies = new Zombies(this);
             ApplyPhase();
 
             if (_bgmSound != null)
@@ -97,60 +145,250 @@ namespace Redes.Photon
                 _audioSource.Play();
             }
 
-            if (_eventBus != null && Object.HasStateAuthority)
-                _eventBus.OnPlayerDied += HandlePlayerDied;
+            if (MatchSetup.Active == Mode.Campaign)
+            {
+                _cinematicPlayed = true;
+                EnterMatchView();
+                CinematicView.Play(Campaign.Intro(Level), Maps.MapDefs.Center(Maps.MapDefs.Active));
+            }
         }
+
+        private Mode ReadMode() => Runner.SessionInfo.Properties != null && Runner.SessionInfo.Properties.TryGetValue(MatchSetup.ModeKey, out SessionProperty p) ? (Mode)(int)p : Mode.Teams;
+        private int ReadSize() => Runner.SessionInfo.Properties != null && Runner.SessionInfo.Properties.TryGetValue(MatchSetup.SizeKey, out SessionProperty p) ? (int)p : 2;
+        private bool ReadBots() => Runner.SessionInfo.Properties != null && Runner.SessionInfo.Properties.TryGetValue(MatchSetup.BotsKey, out SessionProperty p) && (int)p != 0;
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
-            Unsubscribe();
+            if (Instance == this) Instance = null;
             MatchRules.Publish(MatchPhase.WaitingForPlayers);
         }
 
-        private void OnDestroy()
-        {
-            Unsubscribe();
-        }
+        private int Humans => Runner.ActivePlayers.Count();
 
-        private void Unsubscribe()
-        {
-            if (_eventBus != null) _eventBus.OnPlayerDied -= HandlePlayerDied;
-        }
+        /// <summary>El anfitrion puede arrancar sin llenar la sala: la IA completa, o ya hay gente en ambos lados.</summary>
+        public bool CanStartNow => Object.HasStateAuthority && Phase == MatchPhase.WaitingForPlayers && (MatchSetup.Bots || MatchSetup.Zombies || Humans >= 2);
 
         public override void FixedUpdateNetwork()
         {
             MatchRules.Publish(Phase);
             if (!Object.HasStateAuthority) return;
 
+            var spawner = Spawner;
             switch (Phase)
             {
                 case MatchPhase.WaitingForPlayers:
-                    if (CountReadyPlayers() < GameConstants.MIN_PLAYERS_TO_START) _readySince = -1f;
-                    else if (_readySince < 0f) _readySince = Time.time;
-                    else if (Time.time - _readySince >= ReadySettleSeconds && EnsureSeparatedSpawns()) EnterPhase(MatchPhase.Countdown, GameConstants.COUNTDOWN_SECONDS);
+                    bool ready = SplitScreen.Enabled ? Redes.Player.PlayerRegistry.All.Count > 0 : StartRequested || Humans >= MatchSetup.Size;
+                    if (!ready || CinematicView.Busy) { _readySince = -1f; break; }
+                    if (_readySince < 0f)
+                    {
+                        _readySince = Time.time;
+                        if (MatchSetup.Bots && spawner != null) spawner.FillBots(Runner, HostNetworkService.Instance.PlayerPrefab);
+                    }
+                    else if (Time.time - _readySince >= SettleSeconds)
+                    {
+                        Objectives.Start(this);
+                        EnterPhase(MatchPhase.Countdown, GameConstants.COUNTDOWN_SECONDS);
+                    }
                     break;
 
                 case MatchPhase.Countdown:
-                    if (CountReadyPlayers() < GameConstants.MIN_PLAYERS_TO_START) EnterPhase(MatchPhase.WaitingForPlayers, 0f);
-                    else if (PhaseTimer.Expired(Runner)) EnterPhase(MatchPhase.Playing, MatchSeconds);
+                    if (PhaseTimer.Expired(Runner)) EnterPhase(MatchPhase.Playing, MatchSeconds);
                     break;
 
                 case MatchPhase.Playing:
-                    if (CountReadyPlayers() < GameConstants.MIN_PLAYERS_TO_START) FinishByForfeit();
+                    if (SideGone()) FinishByForfeit();
                     else if (PhaseTimer.Expired(Runner)) FinishByTimeUp();
+                    else
+                    {
+                        Maps.MapDirector.Instance?.HostTick(Runner.DeltaTime);
+                        Maps.Pickups.HostTick(this);
+                        if (MatchSetup.Zombies) { ReviveDowned(); _zombies.HostTick(); }
+                        else { ReviveFallen(); Objectives.HostTick(this); }
+                    }
                     break;
             }
         }
 
+        private PlayerSpawner _spawner;
+        private PlayerSpawner Spawner => _spawner != null ? _spawner : _spawner = FindAnyObjectByType<PlayerSpawner>();
+
+        private void ReviveFallen()
+        {
+            var all = Redes.Player.PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && !all[i].Health.IsAlive && all[i].RespawnTimer.Expired(Runner)) Revive(all[i]);
+        }
+
+        private const float ReviveRadius = 2.8f, ReviveSeconds = 2.5f;
+
+        /// <summary>Cooperativo: un caido se levanta donde quedo si un companero se le queda al lado.</summary>
+        private void ReviveDowned()
+        {
+            var all = Redes.Player.PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                NetworkPlayer down = all[i];
+                if (down == null) continue;
+                if (down.Health.IsAlive) { down.Reviving = 0f; continue; }
+                bool helped = false;
+                for (int k = 0; k < all.Count; k++)
+                {
+                    if (all[k] == null || !all[k].Health.IsAlive) continue;
+                    Vector3 to = all[k].transform.position - down.transform.position;
+                    to.y = 0f;
+                    helped |= to.magnitude < ReviveRadius;
+                }
+                down.Reviving = Mathf.Clamp01(down.Reviving + Runner.DeltaTime / ReviveSeconds * (helped ? 1f : -0.5f));
+                if (down.Reviving < 1f) continue;
+                down.Reviving = 0f;
+                down.Health.Revive(0.5f);
+            }
+        }
+
+        public void Revive(NetworkPlayer soldier)
+        {
+            if (Spawner == null) return;
+            soldier.RespawnTimer = default;
+            soldier.Movement.Place(Spawner.SpawnPoint(soldier.Seat));
+            soldier.Health.Revive();
+        }
+
+        /// <summary>Sin IA y en linea: si de un lado no queda nadie, no hay partida.</summary>
+        private bool SideGone()
+        {
+            if (SplitScreen.Enabled || MatchSetup.Bots || MatchSetup.Zombies) return false;
+            var all = Redes.Player.PlayerRegistry.All;
+            if (MatchSetup.Active == Mode.Solo) return all.Count < 2;
+            bool blue = false, red = false;
+            for (int i = 0; i < all.Count; i++) { blue |= all[i].Team == PlayerTeam.Blue; red |= all[i].Team == PlayerTeam.Red; }
+            return !blue || !red;
+        }
+
+        /// <summary>Host: cayo un soldado (attackerSeat -1 = trampa del mapa, limusina o zombie).</summary>
+        public void SoldierDied(NetworkPlayer victim, int attackerSeat)
+        {
+            if (Object == null || !Object.IsValid || !Object.HasStateAuthority || Phase != MatchPhase.Playing) return;
+
+            NetworkPlayer attacker = Redes.Player.PlayerRegistry.BySeat(attackerSeat);
+            bool enemy = attacker != null && !NetworkPlayer.Allied(attacker, victim);
+            if (enemy) attacker.Kills++;
+
+            if (MatchSetup.Zombies)
+            {
+                bool anyone = false;
+                var all = Redes.Player.PlayerRegistry.All;
+                for (int i = 0; i < all.Count; i++) anyone |= all[i] != null && all[i].Health.IsAlive;
+                if (!anyone) Finish(PlayerTeam.Red, -1, false);
+                return;
+            }
+
+            Objectives.Dropped(this, victim);
+            victim.RespawnTimer = TickTimer.CreateFromSeconds(Runner, RespawnSeconds);
+
+            if (MatchSetup.Active == Mode.Teams)
+            {
+                if (victim.Team == PlayerTeam.Red) ScoreBlue++;
+                else ScoreRed++;
+                if (ScoreBlue >= MatchSetup.ScoreToWin) Finish(PlayerTeam.Blue, -1, false);
+                else if (ScoreRed >= MatchSetup.ScoreToWin) Finish(PlayerTeam.Red, -1, false);
+            }
+            else if (MatchSetup.Active == Mode.Solo && enemy && attacker.Kills >= MatchSetup.ScoreToWin) Finish(PlayerTeam.None, attacker.Seat, false);
+        }
+
+        private void FinishByTimeUp()
+        {
+            switch (MatchSetup.Active)
+            {
+                case Mode.Escort: Finish(PlayerTeam.Red, -1, false); break;   // no llego a destino
+                case Mode.Survival:
+                case Mode.Campaign: Finish(PlayerTeam.Blue, -1, false); break;
+                case Mode.Solo:
+                    var order = Redes.Player.PlayerRegistry.All.OrderByDescending(p => p.Kills).ToArray();
+                    bool tie = order.Length > 1 && order[0].Kills == order[1].Kills;
+                    Finish(PlayerTeam.None, order.Length > 0 ? order[0].Seat : -1, tie);
+                    break;
+                default:
+                    Finish(ScoreBlue > ScoreRed ? PlayerTeam.Blue : PlayerTeam.Red, -1, ScoreBlue == ScoreRed);
+                    break;
+            }
+        }
+
+        private void FinishByForfeit()
+        {
+            var survivor = Redes.Player.PlayerRegistry.All.FirstOrDefault(p => p != null);
+            Finish(survivor != null ? survivor.Team : PlayerTeam.None, survivor != null ? survivor.Seat : -1, false);
+        }
+
+        public void Finish(PlayerTeam winnerTeam, int winnerSeat, bool draw)
+        {
+            if (Phase != MatchPhase.Playing) return;
+            EnterPhase(MatchPhase.Finished, 0f);
+
+            bool won = winnerTeam == PlayerTeam.Blue;
+            if (MatchSetup.Active == Mode.Campaign && won) {
+                MatchSetup.Level = (Level + 1) % MatchSetup.CampaignLevels;
+                PlayerPrefs.SetInt("campaign", MatchSetup.Level);
+                PlayerPrefs.Save();
+            }
+            string detail = MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? $"LEVEL {Level + 1}" : MatchSetup.Active == Mode.Solo ? "" :
+                MatchSetup.Active == Mode.Escort ? (won ? "THE LIMO ARRIVED" : "THE LIMO WAS STOPPED") : $"BLUE {ScoreBlue}  -  {ScoreRed} RED";
+            RedesLog.Warn(RedesLog.MATCH, $"Announcing result: team={winnerTeam} seat={winnerSeat} draw={draw} {detail}");
+            RpcAnnounceResult(winnerTeam, winnerSeat, draw, Level, detail);
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RpcAnnounceResult(PlayerTeam team, int seat, NetworkBool draw, int level, string detail)
+        {
+            bool Wins(int who) => team != PlayerTeam.None ? MatchSetup.TeamOf(who) == team : who == seat;
+            var local = Redes.Player.PlayerRegistry.Local;
+            bool good = local != null && Wins(local.Seat);
+            PlayResultSound(draw || good || SplitScreen.Split ? _winSound : _loseSound);
+
+            string Title(bool mine)
+            {
+                if (draw) return "DRAW";
+                if (MatchSetup.Zombies)
+                    return !mine ? "OVERRUN" : MatchSetup.Active == Mode.Survival ? "YOU SURVIVED!" :
+                        level + 1 >= MatchSetup.CampaignLevels ? "CAMPAIGN COMPLETE!" : $"LEVEL {level + 1} COMPLETE!";
+                return mine ? "YOU WIN!" : "YOU LOSE";
+            }
+
+            var view = ResolveMatchController();
+            string first = Title(Wins(0)), second = Title(Wins(1)), single = Title(good);
+            MatchResult result = draw ? MatchResult.Draw : good ? MatchResult.Win : MatchResult.Lose;
+            void Show()
+            {
+                if (SplitScreen.Split) view?.NotifySplitResult(first, second, detail);
+                else view?.NotifyResult(result, single, detail);
+            }
+
+            // Primero la escena final; el resultado aparece cuando termina.
+            if (MatchSetup.Active == Mode.Campaign && good)
+            {
+                CinematicView.Play(Campaign.Outro(level), Maps.MapDefs.Center(Maps.MapDefs.Active));
+                StartCoroutine(AfterCinematic(Show));
+            }
+            else Show();
+        }
+
+        private static System.Collections.IEnumerator AfterCinematic(System.Action then)
+        {
+            while (CinematicView.Busy) yield return null;
+            then();
+        }
+
         public override void Render()
         {
+            if (Beat != _heard)
+            {
+                _heard = Beat;
+                if (MatchSetup.Active == Mode.Campaign && Beat > 0 && Beat <= Campaign.At(Level).Beats.Length)
+                    RadioView.Say(Campaign.At(Level).Beats[Beat - 1].Line);
+            }
             if (Phase != _appliedPhase) ApplyPhase();
         }
 
-        private void OnPhaseReplicated()
-        {
-            ApplyPhase();
-        }
+        private void OnPhaseReplicated() => ApplyPhase();
 
         private void ApplyPhase()
         {
@@ -161,7 +399,14 @@ namespace Redes.Photon
             MatchRules.Publish(Phase);
             GameMessages.PhaseChanged(Phase);
             PhaseChanged?.Invoke(Phase);
+            if (Phase == MatchPhase.Countdown || Phase == MatchPhase.Playing)
+            {
+                if (_cinematicPlayed) CinematicView.Stop();
+                EnterMatchView();
+            }
         }
+
+        private void EnterMatchView() => FindAnyObjectByType<GameFlowController>()?.EnterMatch();
 
         private void EnterPhase(MatchPhase next, float seconds)
         {
@@ -171,120 +416,11 @@ namespace Redes.Photon
             RedesLog.Info(RedesLog.MATCH, $"Host moved the match to {next}");
         }
 
-        /// <summary>
-        /// Host only. Returns true when every pair of players starts far enough apart; otherwise it moves the
-        /// later player to the best spawn point and asks to be checked again on the next tick.
-        /// </summary>
-        private bool EnsureSeparatedSpawns()
-        {
-            var players = new System.Collections.Generic.List<NetworkObject>();
-            foreach (PlayerRef player in Runner.ActivePlayers)
-            {
-                var playerObject = Redes.Player.PlayerLookup.Find(Runner, player);
-                if (playerObject != null) players.Add(playerObject);
-            }
-            players.Sort((a, b) => a.InputAuthority.PlayerId.CompareTo(b.InputAuthority.PlayerId));
-
-            for (int i = 1; i < players.Count; i++)
-            {
-                float distance = PlayerSpawner.FlatDistance(players[0].transform.position, players[i].transform.position);
-                if (distance >= GameConstants.MIN_SPAWN_SEPARATION)
-                {
-                    if (!_separationLogged) RedesLog.Info(RedesLog.SYNC, $"spawn separation ok: players are {distance:F1} units apart");
-                    _separationLogged = true;
-                    continue;
-                }
-
-                var spawner = FindAnyObjectByType<PlayerSpawner>();
-                if (spawner == null || ++_separationAttempts > MaxSeparationAttempts) return true;
-
-                var occupied = new System.Collections.Generic.List<Vector3> { players[0].transform.position };
-                Vector3 corrected = spawner.PickSeparatedPoint(occupied);
-                var controller = players[i].GetComponent<CharacterController>();
-                if (controller != null) controller.enabled = false;
-                players[i].transform.position = corrected;
-                if (controller != null) controller.enabled = true;
-                RedesLog.Warn(RedesLog.SYNC, $"spawn separation corrected: players were {distance:F1} apart, moved player {players[i].InputAuthority} to {corrected}");
-                return false;
-            }
-            return true;
-        }
-
-        private int CountReadyPlayers()
-        {
-            int ready = 0;
-            foreach (PlayerRef player in Runner.ActivePlayers)
-            {
-                var playerObject = Redes.Player.PlayerLookup.Find(Runner, player);
-                if (playerObject != null && playerObject.TryGetComponent(out Redes.Player.PlayerHealth health) && health.IsAlive) ready++;
-            }
-            return ready;
-        }
-
-        private void HandlePlayerDied(PlayerRef victim, PlayerRef attacker)
-        {
-            if (Object == null || !Object.IsValid || !Object.HasStateAuthority || Phase != MatchPhase.Playing) return;
-
-            Finish(victim, attacker, false);
-        }
-
-        private void FinishByTimeUp()
-        {
-            PlayerRef best = PlayerRef.None;
-            PlayerRef worst = PlayerRef.None;
-            int bestHealth = int.MinValue;
-            int worstHealth = int.MaxValue;
-            bool tie = true;
-
-            foreach (PlayerRef player in Runner.ActivePlayers)
-            {
-                var playerObject = Redes.Player.PlayerLookup.Find(Runner, player);
-                if (playerObject == null || !playerObject.TryGetComponent(out Redes.Player.PlayerHealth health)) continue;
-
-                if (health.CurrentHealth > bestHealth) { bestHealth = health.CurrentHealth; best = player; }
-                if (health.CurrentHealth < worstHealth) { worstHealth = health.CurrentHealth; worst = player; }
-            }
-
-            tie = bestHealth == worstHealth;
-            RedesLog.Info(RedesLog.MATCH, $"Time is up. Best health {bestHealth}, worst health {worstHealth}, tie={tie}");
-            Finish(worst, best, tie);
-        }
-
-        private void FinishByForfeit()
-        {
-            PlayerRef survivor = PlayerRef.None;
-            foreach (PlayerRef player in Runner.ActivePlayers) { survivor = player; break; }
-
-            RedesLog.Info(RedesLog.MATCH, $"Opponent left the match, {survivor} wins by forfeit");
-            Finish(PlayerRef.None, survivor, false);
-        }
-
-        private void Finish(PlayerRef loser, PlayerRef winner, bool draw)
-        {
-            EnterPhase(MatchPhase.Finished, 0f);
-            RedesLog.Info(RedesLog.MATCH, $"Announcing result to everyone. Loser={loser} Winner={winner} Draw={draw}");
-            RpcAnnounceResult(loser, winner, draw);
-        }
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        public void RpcPropDestroyed(int propId) => DestructibleRegistry.Find(propId)?.Break();
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        public void RpcAnnounceResult(PlayerRef loser, PlayerRef winner, bool draw)
-        {
-            MatchResult result = draw ? MatchResult.Draw : Runner.LocalPlayer == loser ? MatchResult.Lose : MatchResult.Win;
-            RedesLog.Info(RedesLog.SYNC, $"result received on {Runner.LocalPlayer}: {result}");
-
-            if (result == MatchResult.Win) GameMessages.WinLog();
-            else if (result == MatchResult.Lose) GameMessages.LoseLog();
-            else GameMessages.DrawNotified(Runner.LocalPlayer);
-
-            PlayResultSound(result == MatchResult.Lose ? _loseSound : _winSound);
-            ResolveMatchController()?.NotifyResult(result);
-        }
-
-        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        public void RpcPropDestroyed(int propId)
-        {
-            DestructibleRegistry.Find(propId)?.Break();
-        }
+        public void RpcExplosion(Vector3 position, float radius) => Maps.MapDirector.Explode(position, radius);
 
         [Rpc(RpcSources.All, RpcTargets.All)]
         public void RpcPlaySparkVfx(Vector3 position, Vector3 normal)
@@ -293,7 +429,6 @@ namespace Redes.Photon
             {
                 Quaternion rotation = normal != Vector3.zero ? Quaternion.LookRotation(normal) : Quaternion.identity;
                 VFXManager.Instance.PlaySpark(position, rotation);
-                RedesLog.Info(RedesLog.VFX, $"spark played at {position} on {Runner.LocalPlayer}");
             }
 
             foreach (Collider hit in Physics.OverlapSphere(position, SparkFeedbackRadius))
@@ -304,26 +439,24 @@ namespace Redes.Photon
             }
         }
 
-        public void SetLocalPlayerReady()
-        {
-            RpcSetReadyForRematch();
-        }
+        public void SetLocalPlayerReady() => RpcSetReadyForRematch();
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RpcSetReadyForRematch(RpcInfo info = default)
         {
+            int needed = SplitScreen.Enabled ? 1 : Humans;
             ReadyForRematchCount++;
-            RedesLog.Info(RedesLog.MATCH, $"Rematch ready {ReadyForRematchCount}/{GameConstants.MAX_PLAYERS} (from {info.Source})");
+            RedesLog.Info(RedesLog.MATCH, $"Rematch ready {ReadyForRematchCount}/{needed} (from {info.Source})");
 
-            if (ReadyForRematchCount == 1) RpcBroadcastOpponentReady(info.Source);
-            else if (ReadyForRematchCount >= GameConstants.MAX_PLAYERS) StartCoroutine(RematchSequence());
+            if (ReadyForRematchCount >= needed) StartCoroutine(RematchSequence());
+            else if (ReadyForRematchCount == 1) RpcBroadcastOpponentReady(info.Source);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RpcBroadcastOpponentReady(PlayerRef readyPlayer)
         {
             if (Runner.LocalPlayer == readyPlayer) return;
-            ResolveMatchController()?.UpdateRematchStatus("The other player wants a rematch. Press Retry to fight again.");
+            ResolveMatchController()?.UpdateRematchStatus("Rematch? Press Retry");
         }
 
         public void NotifyReturnToLobby()
@@ -335,11 +468,14 @@ namespace Redes.Photon
         [Rpc(RpcSources.All, RpcTargets.All)]
         private void RpcNotifyLobbyClicked(RpcInfo info = default)
         {
-            if (Runner.LocalPlayer == info.Source) return;
+            // Solo si se va el anfitrion se acaba la sala para todos.
+            if (Runner.LocalPlayer == info.Source || Object.HasStateAuthority || info.Source != HostRef) return;
 
-            ResolveMatchController()?.UpdateRematchStatus("The other player went back to the menu");
+            ResolveMatchController()?.UpdateRematchStatus("The host left");
             StartCoroutine(ReturnToLobbyAfterDelay());
         }
+
+        private PlayerRef HostRef => Runner.ActivePlayers.FirstOrDefault(p => p.PlayerId == 1);
 
         private IEnumerator ReturnToLobbyAfterDelay()
         {
@@ -362,10 +498,7 @@ namespace Redes.Photon
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RpcBroadcastRematchStatus(string text)
-        {
-            ResolveMatchController()?.UpdateRematchStatus(text);
-        }
+        private void RpcBroadcastRematchStatus(string text) => ResolveMatchController()?.UpdateRematchStatus(text);
 
         private MatchController ResolveMatchController()
         {
@@ -376,7 +509,7 @@ namespace Redes.Photon
         private void PlayResultSound(AudioClip clip)
         {
             if (clip != null && Camera.main != null)
-                AudioSource.PlayClipAtPoint(clip, Camera.main.transform.position, SoundVolume);
+                Redes.Views.Sfx.Play(clip, SoundVolume);
         }
     }
 }

@@ -14,6 +14,7 @@ namespace Redes.Photon
         public static NetworkInputData Read()
         {
             if (Override != null) return Override();
+            if (TouchSticks.Active) return TouchSticks.Read();
 
             var data = new NetworkInputData
             {
@@ -22,6 +23,7 @@ namespace Redes.Photon
             };
 
             data.Buttons.Set(InputButton.Fire, Input.GetMouseButton(0));
+            data.Buttons.Set(InputButton.Trigger, Input.GetMouseButton(0));
             data.Buttons.Set(InputButton.Reload, Input.GetKey(KeyCode.R));
             data.Buttons.Set(InputButton.Crouch, Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
             data.Buttons.Set(InputButton.Teleport, Input.GetKey(KeyCode.Space));

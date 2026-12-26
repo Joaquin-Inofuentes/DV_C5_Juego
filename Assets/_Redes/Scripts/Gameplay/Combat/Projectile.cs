@@ -22,20 +22,31 @@ namespace Redes.Combat
         [SerializeField] private float _lifeTime = 3f;
 
         // Who fired this bullet, so the hit can credit the attacker.
-        [Networked] public PlayerRef Owner { get; set; }
+        [Networked] public int Owner { get; set; }   // puesto del tirador
 
         // Host-side despawn timer.
         [Networked] public TickTimer Life { get; set; }
 
+        // Lo que cambia segun el arma (0 = valores del prefab).
+        [Networked] public int ShotDamage { get; set; }
+        [Networked] public float ShotSpeed { get; set; }
+        [Networked] public float ShotLife { get; set; }
+        [Networked] public float ShotBlast { get; set; }
+
+        private Vector3 _baseScale;
+        private static MatchNetworkController _matchNet;
+
+        private void Awake() => _baseScale = transform.localScale;
         private readonly Collider[] _hitBuffer = new Collider[5];
 
         public int Damage { get => _damage; set => _damage = value; }
 
         public override void Spawned()
         {
+            transform.localScale = _baseScale * (ShotBlast > 0f ? 2.4f : 1f);
             if (Object.HasStateAuthority)
             {
-                Life = TickTimer.CreateFromSeconds(Runner, _lifeTime);
+                Life = TickTimer.CreateFromSeconds(Runner, ShotLife > 0f ? ShotLife : _lifeTime);
                 RedesLog.Trace(RedesLog.COMBAT, nameof(Projectile), nameof(Spawned), null, $"bullet speed={_speed:F0} u/s");
             }
         }
@@ -58,9 +69,15 @@ namespace Redes.Combat
             }
 
             // A fast bullet crosses several radii per tick, so it advances in sub-steps to avoid tunnelling through targets.
-            float distance = _speed * Runner.DeltaTime;
+            float distance = (ShotSpeed > 0f ? ShotSpeed : _speed) * Runner.DeltaTime;
             int steps = Mathf.Max(1, Mathf.CeilToInt(distance / HIT_RADIUS));
             Vector3 step = transform.forward * (distance / steps);
+            Vector3 from = transform.position;
+            if (Runner.GetPhysicsScene().OverlapCapsule(from + step, from + step * steps, HIT_RADIUS, _hitBuffer, -1, QueryTriggerInteraction.Ignore) == 0)
+            {
+                transform.position = from + step * steps;
+                return;
+            }
             for (int s = 0; s < steps; s++)
             {
                 transform.position += step;
@@ -80,11 +97,12 @@ namespace Redes.Combat
                 if (damageable != null && damageable.IsAlive)
                 {
                     var netPlayer = hit.GetComponentInParent<NetworkPlayer>();
-                    if (netPlayer != null && netPlayer.Object.InputAuthority == Owner) continue;
+                    // Las balas pasan por el tirador y sus companeros.
+                    if (netPlayer != null && (netPlayer.Seat == Owner || (netPlayer.Team != PlayerTeam.None && netPlayer.Team == MatchSetup.TeamOf(Owner)))) continue;
 
-                    ApplyDamage(damageable);
+                    if (ShotBlast <= 0f || netPlayer == null) ApplyDamage(damageable);   // al jugador lo dana la explosion
                     PlaySparkAt(hit);
-                    Runner.Despawn(Object);
+                    Finish();
                     return true;
                 }
 
@@ -93,8 +111,8 @@ namespace Redes.Combat
                 {
                     RedesLog.Info(RedesLog.COMBAT, $"Bullet {Object.Id} hit destructible '{prop.name}'");
                     PlaySparkAt(hit);
-                    prop.ApplyDamage(_damage);
-                    Runner.Despawn(Object);
+                    prop.ApplyDamage(Shot);
+                    Finish();
                     return true;
                 }
 
@@ -102,7 +120,7 @@ namespace Redes.Combat
                 {
                     RedesLog.Info(RedesLog.VFX, $"Bullet {Object.Id} hit obstacle '{hit.name}'");
                     PlaySparkAt(hit);
-                    Runner.Despawn(Object);
+                    Finish();
                     return true;
                 }
             }
@@ -115,7 +133,7 @@ namespace Redes.Combat
             // A throwing damage handler must not stop the host simulation or leave the bullet alive.
             try
             {
-                damageable.TakeDamage(_damage, Owner);
+                damageable.TakeDamage(Shot, Owner);
             }
             catch (System.Exception ex)
             {
@@ -123,9 +141,28 @@ namespace Redes.Combat
             }
         }
 
+        private int Shot => ShotDamage > 0 ? ShotDamage : _damage;
+
+        private void Finish()
+        {
+            if (ShotBlast > 0f)
+            {
+                Maps.MapDirector.Blast(transform.position, ShotBlast, Shot, Owner);
+                // Con muchos tiradores, un chispazo cada tanto alcanza.
+            if (Time.unscaledTime < _nextSpark) return;
+            _nextSpark = Time.unscaledTime + 0.1f;
+            if (_matchNet == null) _matchNet = FindAnyObjectByType<MatchNetworkController>();
+                _matchNet?.RpcExplosion(transform.position, ShotBlast);
+            }
+            Runner.Despawn(Object);
+        }
+
+        private static float _nextSpark;
+
         private void PlaySparkAt(Collider hit)
         {
-            var matchNet = FindAnyObjectByType<MatchNetworkController>();
+            if (_matchNet == null) _matchNet = FindAnyObjectByType<MatchNetworkController>();
+            var matchNet = _matchNet;
             if (matchNet == null) return;
 
             Vector3 normal = (transform.position - hit.bounds.center).normalized;

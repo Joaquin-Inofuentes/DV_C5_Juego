@@ -11,9 +11,6 @@ namespace Redes.Views
     /// </summary>
     public class ResultView : MonoBehaviour
     {
-        private const string WinMessage = "YOU WIN!";
-        private const string LoseMessage = "YOU LOSE";
-        private const string DrawMessage = "DRAW";
 
         [SerializeField] private Text _resultText;
         [SerializeField] private Text _detailText;
@@ -26,6 +23,7 @@ namespace Redes.Views
         private const string OpponentLeftDetail = "The opponent left";
 
         private bool _opponentLeft;
+        private int _resultSize;
 
         public event Action<MatchResult> OnResultNotified;
         public event Action OnRetryClicked;
@@ -37,29 +35,32 @@ namespace Redes.Views
 
         public void TriggerLobby() => OnLobbyClicked?.Invoke();
 
-        public void ShowResult(MatchResult result, string playerLabel)
+        public void ShowResult(MatchResult result, string playerLabel, string title, string detail)
         {
             if (_panelRoot != null) _panelRoot.SetActive(true);
             SetBackgrounds(win: result == MatchResult.Win, lose: result == MatchResult.Lose);
-
-            if (result == MatchResult.Win)
+            SetText(title);
+            if (_retryButton != null)
             {
-                SetText(WinMessage);
-                GameMessages.WinNotified(playerLabel);
+                var label = _retryButton.GetComponentInChildren<Text>(true);
+                bool next = MatchSetup.Active == Mode.Campaign && result == MatchResult.Win && title != "CAMPAIGN COMPLETE!";
+                if (label != null) label.text = next ? "NEXT LEVEL" : "RETRY";
             }
-            else if (result == MatchResult.Lose)
-            {
-                SetText(LoseMessage);
-                GameMessages.LoseNotified(playerLabel);
-            }
-            else if (result == MatchResult.Draw)
-            {
-                SetText(DrawMessage);
-                GameMessages.DrawNotified(playerLabel);
-            }
-
+            if (_detailText != null) _detailText.text = detail;
+            if (result == MatchResult.Win) GameMessages.WinNotified(playerLabel);
+            else if (result == MatchResult.Lose) GameMessages.LoseNotified(playerLabel);
+            else GameMessages.DrawNotified(playerLabel);
             if (_opponentLeft) ApplyOpponentLeft();
             OnResultNotified?.Invoke(result);
+        }
+
+        /// <summary>En pantalla partida cada mitad dice lo suyo; el panel del medio solo el marcador.</summary>
+        public void ShowSplitResult(string detail)
+        {
+            if (_panelRoot != null) _panelRoot.SetActive(true);
+            SetBackgrounds(win: false, lose: false);
+            SetText(detail);
+            OnResultNotified?.Invoke(MatchResult.Draw);
         }
 
         /// <summary>The rival disconnected: a rematch is impossible, so only "back to menu" stays available.</summary>
@@ -93,7 +94,9 @@ namespace Redes.Views
 
         private void SetText(string text)
         {
-            if (_resultText != null) _resultText.text = text;
+            if (_resultText == null) return;
+            if (_resultSize == 0) _resultSize = _resultText.fontSize;
+            TextFit.OneLine(_resultText, text, _resultSize);
         }
 
         private void SetBackgrounds(bool win, bool lose)

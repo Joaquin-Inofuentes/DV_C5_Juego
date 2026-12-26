@@ -1,0 +1,259 @@
+using System.Collections.Generic;
+using Fusion;
+using Redes.Core;
+using Redes.Maps;
+using Redes.Modes;
+using Redes.Player;
+using UnityEngine;
+using NetworkPlayer = Redes.Player.NetworkPlayer;
+
+namespace Redes.Photon
+{
+    /// <summary>
+    /// Aliados y rivales manejados por la IA: producen el mismo input que una persona, asi juegan con las mismas
+    /// reglas. Segun el modo van por la bandera, escoltan o frenan la limusina, aguantan zombies o buscan rivales.
+    /// </summary>
+    public static class BotBrain
+    {
+        private const float KeepDistance = 8f, ShootRange = 17f, AimError = 16f, AimDistance = 8f;
+        private const float ThinkEvery = 0.25f, FirePeriod = 0.9f, Reaction = 0.6f;
+
+        private class Mind
+        {
+            public NetworkInputData Data;
+            public int Tick = -1;
+            public float SeenAt = -1f, Next, StrafeUntil, Strafe = 1f, Error, Distance;
+            public Vector3 Heading, Aim = Vector3.forward, Target;
+            public bool HasTarget, Sees;
+        }
+
+        private static readonly Dictionary<NetworkPlayer, Mind> Minds = new Dictionary<NetworkPlayer, Mind>();
+
+        public static NetworkInputData Read(NetworkPlayer self)
+        {
+            if (!Minds.TryGetValue(self, out Mind mind)) Minds[self] = mind = new Mind();
+            // Varios componentes piden el input en el mismo tick: todos tienen que ver lo mismo.
+            int tick = self.Runner.Tick;
+            if (tick == mind.Tick) return mind.Data;
+            mind.Tick = tick;
+
+            Vector3 at = self.transform.position;
+            mind.Data = new NetworkInputData { AimDirection = new Vector2(at.x, at.z) + new Vector2(mind.Aim.x, mind.Aim.z) * AimDistance };
+            var match = MatchNetworkController.Instance;
+            if (match == null || Pickups.Demo) return mind.Data;
+
+            if (Time.time >= mind.Next)
+            {
+                mind.Next = Time.time + ThinkEvery * Random.Range(0.8f, 1.2f);
+                Think(self, mind, match, at);
+            }
+
+            if (mind.HasTarget)
+            {
+                Vector3 to = mind.Target - at;
+                to.y = 0f;
+                if (to.sqrMagnitude > 0.01f) mind.Aim = Quaternion.Euler(0f, mind.Error, 0f) * to.normalized;
+                mind.Distance = to.magnitude;
+            }
+            else if (mind.Heading != Vector3.zero) mind.Aim = mind.Heading;
+
+            // Tarda un momento en reaccionar cuando aparece alguien.
+            if (!mind.HasTarget || !mind.Sees) mind.SeenAt = -1f;
+            else if (mind.SeenAt < 0f) mind.SeenAt = Time.time;
+            bool shoot = mind.SeenAt >= 0f && mind.Distance < ShootRange && Time.time - mind.SeenAt > Reaction;
+
+            mind.Data.Move = new Vector2(mind.Heading.x, mind.Heading.z);
+            mind.Data.AimDirection = new Vector2(at.x, at.z) + new Vector2(mind.Aim.x, mind.Aim.z) * AimDistance;
+            mind.Data.Buttons.Set(InputButton.Trigger, shoot);
+            mind.Data.Buttons.Set(InputButton.Fire, shoot && Mathf.Repeat(Time.time + self.Seat * 0.13f, FirePeriod) < FirePeriod * 0.5f);
+            return mind.Data;
+        }
+
+        private static void Think(NetworkPlayer self, Mind mind, MatchNetworkController match, Vector3 at)
+        {
+            if (Time.time >= mind.StrafeUntil)
+            {
+                mind.StrafeUntil = Time.time + Random.Range(0.8f, 2f);
+                mind.Strafe = Random.value < 0.5f ? -1f : 1f;
+                mind.Error = Random.Range(-AimError, AimError);
+            }
+
+            mind.HasTarget = Enemy(self, match, at, out mind.Target);
+            Vector3 toFoe = mind.Target - at;
+            toFoe.y = 0f;
+            float distance = toFoe.magnitude;
+            mind.Sees = mind.HasTarget && distance > 0.1f && !Blocked(at, toFoe / distance, distance - 2f);
+
+            // Por donde moverse: primero el objetivo del modo, despues los objetos y por ultimo el combate.
+            Vector3 wish = Vector3.zero;
+            // Con un zombie encima, primero alejarse.
+            bool cornered = MatchSetup.Zombies && mind.HasTarget && distance < 4.5f;
+            if (!cornered && Downed(self, at, out Vector3 friend)) wish = Flat(friend - at).magnitude > 1.6f ? friend - at : Vector3.zero;
+            else if (!cornered && Goal(self, match, at, out Vector3 goal, out float near) && Flat(goal - at).magnitude > near) wish = goal - at;
+            else if (!cornered && TryFindPickup(self, match, at, out Vector3 loot)) wish = loot - at;
+            else if (mind.HasTarget)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, toFoe) * mind.Strafe;
+                float keep = MatchSetup.Zombies ? KeepDistance + 1f : KeepDistance;
+                if (distance > keep + 2f || !mind.Sees) wish = toFoe;
+                else if (distance < keep - 2f) wish = -toFoe + side;
+                else wish = side;
+            }
+            wish.y = 0f;
+            mind.Heading = Steer(at, wish.normalized, mind.Strafe);
+        }
+
+        private static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v;
+        }
+
+        /// <summary>El companero caido mas cercano.</summary>
+        private static bool Downed(NetworkPlayer self, Vector3 at, out Vector3 spot)
+        {
+            spot = default;
+            if (!MatchSetup.Zombies) return false;
+            float best = float.MaxValue;
+            var all = PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i] == null || all[i] == self || all[i].Health.IsAlive) continue;
+                float d = Flat(all[i].transform.position - at).sqrMagnitude;
+                if (d < best) { best = d; spot = all[i].transform.position; }
+            }
+            return best < float.MaxValue;
+        }
+
+        private static bool Goal(NetworkPlayer self, MatchNetworkController match, Vector3 at, out Vector3 goal, out float near)
+        {
+            goal = default;
+            near = 1f;
+            if (MatchSetup.Active == Mode.Flags)
+            {
+                int own = self.Team == PlayerTeam.Blue ? 0 : 1, other = 1 - own;
+                if (match.FlagCarriers[other] == self.Seat + 1) { goal = Objectives.Base(own); return true; }
+                if (match.FlagCarriers[own] > 0) { goal = match.FlagSpots[own]; near = 7f; return true; }
+                if (self.Seat / 2 % 2 != 0) return false;   // la mitad se queda peleando
+                if (match.FlagCarriers[other] > 0) { goal = match.FlagSpots[other]; near = 5f; return true; }
+                goal = match.FlagSpots[other];
+                return true;
+            }
+            if (MatchSetup.Active == Mode.Escort)
+            {
+                goal = Objectives.OnPath(match.LimoTravel, out Vector3 way);
+                goal += Vector3.Cross(Vector3.up, way) * (self.Seat % 4 < 2 ? 3f : -3f);
+                near = self.Team == PlayerTeam.Blue ? 3.5f : 8f;
+                return true;
+            }
+            if (MatchSetup.Active == Mode.Campaign)
+            {
+                float best = float.MaxValue;
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 spot = match.MissionSpots[i];
+                    float d = Flat(spot - at).sqrMagnitude;
+                    if (spot != Vector3.zero && d < best) { best = d; goal = spot; }
+                }
+                if (best < float.MaxValue)
+                {
+                    near = Campaign.At(match.Level).Goal == Redes.Modes.Goal.Samples ? 0.6f : 9f;
+                    return true;
+                }
+            }
+            if (MatchSetup.Zombies)
+            {
+                NetworkPlayer person = null;
+                var all = PlayerRegistry.All;
+                for (int i = 0; i < all.Count; i++)
+                    if (all[i] != null && !all[i].IsBot && all[i].Health.IsAlive) person = all[i];
+                if (person == null) return false;
+                goal = person.transform.position;
+                near = 9f;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>El enemigo mas cercano: soldado rival, zombie o (para los rojos en la escolta) la limusina.</summary>
+        private static bool Enemy(NetworkPlayer self, MatchNetworkController match, Vector3 at, out Vector3 target)
+        {
+            target = default;
+            float best = float.MaxValue;
+            if (MatchSetup.Zombies)
+            {
+                for (int i = 0; i < Zombies.Slots; i++)
+                {
+                    if (match.ZombieKinds[i] == 0) continue;
+                    float d = (match.ZombieSpots[i] - at).sqrMagnitude;
+                    if (match.ZombieKinds[i] == (int)ZombieKind.Nest) d *= 0.4f;
+                    if (d < best) { best = d; target = match.ZombieSpots[i]; }
+                }
+                return best < float.MaxValue;
+            }
+
+            var all = PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                NetworkPlayer p = all[i];
+                if (p == null || !p.Health.IsAlive || NetworkPlayer.Allied(self, p)) continue;
+                float d = (p.transform.position - at).sqrMagnitude;
+                if (d < best) { best = d; target = p.transform.position; }
+            }
+            if (MatchSetup.Active == Mode.Escort && self.Team == PlayerTeam.Red)
+            {
+                Vector3 limo = Objectives.OnPath(match.LimoTravel, out _);
+                float d = (limo - at).sqrMagnitude;
+                if (d * 0.6f < best || self.Seat % 4 == 1) { best = d; target = limo; }
+            }
+            return best < float.MaxValue;
+        }
+
+        private static bool TryFindPickup(NetworkPlayer self, MatchNetworkController match, Vector3 at, out Vector3 spot)
+        {
+            spot = default;
+            bool hurt = self.Health.CurrentHealth <= 50, unarmed = self.Shooting.WeaponIndex == 0;
+            float best = hurt ? 30f * 30f : 12f * 12f;
+            bool found = false;
+            for (int i = 0; i < Pickups.Slots; i++)
+            {
+                var kind = (PickupKind)match.PickupKinds[i];
+                if (kind == PickupKind.None || kind == PickupKind.Teleport) continue;
+                if (kind == PickupKind.Health ? !hurt : kind <= PickupKind.Triple && !unarmed) continue;
+                float d = (match.PickupSpots[i] - at).sqrMagnitude;
+                if (d >= best) continue;
+                best = d;
+                spot = match.PickupSpots[i];
+                found = true;
+            }
+            return found;
+        }
+
+        /// <summary>La direccion libre mas parecida a la deseada: sin paredes delante y sin pisar un peligro.</summary>
+        private static Vector3 Steer(Vector3 at, Vector3 wish, float side)
+        {
+            if (wish == Vector3.zero) return Vector3.zero;
+            foreach (float turn in Turns)
+            {
+                Vector3 way = Quaternion.Euler(0f, turn * side, 0f) * wish;
+                if (Blocked(at, way, 2f)) continue;
+                var map = MapDirector.Instance;
+                if (map != null && map.IsHazard(at + way * 2.5f) && !map.IsHazard(at)) continue;
+                return way;
+            }
+            return -wish;
+        }
+
+        private static readonly float[] Turns = { 0f, 40f, -40f, 80f, -80f, 130f, -130f };
+        private static readonly RaycastHit[] Hits = new RaycastHit[10];
+
+        private static bool Blocked(Vector3 at, Vector3 way, float distance)
+        {
+            if (distance <= 0f) return false;
+            int count = Physics.SphereCastNonAlloc(at + Vector3.up * 1.2f, 0.45f, way, Hits, distance, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (Hits[i].collider.GetComponentInParent<NetworkPlayer>() == null && Hits[i].collider.GetComponent<ZombieTarget>() == null) return true;
+            return false;
+        }
+    }
+}

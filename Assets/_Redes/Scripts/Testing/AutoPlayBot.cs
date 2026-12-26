@@ -319,7 +319,7 @@ namespace Redes.Testing
         {
             self = null;
             other = null;
-            foreach (NetworkPlayer player in FindObjectsOfType<NetworkPlayer>())
+            foreach (NetworkPlayer player in Redes.Player.PlayerRegistry.All)
             {
                 if (player.Object == null || !player.Object.IsValid) continue;
                 if (player.Object.HasInputAuthority) self = player;
@@ -333,13 +333,15 @@ namespace Redes.Testing
             return TryGetPlayers(out NetworkPlayer self, out _) ? self.Health.CurrentHealth : int.MaxValue;
         }
 
-        private static GameFlowController Flow => FindAnyObjectByType<GameFlowController>();
+        private static GameFlowController _flow;
+        private static ResultView _result;
+        private static GameFlowController Flow => _flow != null ? _flow : (_flow = FindAnyObjectByType<GameFlowController>());
 
         private static bool ResultShowing
         {
             get
             {
-                var view = FindAnyObjectByType<ResultView>();
+                var view = _result != null ? _result : (_result = FindAnyObjectByType<ResultView>(FindObjectsInactive.Include));
                 return view != null && view.IsShowing;
             }
         }

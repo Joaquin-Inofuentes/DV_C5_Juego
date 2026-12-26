@@ -103,6 +103,9 @@ namespace Redes.Views
 
         private static void Burst(ParticleSystem system, short count)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (count > 8) count = (short)(count * 2 / 5);   // la tablet simula las particulas en el mismo hilo que el juego
+#endif
             var emission = system.emission;
             emission.SetBursts(new[] { new ParticleSystem.Burst(0f, count) });
         }

@@ -26,9 +26,17 @@ namespace Redes.Views
             }
         }
 
-        public void Apply(PlayerTeam team)
+        private static readonly Color[] Seats =
         {
-            Color color = ColorOf(team);
+            new Color(0.25f, 0.5f, 1f), new Color(1f, 0.12f, 0.1f), new Color(0.2f, 0.9f, 0.3f), new Color(1f, 0.85f, 0.1f),
+            new Color(0.95f, 0.3f, 0.95f), new Color(0.1f, 0.9f, 0.95f), new Color(1f, 0.55f, 0.1f), new Color(0.75f, 0.75f, 0.8f)
+        };
+
+        public void Apply(PlayerTeam team) => Apply(team, 0);
+
+        public void Apply(PlayerTeam team, int seat)
+        {
+            Color color = team == PlayerTeam.None ? Seats[Mathf.Abs(seat) % Seats.Length] : ColorOf(team);
             Tint(color);
             ShowRing(color);
         }

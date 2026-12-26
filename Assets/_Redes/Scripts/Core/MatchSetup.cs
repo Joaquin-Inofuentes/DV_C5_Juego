@@ -1,0 +1,67 @@
+namespace Redes.Core
+{
+    public enum Mode { Solo = 0, Teams = 1, Flags = 2, Escort = 3, Survival = 4, Campaign = 5 }
+
+    /// <summary>
+    /// Que se juega y con cuantos. Lo elige quien arranca la partida; en linea viaja en las propiedades de la sala.
+    /// Cada soldado ocupa un puesto (0..7): de el salen su equipo y su color.
+    /// </summary>
+    public static class MatchSetup
+    {
+        public const int MaxSoldiers = 8, CampaignLevels = 6;
+        public const string ModeKey = "mode", SizeKey = "size", BotsKey = "bots";
+
+        /// <summary>Elegido en el menu.</summary>
+        public static Mode Selected = (Mode)Arg("-modo", (int)Mode.Teams);
+        public static int SelectedSize = Arg("-jug", 4);
+        /// <summary>Completar los puestos libres con aliados y rivales manejados por la IA.</summary>
+        public static bool SelectedBots = Arg("-bots", 1) != 0;
+
+        /// <summary>El de la partida en curso.</summary>
+        public static Mode Active = Mode.Teams;
+        public static int Size = 4;
+        public static bool Bots = true;
+        /// <summary>Nivel de la campana (0..2); sobrevive a la recarga de la escena.</summary>
+        public static int Level = Arg("-nivel", UnityEngine.PlayerPrefs.GetInt("campaign", 0));
+
+        /// <summary>Atajo de pruebas: -modo, -jug, -bots y -nivel (o ?modo=... en la pagina).</summary>
+        private static int Arg(string name, int fallback) => int.TryParse(RedesLog.ReadArgument(name), out int value) ? value : fallback;
+
+        private static readonly string[] Names = { "SOLOS", "TEAMS", "CAPTURE THE FLAG", "PROTECT THE LIMO", "ZOMBIE SURVIVAL", "ZOMBIE CAMPAIGN" };
+
+        public static string Name(Mode mode) => Names[(int)mode];
+
+        public static bool IsZombies(Mode mode) => mode == Mode.Survival || mode == Mode.Campaign;
+        public static bool Zombies => IsZombies(Active);
+
+        /// <summary>Los modos de zombies son cooperativos: hasta 4; el resto hasta 8.</summary>
+        public static int MaxSize(Mode mode) => IsZombies(mode) ? 4 : MaxSoldiers;
+        public static int MinSize(Mode mode) => IsZombies(mode) ? 1 : 2;
+
+        public static void Apply(Mode mode, int size, bool bots)
+        {
+            Active = mode;
+            Size = size < MinSize(mode) ? MinSize(mode) : size > MaxSize(mode) ? MaxSize(mode) : size;
+            Bots = bots;
+        }
+
+        /// <summary>Puestos pares azules, impares rojos; en zombies todos juntos y en solos nadie.</summary>
+        public static PlayerTeam TeamOf(int seat)
+        {
+            if (Active == Mode.Solo) return PlayerTeam.None;
+            if (Zombies) return PlayerTeam.Blue;
+            return seat % 2 == 0 ? PlayerTeam.Blue : PlayerTeam.Red;
+        }
+
+        public static int ScoreToWin =>
+            Active == Mode.Flags ? 3 : Active == Mode.Solo ? 10 : Active == Mode.Teams ? 5 * ((Size + 1) / 2) : 0;
+
+        public static float Seconds => Active == Mode.Flags ? 300f : Active == Mode.Escort ? 240f : Zombies ? 3600f : 180f;
+
+        public static string Summary(Mode mode, int size, bool bots)
+        {
+            string people = mode == Mode.Solo ? size + " PLAYERS" : IsZombies(mode) ? size + " SURVIVORS" : (size + 1) / 2 + " VS " + size / 2;
+            return Name(mode) + "  " + people + (bots ? "  +AI" : "");
+        }
+    }
+}

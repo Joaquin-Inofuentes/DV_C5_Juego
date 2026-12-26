@@ -60,7 +60,7 @@ namespace Redes.Player
             if (!Object.HasStateAuthority) return;
             if (!MatchRules.IsPlaying) return;
 
-            if (GetInput(out Photon.NetworkInputData data))
+            if (Photon.PlayerInputSource.TryGet(this, out Photon.NetworkInputData data))
             {
                 bool wantsCrouch = data.Buttons.IsSet(Photon.InputButton.Crouch);
 
@@ -82,8 +82,12 @@ namespace Redes.Player
 
             float targetAlpha = IsCrouching ? CROUCH_ALPHA : 1f;
             _currentAlpha = Mathf.MoveTowards(_currentAlpha, targetAlpha, Time.deltaTime * SCALE_SPEED);
+            if (_currentAlpha == _appliedAlpha) return;
+            _appliedAlpha = _currentAlpha;
             SetVisualsAlpha(_currentAlpha);
         }
+
+        private float _appliedAlpha = 1f;
 
         private void SetVisualsAlpha(float alpha)
         {
