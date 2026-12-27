@@ -377,7 +377,7 @@ namespace Redes.Views
                     var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.Team : PlayerTeam.Blue;
                     int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine), held = Modes.War.Held(match, mine);
                     Photon.TouchSticks.CommandState(gold, army, Modes.War.OrderOf(match, mine));
-                    return $"GOLD {gold} +{4 + 3 * held}/s · POINTS {held}/3\nARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                    return $"GOLD {gold} +{6 + 2 * held}/s · POINTS {held}/3\nARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
                 case Mode.Survival:
                     if (match.Wave == 0) return "FIRST WAVE COMING";
                     return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";

@@ -56,7 +56,7 @@ namespace Redes.Modes
         private static int Kind(UnitType type, PlayerTeam team) => (int)type | (team == PlayerTeam.Red ? 8 : 0);
         private static float Sign(PlayerTeam team) => team == PlayerTeam.Blue ? -1f : 1f;
         private static PlayerTeam Other(PlayerTeam team) => team == PlayerTeam.Blue ? PlayerTeam.Red : PlayerTeam.Blue;
-        public static int MaxHealth(int kind) => Health[kind & 7];
+        public static int MaxHealth(int kind) => Health[kind & 7] * (!Moba && TypeOf(kind) == UnitType.Core ? 2 : 1);
 
         private static Vector3 At(float x, float z) => MapDefs.Center(MapDefs.Active) + new Vector3(x, 0f, z);
         public static Vector3 CorePlace(PlayerTeam team) => At(Sign(team) * CoreX, 0f);
@@ -84,7 +84,7 @@ namespace Redes.Modes
             if (slot < 0) return -1;
             _lane[slot] = lane;
             _match.UnitSpots.Set(slot, at);
-            _match.UnitHealth.Set(slot, Health[(int)type]);
+            _match.UnitHealth.Set(slot, MaxHealth((int)type));
             _match.UnitKinds.Set(slot, Kind(type, team));
             return slot;
         }
@@ -185,8 +185,8 @@ namespace Redes.Modes
             if (Time_ >= _nextIncome)
             {
                 _nextIncome = Time_ + IncomeEvery;
-                _match.GoldBlue += 4 + 3 * Held(_match, PlayerTeam.Blue);
-                _match.GoldRed += 4 + 3 * Held(_match, PlayerTeam.Red);
+                _match.GoldBlue += 6 + 2 * Held(_match, PlayerTeam.Blue);
+                _match.GoldRed += 6 + 2 * Held(_match, PlayerTeam.Red);
             }
             if (Time_ < _nextBuy) return;
             _nextBuy = Time_ + 3f;
@@ -200,15 +200,19 @@ namespace Redes.Modes
             for (int i = 0; i < all.Count; i++)
                 if (all[i] != null && !all[i].IsBot && all[i].Team == team && !(SplitScreen.Split && all[i].Seat == 1))
                 {
-                    if (Time_ - _lastCommand[team == PlayerTeam.Blue ? 0 : 1] > 25f && (team == PlayerTeam.Blue ? _match.GoldBlue : _match.GoldRed) >= 300)
-                        Buy(team, UnitType.Tank);
+                    float last = _lastCommand[team == PlayerTeam.Blue ? 0 : 1];
+                    int purse = team == PlayerTeam.Blue ? _match.GoldBlue : _match.GoldRed;
+                    // Quien todavia no toco un boton recibe la ayuda completa de la IA.
+                    if (last < 0f) { if (Time_ < 15f) return; break; }
+                    // Despues de mandar, solo compra soldados si hace rato que no toca nada, y deja para un blindado.
+                    if (Time_ - last > 20f && purse >= SoldierCost + TankCost) Buy(team, UnitType.Soldier);
                     return;
                 }
             int gold = team == PlayerTeam.Blue ? _match.GoldBlue : _match.GoldRed;
             if (gold >= TankCost && Random.value < 0.5f) Buy(team, UnitType.Tank);
             else if (gold >= SoldierCost && (gold > TankCost || Army(team) < 6)) Buy(team, UnitType.Soldier);
             int army = Army(team);
-            if (army >= 7) Order(team, Attack);
+            if (army >= 7 && Time_ >= 120f) Order(team, Attack);
             else if (army <= 2) Order(team, Capture);
         }
 
@@ -371,6 +375,9 @@ namespace Redes.Modes
                     _nextHit[i] = Time_ + 1f;
                     int level = team == PlayerTeam.Blue ? _match.LevelBlue : _match.LevelRed;
                     int hit = Mathf.RoundToInt(Damage[(int)type] * (1f + 0.15f * (level - 1)));
+                    // Pasados los 5 minutos las tropas demuelen cada vez mas rapido, para que la partida termine.
+                    if (foe >= 0 && TypeOf(_match.UnitKinds[foe]) >= UnitType.Tower)
+                        hit = Mathf.RoundToInt(hit * (1f + Mathf.Max(0f, Time_ - 300f) / 90f));
                     if (hero != null) hero.Health.TakeHazard(Moba && type == UnitType.Tower ? hit * 2 : hit, Flat(hero.transform.position - at).normalized);
                     else Hurt(foe, hit, -1, team);
                     continue;
@@ -472,7 +479,7 @@ namespace Redes.Modes
             // Las balas de un soldado apenas mellan torres y bases: para derribarlas hacen falta tropas.
             PlayerTeam by = MatchSetup.TeamOf(attackerSeat);
             if (TypeOf(self._match.UnitKinds[index]) >= UnitType.Tower)
-                amount = Mathf.Max(1, amount / (!Moba || self.Escorted(index, by) ? 5 : 20));   // en MOBA, sin tropa al lado casi no se mella
+                amount = Mathf.Max(1, amount / (self.Escorted(index, by) ? 5 : 20));   // sin tropa al lado casi no se mella
             self.Hurt(index, amount, attackerSeat, by);
         }
 
@@ -528,7 +535,7 @@ namespace Redes.Modes
         public static int CoreHealth(MatchNetworkController match, PlayerTeam team)
         {
             for (int i = 0; i < Slots; i++)
-                if (match.UnitKinds[i] == Kind(UnitType.Core, team)) return Mathf.CeilToInt(match.UnitHealth[i] * 100f / Health[(int)UnitType.Core]);
+                if (match.UnitKinds[i] == Kind(UnitType.Core, team)) return Mathf.CeilToInt(match.UnitHealth[i] * 100f / MaxHealth((int)UnitType.Core));
             return 0;
         }
 
@@ -551,6 +558,7 @@ namespace Redes.Modes
                         near = 2f;
                         return At(PointSpots[at].x, PointSpots[at].y);
                     }
+                if (match.Elapsed < 120f) { near = 4f; return At(Sign(team) * 6f, 0f); }   // sin asaltos al principio
                 return Towers(match, Other(team)) > 0 ? At(-Sign(team) * 14f, 0f) : CorePlace(Other(team));
             }
             // Con poca vida vuelven a la base a curarse (35/85 para que no duden en la puerta).
