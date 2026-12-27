@@ -1,5 +1,6 @@
 // Prueba en linea con dos navegadores (anfitrion e invitado) contra Photon.
-// Uso: node Tools/nettest/online.js <carpeta del build WebGL>
+// Uso: node Tools/nettest/online.js <carpeta del build WebGL> [modo 0..7]
+// Sin modo corre los escenarios de salida y revancha; con modo, tres jugadores en ese modo.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = process.argv[2], out = 'nettest-out';
 fs.mkdirSync(out, { recursive: true });
@@ -78,8 +79,69 @@ async function scenario(name, run) {
   }
 }
 
+const MODES = ['solos', 'equipos', 'banderas', 'limusina', 'supervivencia', 'campana', 'moba', 'rts'];
+
+// La cinematica de la campana tapa la sala: se pasa tocando el centro.
+async function skipIntro(p) { for (let i = 0; i < 16; i++) await click(p, 640, 360, 400); }
+
+// Moverse y disparar un rato, como un jugador.
+async function playAround(p) {
+  for (const key of ['d', 'w', 'a', 's']) {
+    await p.page.mouse.move(900, 300);
+    await p.page.mouse.down(); await p.page.keyboard.down(key); await sleep(2500);
+    await p.page.keyboard.up(key); await p.page.mouse.up();
+  }
+}
+
+async function threePlayers(mode) {
+  const name = MODES[mode];
+  const host = await player('anfitrion', `&modo=${mode}&jug=4&bots=1&nivel=0`);
+  await click(host, 640, 387, 8000);
+  await click(host, 640, 527);
+  check(`${name}: se crea la sala`, await until(host, /Phase -> WaitingForPlayers/, 45));
+  const guests = [];
+  for (const n of [1, 2]) {
+    const guest = await player('invitado' + n);
+    await click(guest, 640, 387, 10000);
+    let joined = false;
+    for (const y of [400, 430, 375]) {
+      await click(guest, 640, y);
+      if (await until(host, /Player .* joined/, 25, n + 1)) { joined = true; break; }
+    }
+    check(`${name}: entra el invitado ${n}`, joined);
+    guests.push(guest);
+  }
+  const all = [host, ...guests];
+  if (mode === 5) await Promise.all(all.map(skipIntro));
+  await sleep(3000);
+  await shot(host, 'sala');
+  for (const y of [685, 670, 700]) {
+    await click(host, 640, y, 500);
+    if (await until(host, /Phase -> (Countdown|Playing)/, 8)) break;
+  }
+  for (const p of all) check(`${name}: arranca en ${p.name}`, await until(p, /Phase -> Playing/, 60));
+  await Promise.all(all.map(playAround));
+  await sleep(20000);
+  for (const p of all) {
+    await shot(p, `${name}_${p.name}`);
+    const lost = p.log.filter(x => /Game Network Runner' shut down|Connection failed/.test(x));
+    check(`${name}: ${p.name} sigue conectado`, lost.length === 0, lost[0]);
+  }
+  await close(guests[1]);
+  check(`${name}: se va un invitado y el anfitrion lo detecta`, await until(host, /Player .* left/, 40));
+  await sleep(5000);
+  check(`${name}: el otro invitado sigue en la partida`, count(guests[0], /Game Network Runner' shut down/) === 0);
+  await close(host);
+  check(`${name}: cae el anfitrion y el invitado vuelve`, await until(guests[0], /Phase -> (Lobby|MainMenu)/, 60));
+}
+
 (async () => {
   await new Promise(r => server.listen(8123, r));
+  if (process.argv[3] !== undefined) {
+    const mode = Number(process.argv[3]);
+    await scenario(MODES[mode], () => threePlayers(mode));
+    return finish();
+  }
 
   await scenario('salida_invitado', async () => {
     const { host, guest, created, joined } = await room();
@@ -120,7 +182,10 @@ async function scenario(name, run) {
     await sleep(5000);
     await shot(guest, 'revancha_invitado');
   });
+  finish();
+})();
 
+function finish() {
   server.close();
   const failed = results.filter(r => !r.ok).length;
   const summary = results.map(r => `${r.ok ? 'OK' : 'FALLA'} ${r.name} ${r.detail}`).join('\n');
@@ -130,4 +195,4 @@ async function scenario(name, run) {
   console.log(`::notice title=resultado::${escape(`fallas=${failed}\n${summary}`)}`);
   console.log(`::notice title=registros::${escape(net.slice(0, 60000))}`);
   process.exit(failed ? 1 : 0);
-})();
+}

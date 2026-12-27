@@ -6,6 +6,8 @@ on:
     paths: [Tools/nettest/**, Entrega/ArenaDuel_web.zip, .github/workflows/nettest.yml]
 permissions:
   contents: read
+concurrency:
+  group: prueba-en-linea
 jobs:
   dos-jugadores:
     runs-on: ubuntu-latest
@@ -21,3 +23,24 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: capturas, path: nettest-out, retention-days: 7 }
+  modos:
+    needs: dos-jugadores
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1   # de a una sala: asi nadie entra en la de otra prueba
+      matrix:
+        modo: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install playwright@1 && npx playwright install --with-deps chromium
+      - run: unzip -q Entrega/ArenaDuel_web.zip -d web
+      - run: node Tools/nettest/online.js web ${{ matrix.modo }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'capturas-modo-${{ matrix.modo }}', path: nettest-out, retention-days: 7 }
