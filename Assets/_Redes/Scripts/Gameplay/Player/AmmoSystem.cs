@@ -66,9 +66,13 @@ namespace Redes.Player
         {
             if (IsReloading || CurrentAmmo == _magazineSize) return;
 
-            RedesLog.Info(RedesLog.AMMO, $"Player {Object.InputAuthority} started reloading");
-            if (_eventBus != null) _eventBus.TriggerPlayerReloadStarted(Object.InputAuthority);
-            if (_playerEventBus != null) _playerEventBus.TriggerReload();
+            // El invitado vuelve a simular ticks ya vistos: los avisos (sonido, animacion) van una sola vez.
+            if (Runner.IsForward)
+            {
+                RedesLog.Info(RedesLog.AMMO, $"Player {Object.InputAuthority} started reloading");
+                if (_eventBus != null) _eventBus.TriggerPlayerReloadStarted(Object.InputAuthority);
+                if (_playerEventBus != null) _playerEventBus.TriggerReload();
+            }
 
             if (Object.HasStateAuthority)
             {
