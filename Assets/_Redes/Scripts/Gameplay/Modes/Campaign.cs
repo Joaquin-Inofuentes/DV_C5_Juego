@@ -158,13 +158,13 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "LA FUNDICIÓN", Map = MapId.LavaForge, Goal = Goal.Hunt, Target = 9,
+                Name = "LA FUNDICIÓN", Map = MapId.LavaForge, Goal = Goal.Hunt, Target = 12,
                 Intro = new[]
                 {
                     Title("Capítulo 5  ·  La fundición"),
                     L(Ibarra, "El antídoto se está cocinando. El olor atrae a los grandes."),
                     L(Luna, "¿Qué tan grandes?"),
-                    L(Vega, "Nueve. Del tamaño de una puerta. Caigan ellos o caemos nosotros."),
+                    L(Vega, "Doce. Del tamaño de una puerta. Caigan ellos o caemos nosotros."),
                     L(Vega, "No pisen la lava. Y si un compañero cae, cúbranlo y levántenlo.")
                 },
                 Beats = new[]
