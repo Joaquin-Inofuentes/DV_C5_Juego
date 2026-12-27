@@ -78,6 +78,7 @@ function layout(mode) {
 }
 window.showSticks = function (mode) {
   window.sticksWanted = mode;
+  if (!touch) return;   // en PC no hay sticks en pantalla
   layout(mode || 1);
   ZONES.forEach(function (id, i) {
     var z = document.getElementById(id); z.style.opacity = mode ? 1 : 0; z.style.pointerEvents = mode ? 'auto' : 'none';

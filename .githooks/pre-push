@@ -1,0 +1,10 @@
+#!/bin/sh
+# Al hacer push de webgl-tablet, sube a itch.io la ultima compilacion. Se activa con:
+#   git config core.hooksPath .githooks
+# Un fallo al publicar avisa pero no frena el push.
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/webgl-tablet" ]; then
+    python Tools/publicar.py || echo "aviso: no se pudo publicar en itch.io"
+  fi
+done
+exit 0
