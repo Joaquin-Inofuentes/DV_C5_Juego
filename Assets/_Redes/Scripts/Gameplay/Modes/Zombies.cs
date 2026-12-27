@@ -35,7 +35,7 @@ namespace Redes.Modes
         private readonly System.Collections.Generic.Queue<ZombieKind> _extra = new System.Collections.Generic.Queue<ZombieKind>();
         private readonly float[] _taking = new float[3];
         private int _beat, _total, _kills, _round;
-        private float _progress, _nextReport;
+        private float _progress, _nextReport, _nextMedic;
 
         public Zombies(MatchNetworkController match)
         {
@@ -44,15 +44,16 @@ namespace Redes.Modes
         }
 
         private int Size => MatchSetup.Size;
-        private int Cap => Mathf.Min(Slots, 6 + 4 * Size);
+        // La campana dura el triple: menos zombis a la vez, mas espaciados y que pegan menos, o nadie llega al final.
+        private int Cap => _chapter != null ? Mathf.Min(Slots, 4 + 2 * Size) : Mathf.Min(Slots, 6 + 4 * Size);
         private int Count(int zombies) => Mathf.RoundToInt(zombies * (0.55f + 0.2f * Size));
 
         /// <summary>Vida con la que aparece: el jefe y los nidos crecen con la cantidad de soldados.</summary>
         public static int MaxHealth(ZombieKind kind, int size) =>
             kind == ZombieKind.Boss ? Health[(int)kind] * (2 + size) / 3 : kind == ZombieKind.Nest ? Health[(int)kind] + 40 * size : Health[(int)kind];
 
-        /// <summary>El jefe de la campana aguanta el triple.</summary>
-        private int BossHealth => MaxHealth(ZombieKind.Boss, Size) * (_chapter != null ? 3 : 1);
+        /// <summary>El jefe de la campana aguanta el doble.</summary>
+        private int BossHealth => MaxHealth(ZombieKind.Boss, Size) * (_chapter != null ? 2 : 1);
 
         public void HostTick()
         {
@@ -71,7 +72,7 @@ namespace Redes.Modes
 
             if ((_queue > 0 || _bosses > 0 || _extra.Count > 0) && alive < Cap && alive + nests < Slots && time >= _nextSpawn && Spawn())
             {
-                _nextSpawn = time + (_extra.Count > 0 ? 0.35f : SpawnEvery);
+                _nextSpawn = time + (_extra.Count > 0 ? 0.6f : _chapter != null ? SpawnEvery * 1.6f : SpawnEvery);
                 alive++;
             }
 
@@ -143,6 +144,13 @@ namespace Redes.Modes
             }
 
             _progress = Mathf.Max(_progress, progress);
+            if (time >= _nextMedic)
+            {
+                _nextMedic = time + 2f;
+                var squad = PlayerRegistry.All;
+                for (int i = 0; i < squad.Count; i++)
+                    if (squad[i] != null && squad[i].Health.IsAlive) squad[i].Health.Heal(3);
+            }
             if (time >= _nextReport)
             {
                 _nextReport = time + 30f;
@@ -155,10 +163,10 @@ namespace Redes.Modes
                 Beat beat = _chapter.Beats[_beat++];
                 _match.Beat = _beat;
                 HealSquad(20);
-                float scale = (0.5f + 0.15f * Size) * 3f;
+                float scale = 0.5f + 0.15f * Size;
                 Reinforce(ZombieKind.Walker, Mathf.RoundToInt(beat.Walkers * scale));
                 Reinforce(ZombieKind.Runner, Mathf.RoundToInt(beat.Runners * scale));
-                Reinforce(ZombieKind.Brute, beat.Brutes * 3);
+                Reinforce(ZombieKind.Brute, beat.Brutes);
             }
         }
 
@@ -388,7 +396,7 @@ namespace Redes.Modes
                     if (time >= _nextHit[i])
                     {
                         _nextHit[i] = time + 1f;
-                        target.Health.TakeHazard(Damage[kind], to.normalized);
+                        target.Health.TakeHazard(_chapter != null ? Mathf.Max(1, Damage[kind] / 2) : Damage[kind], to.normalized);
                     }
                     continue;
                 }
