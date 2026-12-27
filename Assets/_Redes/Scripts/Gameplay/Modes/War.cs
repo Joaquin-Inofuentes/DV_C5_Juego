@@ -38,7 +38,8 @@ namespace Redes.Modes
         private readonly float[] _nextHit = new float[Slots], _capture = new float[Points];
         private readonly int[] _lane = new int[Slots];
         private float _nextWave, _nextIncome, _nextBuy, _nextRegen;
-        private int _killsBlue, _killsRed;
+        private int _xpBlue, _xpRed;
+        private static readonly int[] LevelXp = { 15, 45, 90, 150, 225 };
         private bool _started;
 
         public War(MatchNetworkController match)
@@ -142,14 +143,26 @@ namespace Redes.Modes
         {
             if (Time_ < _nextWave) return;
             _nextWave = Time_ + WaveEvery;
+            int size = Time_ >= 240f ? 4 : 3, every = Time_ >= 420f ? 1 : Time_ >= 240f ? 2 : 4, wave = Mathf.FloorToInt(Time_ / WaveEvery);
             foreach (PlayerTeam team in new[] { PlayerTeam.Blue, PlayerTeam.Red })
                 for (int lane = -1; lane <= 1; lane += 2)
-                    for (int n = 0; n < 3 && Army(team) < ArmyCap; n++)
+                    for (int n = 0; n < size && InLane(team, lane) < 6; n++)
                     {
-                        // Cada cuarta oleada trae un blindado por carril.
-                        UnitType type = n == 0 && Mathf.FloorToInt(Time_ / WaveEvery) % 4 == 3 ? UnitType.Tank : UnitType.Soldier;
+                        // Cada tanto la oleada trae un blindado por carril, mas seguido hacia el final.
+                        UnitType type = n == 0 && wave % every == every - 1 ? UnitType.Tank : UnitType.Soldier;
                         Add(type, team, At(Sign(team) * (CoreX - 3f - n * 1.3f), lane * LaneZ), lane);
                     }
+        }
+
+        private int InLane(PlayerTeam team, int lane)
+        {
+            int n = 0;
+            for (int i = 0; i < Slots; i++)
+            {
+                int kind = _match.UnitKinds[i];
+                if (kind != 0 && SideOf(kind) == team && TypeOf(kind) <= UnitType.Tank && _lane[i] == lane) n++;
+            }
+            return n;
         }
 
         private void Economy()
@@ -254,7 +267,7 @@ namespace Redes.Modes
                 NetworkPlayer p = all[i];
                 if (p == null || !p.Health.IsAlive) continue;
                 if (Flat(p.transform.position - CorePlace(p.Team)).magnitude < 7f) p.Health.Heal(10);
-                else if (Moba) p.Health.Heal((p.Team == PlayerTeam.Blue ? _match.LevelBlue : _match.LevelRed) - 1);
+                else if (Moba) p.Health.Heal(((p.Team == PlayerTeam.Blue ? _match.LevelBlue : _match.LevelRed) - 1) / 2);
             }
         }
 
@@ -352,7 +365,7 @@ namespace Redes.Modes
                     _nextHit[i] = Time_ + 1f;
                     int level = team == PlayerTeam.Blue ? _match.LevelBlue : _match.LevelRed;
                     int hit = Mathf.RoundToInt(Damage[(int)type] * (1f + 0.15f * (level - 1)));
-                    if (hero != null) hero.Health.TakeHazard(hit, Flat(hero.transform.position - at).normalized);
+                    if (hero != null) hero.Health.TakeHazard(Moba && type == UnitType.Tower ? hit * 2 : hit, Flat(hero.transform.position - at).normalized);
                     else Hurt(foe, hit, -1, team);
                     continue;
                 }
@@ -403,9 +416,45 @@ namespace Redes.Modes
             NetworkPlayer shooter = PlayerRegistry.BySeat(attackerSeat);
             if (shooter != null) shooter.Kills++;
             int reward = TypeOf(kind) == UnitType.Tower ? 150 : 10;
-            if (by == PlayerTeam.Blue) { _match.GoldBlue += reward; _killsBlue += reward / 10; _match.LevelBlue = 1 + Mathf.Min(5, _killsBlue / 20); }
-            else { _match.GoldRed += reward; _killsRed += reward / 10; _match.LevelRed = 1 + Mathf.Min(5, _killsRed / 20); }
+            if (by == PlayerTeam.Blue) _match.GoldBlue += reward;
+            else _match.GoldRed += reward;
+            UnitType fallen = TypeOf(kind);
+            Gain(by, (fallen == UnitType.Tower ? 15 : fallen == UnitType.Tank ? 4 : 1) + (shooter != null ? 1 : 0));
             if (TypeOf(kind) == UnitType.Core) _match.Finish(by, -1, false);
+        }
+
+        private void Gain(PlayerTeam team, int amount)
+        {
+            int mine = team == PlayerTeam.Blue ? _match.LevelBlue : _match.LevelRed, theirs = team == PlayerTeam.Blue ? _match.LevelRed : _match.LevelBlue;
+            if (mine < theirs) amount += Mathf.Max(1, amount / 2);   // el que va atras remonta
+            int xp = team == PlayerTeam.Blue ? (_xpBlue += amount) : (_xpRed += amount), level = 1;
+            while (level <= LevelXp.Length && xp >= LevelXp[level - 1]) level++;
+            if (team == PlayerTeam.Blue) _match.LevelBlue = level;
+            else _match.LevelRed = level;
+        }
+
+        /// <summary>Experiencia de equipo por bajar a una persona o bot rival.</summary>
+        public static void Xp(PlayerTeam team, int amount)
+        {
+            if (_instance != null && MatchSetup.War && _instance._started) _instance.Gain(team, amount);
+        }
+
+        /// <summary>En MOBA subir de nivel tambien pega mas fuerte.</summary>
+        public static int Boost(PlayerTeam team, int damage)
+        {
+            if (_instance == null || !Moba) return damage;
+            int level = team == PlayerTeam.Red ? _instance._match.LevelRed : _instance._match.LevelBlue;
+            return Mathf.RoundToInt(damage * (1f + 0.08f * Mathf.Max(0, level - 1)));
+        }
+
+        private bool Escorted(int structure, PlayerTeam team)
+        {
+            for (int i = 0; i < Slots; i++)
+            {
+                int kind = _match.UnitKinds[i];
+                if (kind != 0 && SideOf(kind) == team && TypeOf(kind) <= UnitType.Tank && Flat(_match.UnitSpots[i] - _match.UnitSpots[structure]).magnitude < 9f) return true;
+            }
+            return false;
         }
 
         public static void Hit(int index, int amount, int attackerSeat)
@@ -413,15 +462,30 @@ namespace Redes.Modes
             var self = _instance;
             if (self == null || attackerSeat < 0 || !self._match.Object.HasStateAuthority || self._match.Phase != MatchPhase.Playing) return;
             // Las balas de un soldado apenas mellan torres y bases: para derribarlas hacen falta tropas.
-            if (TypeOf(self._match.UnitKinds[index]) >= UnitType.Tower) amount = Mathf.Max(1, amount / 5);
-            self.Hurt(index, amount, attackerSeat, MatchSetup.TeamOf(attackerSeat));
+            PlayerTeam by = MatchSetup.TeamOf(attackerSeat);
+            if (TypeOf(self._match.UnitKinds[index]) >= UnitType.Tower)
+                amount = Mathf.Max(1, amount / (!Moba || self.Escorted(index, by) ? 5 : 20));   // en MOBA, sin tropa al lado casi no se mella
+            self.Hurt(index, amount, attackerSeat, by);
         }
 
         /// <summary>A donde apunta la flecha amarilla: en RTS, el punto mas cercano sin tomar hasta tener dos.</summary>
         public static Vector3 Objective(MatchNetworkController match, PlayerTeam team, Vector3 from)
         {
             Vector3 best = CorePlace(Other(team));
-            if (MatchSetup.Active != Mode.Rts || Held(match, team) >= 2) return best;
+            if (Moba)
+            {
+                // Con las dos torres en pie la base no recibe dano: primero la torre mas cercana.
+                if (Towers(match, Other(team)) < 2) return best;
+                float closest = float.MaxValue;
+                for (int i = 0; i < Slots; i++)
+                {
+                    if (match.UnitKinds[i] != Kind(UnitType.Tower, Other(team))) continue;
+                    float d = Flat(match.UnitSpots[i] - from).sqrMagnitude;
+                    if (d < closest) { closest = d; best = match.UnitSpots[i]; }
+                }
+                return best;
+            }
+            if (Held(match, team) >= 2) return best;
             float near = float.MaxValue;
             for (int p = 0; p < Points; p++)
             {
@@ -443,6 +507,13 @@ namespace Redes.Modes
                 int kind = self._match.UnitKinds[i];
                 if (kind != 0 && Flat(self._match.UnitSpots[i] - position).magnitude <= radius + Radius[kind & 7]) Hit(i, damage, attackerSeat);
             }
+        }
+
+        public static int Towers(MatchNetworkController match, PlayerTeam team)
+        {
+            int n = 0;
+            for (int i = 0; i < Slots; i++) if (match.UnitKinds[i] == Kind(UnitType.Tower, team)) n++;
+            return n;
         }
 
         /// <summary>Vida de la base en porcentaje.</summary>
@@ -474,6 +545,10 @@ namespace Redes.Modes
                     }
                 return CorePlace(Other(team));
             }
+            // Con poca vida vuelven a la base a curarse (35/85 para que no duden en la puerta).
+            Vector3 home = CorePlace(team);
+            bool healing = Flat(self.transform.position - home).magnitude < 7f;
+            if (self.Health.CurrentHealth < (healing ? 85 : 35)) { near = 5f; return home; }
             float lane = self.Seat / 2 % 2 == 0 ? LaneZ : -LaneZ;
             // Detras de la tropa propia mas adelantada del carril, para no entrar solo bajo las torres.
             float front = -13f;

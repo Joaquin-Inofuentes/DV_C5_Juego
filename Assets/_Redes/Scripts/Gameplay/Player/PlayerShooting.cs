@@ -102,7 +102,7 @@ namespace Redes.Player
 
         private void SpawnProjectile(Maps.Weapon weapon, float angle)
         {
-            int damage = weapon.Damage * (IsBoosted ? 2 : 1);
+            int damage = Modes.War.Boost(_self.Team, weapon.Damage * (IsBoosted ? 2 : 1));
             int owner = _self.Seat;
             var bullet = Runner.Spawn(_projectilePrefab, _muzzle.position, Quaternion.Euler(0f, angle, 0f) * _muzzle.rotation, PlayerRef.None, (runner, obj) =>
             {

@@ -101,14 +101,43 @@ namespace Redes.Views
             // En la cuenta regresiva y unos segundos mas, para que alcance a leerse.
             if (live && match.Phase == MatchPhase.Countdown) _hintUntil = Time.unscaledTime + 4f;
             bool show = live && match.Phase != MatchPhase.Finished && Time.unscaledTime < _hintUntil;
-            if (_hint.gameObject.activeSelf == show) return;
+            string news = News(match, live);
+            show |= news != null;
+            if (_hint.gameObject.activeSelf == show && news == _shownNews) return;
+            _shownNews = news;
             _hint.gameObject.SetActive(show);
             _hintPlate.gameObject.SetActive(show);
             if (!show) return;
-            _hint.text = Help.Goal(MatchSetup.Active, match.Level) + "\n" + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
+            _hint.text = news ?? Help.Goal(MatchSetup.Active, match.Level) + "\n" + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
             var rect = _hintPlate.rectTransform;
             rect.anchorMin = rect.anchorMax = _hint.rectTransform.anchorMin;
             rect.sizeDelta = new Vector2(Mathf.Min(_hint.preferredWidth + 32f, 1000f), _hint.preferredHeight + 16f);
+        }
+
+        private string _news, _shownNews;
+        private float _newsUntil;
+        private int _level = 1, _ourTowers = 2, _theirTowers = 2;
+
+        /// <summary>Aviso corto en MOBA y RTS: subir de nivel y torres caidas.</summary>
+        private string News(Photon.MatchNetworkController match, bool live)
+        {
+            var all = PlayerRegistry.All;
+            NetworkPlayer me = null;
+            for (int i = 0; i < all.Count; i++) if (all[i] != null && all[i].Object != null && all[i].Object.HasInputAuthority && !all[i].IsBot) { me = all[i]; break; }
+            if (!live || !MatchSetup.War || me == null || match.Phase != MatchPhase.Playing)
+            {
+                _level = 1;
+                _ourTowers = _theirTowers = MatchSetup.Active == Mode.Moba ? 2 : 1;
+                return null;
+            }
+            bool red = me.Team == PlayerTeam.Red;
+            int level = red ? match.LevelRed : match.LevelBlue;
+            int ours = Modes.War.Towers(match, me.Team), theirs = Modes.War.Towers(match, red ? PlayerTeam.Blue : PlayerTeam.Red);
+            string news = theirs < _theirTowers ? "ENEMY TOWER DOWN - ATTACK THE BASE" : ours < _ourTowers ? "WE LOST A TOWER"
+                : level > _level && MatchSetup.Active == Mode.Moba ? $"LEVEL {level}! MORE DAMAGE" : null;
+            _level = level; _ourTowers = ours; _theirTowers = theirs;
+            if (news != null) { _news = news; _newsUntil = Time.unscaledTime + 2.5f; }
+            return Time.unscaledTime < _newsUntil ? _news : null;
         }
 
         private View Build(int index)
@@ -255,7 +284,7 @@ namespace Redes.Views
                 for (int i = 0; i < Modes.War.Slots; i++)
                 {
                     int kind = match.UnitKinds[i];
-                    if (kind == 0 || Modes.War.SideOf(kind) == me.Team) continue;
+                    if (kind == 0 || Modes.War.SideOf(kind) == me.Team || Modes.War.Shielded(match, i)) continue;
                     float d = (match.UnitSpots[i] - me.transform.position).sqrMagnitude;
                     if (d < nearest) { nearest = d; enemy = match.UnitSpots[i]; }
                 }

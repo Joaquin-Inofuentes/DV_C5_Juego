@@ -15,6 +15,7 @@ namespace Redes.Views
         private readonly Transform[] _units = new Transform[War.Slots], _bars = new Transform[War.Slots];
         private readonly int[] _kinds = new int[War.Slots], _health = new int[War.Slots];
         private readonly Renderer[] _points = new Renderer[War.Points];
+        private readonly float[] _nextShot = new float[War.Slots];
 
         public void Bind(MatchNetworkController match) => _match = match;
 
@@ -63,6 +64,12 @@ namespace Redes.Views
                 case UnitType.Tower:
                     kit.Cylinder(Vector3.zero, 1.2f, 0.5f, steel, 8).Cylinder(Vector3.zero, 0.7f, 3f, dark, 8)
                         .Box(new Vector3(0f, 3.4f, 0f), new Vector3(1.4f, 0.8f, 1.4f), team);
+                    // Anillo en el piso con el alcance de la torre.
+                    for (int a = 0; a < 28; a++)
+                    {
+                        float angle = a * Mathf.PI * 2f / 28f;
+                        kit.Box(new Vector3(Mathf.Cos(angle) * 8.5f, 0.06f, Mathf.Sin(angle) * 8.5f), new Vector3(0.7f, 0.04f, 0.2f), team, -angle * Mathf.Rad2Deg + 90f);
+                    }
                     break;
                 default:
                     kit.Cylinder(Vector3.zero, 2.2f, 0.8f, steel, 10).Cylinder(Vector3.zero, 1.4f, 2.2f, dark, 10)
@@ -70,6 +77,41 @@ namespace Redes.Views
                     break;
             }
             return kit.Build("Unit", null);
+        }
+
+        private static PlayerTeam Mine()
+        {
+            var all = Redes.Player.PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && all[i].Object != null && all[i].Object.HasInputAuthority && !all[i].IsBot) return all[i].Team;
+            return PlayerTeam.Blue;
+        }
+
+        /// <summary>Destello de la torre hacia su blanco (tropas primero, despues personas), para que se vea quien pega.</summary>
+        private void Shot(int i, int kind, Vector3 from)
+        {
+            if (Time.time < _nextShot[i]) return;
+            _nextShot[i] = Time.time + 1f;
+            var side = War.SideOf(kind);
+            Vector3? target = null;
+            float best = 9f;
+            for (int k = 0; k < War.Slots; k++)
+            {
+                if (_match.UnitKinds[k] == 0 || War.SideOf(_match.UnitKinds[k]) == side) continue;
+                float d = Vector3.Distance(_match.UnitSpots[k], from);
+                if (d < best) { best = d; target = _match.UnitSpots[k]; }
+            }
+            var all = Redes.Player.PlayerRegistry.All;
+            for (int k = 0; target == null && k < all.Count; k++)
+                if (all[k] != null && all[k].Team != side && all[k].Health.IsAlive && Vector3.Distance(all[k].transform.position, from) < 8.6f) target = all[k].transform.position;
+            if (target == null) return;
+            Vector3 start = from + Vector3.up * 3.4f, way = target.Value + Vector3.up * 0.8f - start;
+            var beam = new MeshKit().Box(Vector3.zero, new Vector3(0.18f, 0.18f, 1f), Color.white).Build("Beam", transform, MeshKit.Glow(side == PlayerTeam.Blue ? Blue : Red)).transform;
+            beam.position = start + way * 0.5f;
+            beam.rotation = Quaternion.LookRotation(way);
+            beam.localScale = new Vector3(1f, 1f, way.magnitude);
+            Destroy(beam.GetComponent<MeshFilter>().sharedMesh, 0.12f);
+            Destroy(beam.gameObject, 0.12f);
         }
 
         private void Unit(int i)
@@ -106,10 +148,11 @@ namespace Redes.Views
                     Physics.IgnoreLayerCollision(13, 0);
                 }
                 _units[i] = unit = go.transform;
-                _bars[i] = new MeshKit().Box(Vector3.zero, new Vector3(1f, 0.14f, 0.22f), Color.green).Build("Life", transform, MeshKit.Glow(new Color(0.2f, 0.9f, 0.3f))).transform;
+                _bars[i] = new MeshKit().Box(Vector3.zero, new Vector3(1f, 0.14f, 0.22f), Color.green).Build("Life", transform, MeshKit.Glow(War.SideOf(kind) == Mine() ? new Color(0.2f, 0.9f, 0.3f) : new Color(1f, 0.25f, 0.2f))).transform;
                 _health[i] = _match.UnitHealth[i];
             }
             if (unit == null) return;
+            if (War.TypeOf(kind) == UnitType.Tower) Shot(i, kind, unit.position);
 
             Vector3 at = _match.UnitSpots[i], move = at - unit.position;
             move.y = 0f;

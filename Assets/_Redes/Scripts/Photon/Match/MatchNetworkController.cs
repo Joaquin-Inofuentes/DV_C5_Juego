@@ -336,6 +336,7 @@ namespace Redes.Photon
             NetworkPlayer attacker = Redes.Player.PlayerRegistry.BySeat(attackerSeat);
             bool enemy = attacker != null && !NetworkPlayer.Allied(attacker, victim);
             if (enemy) attacker.Kills++;
+            if (enemy) War.Xp(attacker.Team, 8);
 
             if (MatchSetup.Zombies)
             {
@@ -370,7 +371,9 @@ namespace Redes.Photon
                 case Mode.Moba:
                 case Mode.Rts:
                     int blue = War.CoreHealth(this, PlayerTeam.Blue), red = War.CoreHealth(this, PlayerTeam.Red);
-                    Finish(blue > red ? PlayerTeam.Blue : PlayerTeam.Red, -1, blue == red);
+                    // Con las bases parejas desempatan las torres en pie y despues el nivel.
+                    int left = blue * 1000 + War.Towers(this, PlayerTeam.Blue) * 10 + LevelBlue, right = red * 1000 + War.Towers(this, PlayerTeam.Red) * 10 + LevelRed;
+                    Finish(left > right ? PlayerTeam.Blue : PlayerTeam.Red, -1, left == right);
                     break;
                 case Mode.Solo:
                     var order = Redes.Player.PlayerRegistry.All.OrderByDescending(p => p.Kills).ToArray();
