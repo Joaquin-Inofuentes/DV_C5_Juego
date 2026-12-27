@@ -258,6 +258,7 @@ namespace Redes.Photon
                 down.Reviving = 0f;
                 down.Movement.Place(there);
                 down.Health.ReviveWith(health);
+                RedesLog.Warn(RedesLog.MATCH, $"Soldier {down.Seat} took over AI soldier {bot.Seat} with {health} health");
                 _fallenFor[down.Seat] = 0f;
             }
         }
