@@ -31,7 +31,8 @@ namespace Redes.Views
             for (int p = 0; p < War.Points; p++)
             {
                 int hold = _match.PointHold[p];
-                Color color = hold >= 100 ? Blue : hold <= -100 ? Red : Neutral;
+                // El color se va llenando con la captura (en 5 pasos, para no crear un material por valor).
+                Color color = Color.Lerp(Neutral, hold > 0 ? Blue : Red, Mathf.Round(Mathf.Abs(hold) / 20f) / 5f);
                 if (_points[p] == null)
                 {
                     var disc = new MeshKit().Cylinder(Vector3.zero, 3.2f, 0.05f, Neutral, 24).Build("Point " + p, transform, MeshKit.Glow(Neutral * 0.5f));
@@ -95,7 +96,15 @@ namespace Redes.Views
                 capsule.radius = War.Radius[kind & 7];
                 capsule.height = 3.4f;
                 capsule.center = new Vector3(0f, 1.6f, 0f);
-                go.AddComponent<UnitTarget>().Index = i;
+                var target = go.AddComponent<UnitTarget>();
+                target.Index = i;
+                target.Team = War.SideOf(kind);
+                if (War.TypeOf(kind) <= UnitType.Tank)
+                {
+                    // Las tropas no encierran a los soldados: capa propia que no choca con ellos.
+                    go.layer = 13;
+                    Physics.IgnoreLayerCollision(13, 0);
+                }
                 _units[i] = unit = go.transform;
                 _bars[i] = new MeshKit().Box(Vector3.zero, new Vector3(1f, 0.14f, 0.22f), Color.green).Build("Life", transform, MeshKit.Glow(new Color(0.2f, 0.9f, 0.3f))).transform;
                 _health[i] = _match.UnitHealth[i];

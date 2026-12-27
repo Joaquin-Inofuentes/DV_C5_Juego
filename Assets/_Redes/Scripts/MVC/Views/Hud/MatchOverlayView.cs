@@ -75,6 +75,7 @@ namespace Redes.Views
             _score.alignment = TextAnchor.MiddleRight;
             _score.raycastTarget = false;
             _score.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _score.verticalOverflow = VerticalWrapMode.Overflow;
             _score.gameObject.AddComponent<Outline>().effectDistance = new Vector2(1.5f, -1.5f);
 
             _hint = new GameObject("Hint", typeof(Text)).GetComponent<Text>();
@@ -272,7 +273,7 @@ namespace Redes.Views
                     if (d < best) { best = d; goal = spot; }
                 }
             }
-            if (MatchSetup.War) goal = Modes.War.CorePlace(me.Team == PlayerTeam.Blue ? PlayerTeam.Red : PlayerTeam.Blue);
+            if (MatchSetup.War && match != null) goal = Modes.War.Objective(match, me.Team, me.transform.position);
             Point(view.Goal, goal, camera, size, facing);
         }
 
@@ -313,17 +314,21 @@ namespace Redes.Views
             string text = Text(match);
             if (text == _scored) return;
             _scored = _score.text = text;
+            // El marcador de RTS va en dos renglones mas grandes: en un telefono una linea larga no se lee.
+            bool two = text.IndexOf('\n') >= 0;
+            _score.fontSize = two ? 26 : 22;
+            float high = two ? 64f : 30f;
             var rect = _score.rectTransform;
             var corner = !SplitScreen.Split ? new Vector2(1f, 1f) : SplitScreen.Stacked ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 1f);
             rect.anchorMin = rect.anchorMax = rect.pivot = corner;
             _score.alignment = corner.x < 1f ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
-            rect.sizeDelta = new Vector2(MatchSetup.War ? 620f : 220f, 30f);
+            rect.sizeDelta = new Vector2(MatchSetup.War ? 620f : 220f, high);
             rect.anchoredPosition = !SplitScreen.Split ? new Vector2(-10f, -96f) : SplitScreen.Stacked ? new Vector2(-8f, -66f) : new Vector2(0f, -96f);
 
             var plate = _scorePlate.rectTransform;
             float width = _score.preferredWidth + 14f;
             plate.anchorMin = plate.anchorMax = plate.pivot = corner;
-            plate.sizeDelta = new Vector2(width, 30f);
+            plate.sizeDelta = new Vector2(width, high);
             plate.anchoredPosition = rect.anchoredPosition + new Vector2(corner.x < 1f ? 0f : 7f, 0f);
         }
 
@@ -340,8 +345,9 @@ namespace Redes.Views
                     return $"BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>  · LV {match.LevelBlue} - {match.LevelRed}";
                 case Mode.Rts:
                     var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.Team : PlayerTeam.Blue;
-                    int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, order = mine == PlayerTeam.Red ? match.OrderRed : match.OrderBlue;
-                    return $"GOLD {gold} · {(order == 0 ? "ATTACK" : "DEFEND")} · POINTS {Modes.War.Held(match, mine)}/3 · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                    int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine), held = Modes.War.Held(match, mine);
+                    Photon.TouchSticks.CommandState(gold, army, Modes.War.OrderOf(match, mine));
+                    return $"GOLD {gold} +{4 + 3 * held} · ARMY {army}/{Modes.War.ArmyCap}\nBASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
                 case Mode.Survival:
                     if (match.Wave == 0) return "FIRST WAVE COMING";
                     return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";

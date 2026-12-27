@@ -96,11 +96,14 @@ namespace Redes.Combat
                 var damageable = hit.GetComponentInParent<IDamageable>();
                 if (damageable != null && damageable.IsAlive)
                 {
+                    // Tambien pasan por las tropas y torres propias.
+                    var unit = damageable as Redes.Modes.UnitTarget;
+                    if (unit != null && unit.Team == MatchSetup.TeamOf(Owner)) continue;
                     var netPlayer = hit.GetComponentInParent<NetworkPlayer>();
                     // Las balas pasan por el tirador y sus companeros.
                     if (netPlayer != null && (netPlayer.Seat == Owner || (netPlayer.Team != PlayerTeam.None && netPlayer.Team == MatchSetup.TeamOf(Owner)))) continue;
 
-                    if (ShotBlast <= 0f || netPlayer == null) ApplyDamage(damageable);   // al jugador lo dana la explosion
+                    if (ShotBlast <= 0f || (netPlayer == null && unit == null)) ApplyDamage(damageable);   // al jugador lo dana la explosion
                     PlaySparkAt(hit);
                     Finish();
                     return true;
@@ -148,11 +151,13 @@ namespace Redes.Combat
             if (ShotBlast > 0f)
             {
                 Maps.MapDirector.Blast(transform.position, ShotBlast, Shot, Owner);
-                // Con muchos tiradores, un chispazo cada tanto alcanza.
-            if (Time.unscaledTime < _nextSpark) return;
-            _nextSpark = Time.unscaledTime + 0.1f;
-            if (_matchNet == null) _matchNet = FindAnyObjectByType<MatchNetworkController>();
-                _matchNet?.RpcExplosion(transform.position, ShotBlast);
+                // Con muchos tiradores, un chispazo cada tanto alcanza (la bala se quita igual).
+                if (Time.unscaledTime >= _nextSpark)
+                {
+                    _nextSpark = Time.unscaledTime + 0.1f;
+                    if (_matchNet == null) _matchNet = FindAnyObjectByType<MatchNetworkController>();
+                    _matchNet?.RpcExplosion(transform.position, ShotBlast);
+                }
             }
             Runner.Despawn(Object);
         }

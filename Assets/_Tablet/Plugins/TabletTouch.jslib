@@ -6,5 +6,6 @@ mergeInto(LibraryManager.library, {
   TabletOpenMenu: function () { if (window.openMenu) window.openMenu(); },
   TabletCommandBits: function () { return window.commandBits || 0; },
   TabletShowCommands: function (v) { if (window.showCommands) window.showCommands(v); },
+  TabletCommandState: function (g, a, o) { if (window.commandState) window.commandState(g, a, o); },
   TabletState: function (s) { window.gameState = UTF8ToString(s); }
 });

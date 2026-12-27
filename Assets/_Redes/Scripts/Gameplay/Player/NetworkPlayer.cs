@@ -156,7 +156,16 @@ namespace Redes.Player
         private void UpdateCamera()
         {
             if (Camera.main == null) return;
-            Camera.main.transform.position = transform.position + new Vector3(0, 15f, -10f) + Views.CameraShake.Offset;
+            Vector3 at = transform.position;
+            if (MatchSetup.War && Maps.MapDirector.Instance != null)
+            {
+                // En MOBA y RTS la camara casi no se sale del mapa: sin media pantalla negra junto a la base.
+                Vector3 c = Maps.MapDefs.Center(Maps.MapDirector.Instance.Id);
+                float x = Mathf.Max(0f, 23.4f - Camera.main.orthographicSize * Camera.main.aspect) + 6f;
+                at.x = Mathf.Clamp(at.x, c.x - x, c.x + x);
+                at.z = Mathf.Clamp(at.z, c.z - 6f, c.z + 8f);
+            }
+            Camera.main.transform.position = at + new Vector3(0, 15f, -10f) + Views.CameraShake.Offset;
             Camera.main.transform.rotation = Quaternion.Euler(60f, 0, 0);
         }
 
@@ -171,7 +180,7 @@ namespace Redes.Player
         public override void FixedUpdateNetwork()
         {
             // Block movement and shooting until both players are connected.
-            if (Runner == null || !Runner.IsRunning || !MatchRules.IsPlaying || !_health.IsAlive)
+            if (Runner == null || !Runner.IsRunning || !MatchRules.IsPlaying)
             {
                 return;
             }
@@ -191,6 +200,8 @@ namespace Redes.Player
                 if (pressed.IsSet(InputButton.BuySoldier)) Modes.War.Command(this, InputButton.BuySoldier);
                 if (pressed.IsSet(InputButton.BuyTank)) Modes.War.Command(this, InputButton.BuyTank);
                 if (pressed.IsSet(InputButton.Order)) Modes.War.Command(this, InputButton.Order);
+                // Caido se sigue mandando tropas, pero no se dispara ni se recarga.
+                if (!_health.IsAlive) return;
 
                 if (pressed.IsSet(InputButton.Reload))
                 {

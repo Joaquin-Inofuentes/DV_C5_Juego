@@ -527,6 +527,7 @@ namespace Redes.Maps
                 else p.Health.TakeHazard(damage, away.normalized);
             }
             Modes.Zombies.Blast(position, radius, damage, owner);
+            Modes.War.Blast(position, radius, damage, owner);
             if (Instance == null) return;
             foreach (ExplosiveBarrel barrel in Instance._barrels)
                 if (barrel.IsAlive && (barrel.transform.position - position).sqrMagnitude <= radius * radius) Instance.Detonate(barrel.Index);

@@ -18,12 +18,14 @@ namespace Redes.Photon
         [DllImport("__Internal")] private static extern void TabletShowSticks(int mode);
         [DllImport("__Internal")] private static extern int TabletCommandBits();
         [DllImport("__Internal")] private static extern void TabletShowCommands(int visible);
+        [DllImport("__Internal")] private static extern void TabletCommandState(int gold, int army, int order);
 #else
         private static int TabletTouchActive() => 0;
         private static float TabletStick(int axis) => 0f;
         private static void TabletShowSticks(int mode) { }
         private static int TabletCommandBits() => 0;
         private static void TabletShowCommands(int visible) { }
+        private static void TabletCommandState(int gold, int army, int order) { }
 #endif
         private const float FireThreshold = 0.45f;
         private const float FirePeriod = 0.24f;   // el disparo es por flanco: se pulsa mientras el stick esta sostenido
@@ -46,6 +48,9 @@ namespace Redes.Photon
         }
 
         public static void ShowCommands(bool visible) => TabletShowCommands(visible ? 1 : 0);
+
+        /// <summary>Para apagar los botones que no alcanzan y mostrar la orden vigente.</summary>
+        public static void CommandState(int gold, int army, int order) => TabletCommandState(gold, army, order);
 
         public static NetworkInputData Read()
         {

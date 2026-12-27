@@ -32,10 +32,15 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 #menu.open{display:flex}
 #menu button{width:min(320px,80vw);padding:14px}
 #cmd{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:none;gap:8px;z-index:7}
-#cmd button{font:700 14px sans-serif;color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:10px;background:rgba(16,21,31,.75);padding:10px 14px;touch-action:manipulation;cursor:pointer}
+#cmd button{font:700 14px sans-serif;color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:10px;background:rgba(16,21,31,.75);min-height:48px;padding:10px 14px;touch-action:manipulation;cursor:pointer}
+#cmd button.off{opacity:.4}
+#cmd button{width:96px;padding:4px;font-size:13px;line-height:1.2;white-space:pre-line}
+#rot{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;background:#10151f;color:#fff;font:700 22px sans-serif;text-align:center;padding-top:40vh}
+@media (orientation:portrait) and (max-width:600px){.touch #rot{display:block}}
 #cmd button:active{background:#e86a17}
 </style></head><body>
-<div id="cmd"><button data-bit="1">SOLDIER 50</button><button data-bit="2">TANK 140</button><button data-bit="4">ATTACK / DEFEND</button></div>
+<div id="rot" onclick="this.remove()">&#8635; ROTATE YOUR PHONE<br><small>Tap to continue anyway</small></div>
+<div id="cmd"><button data-bit="1">SOLDIER&#10;50</button><button data-bit="2">TANK&#10;140</button><button data-bit="4">ORDER&#10;CAPTURE</button></div>
 <div id="nav"><button id="back" aria-label="Back">&#8592;</button><button id="opts" aria-label="Options">&#9881;</button></div>
 <div id="menu" role="dialog" aria-label="Menu"><div>MENU</div>
 <button data-do="resume">RESUME</button><button data-do="main">MAIN MENU</button><button data-do="full">FULL SCREEN</button><button data-do="sound">SOUND: ON</button></div>
@@ -51,6 +56,7 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 var q = location.search;
 // iPadOS se presenta como Mac: se lo reconoce por la pantalla tactil.
 var touch = /Android|iPhone|iPad/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || /[?&]touch=1/.test(q);
+if (touch) document.body.classList.add('touch');
 window.tabletInput = { touch: touch, a: [0, 0, 0, 0, 0, 0, 0, 0] };
 
 // ---- sticks ----
@@ -187,9 +193,22 @@ menu.addEventListener('click', function (e) {
 window.showCommands = function (v) { window.commandBits = 0; document.getElementById('cmd').style.display = v ? 'flex' : 'none'; };
 document.getElementById('cmd').addEventListener('pointerdown', function (e) {
   var bit = +e.target.getAttribute('data-bit'); if (!bit) return;
-  e.preventDefault(); window.commandBits |= bit;
-  setTimeout(function () { window.commandBits &= ~bit; }, 250);
+  e.preventDefault(); if (queued.length < 4) queued.push(bit); if (!pumping) pump();
 });
+// Los toques rapidos se encolan: el juego solo cuenta el momento en que un boton pasa a apretado.
+var queued = [], pumping = false;
+function pump() {
+  var bit = queued.shift(); if (!bit) { pumping = false; return; }
+  pumping = true; window.commandBits |= bit;
+  setTimeout(function () { window.commandBits &= ~bit; setTimeout(pump, 130); }, 130);
+}
+window.commandState = function (gold, army, order) {
+  var b = document.getElementById('cmd').children;
+  b[0].className = gold < 50 || army >= 12 ? 'off' : '';
+  b[1].className = gold < 140 || army >= 12 ? 'off' : '';
+  var o = 'ORDER\n' + ['ATTACK', 'CAPTURE', 'FOLLOW ME'][order];
+  if (b[2].textContent !== o) b[2].textContent = o;
+};
 
 // ---- Unity ----
 var canvas = document.getElementById('unity');
@@ -217,7 +236,10 @@ s.onload = function () {
 };
 document.body.appendChild(s);
 // Pantalla completa y apaisado al primer toque (el navegador lo exige desde un gesto).
+var askedFull = false;   // una sola vez: despues se entra y sale desde el menu
 if (touch) addEventListener('touchend', function () {
+  if (askedFull || document.getElementById('menu').classList.contains('open')) return;
+  askedFull = true;
   var d = document.documentElement; if (document.fullscreenElement || !d.requestFullscreen) return;
   d.requestFullscreen().then(function () { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); }).catch(function () {});
 });
