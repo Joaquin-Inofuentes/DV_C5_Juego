@@ -28,7 +28,7 @@ namespace Redes.Views
 
         private class View
         {
-            public RectTransform Root, Arrow;
+            public RectTransform Root, Arrow, Goal;
             public readonly Bar[] Bars = new Bar[MatchSetup.MaxSoldiers];
         }
 
@@ -44,7 +44,8 @@ namespace Redes.Views
         private readonly Dictionary<NetworkPlayer, Look> _looks = new Dictionary<NetworkPlayer, Look>();
         private Canvas _canvas;
         private Camera _second;
-        private Text _score;
+        private Text _score, _hint;
+        private static readonly Color GoalColor = new Color(1f, 0.85f, 0.2f);
         private string _scored;
         private float _nextScore;
 
@@ -69,6 +70,30 @@ namespace Redes.Views
             _score.raycastTarget = false;
             _score.horizontalOverflow = HorizontalWrapMode.Overflow;
             _score.gameObject.AddComponent<Outline>().effectDistance = new Vector2(1.5f, -1.5f);
+
+            _hint = new GameObject("Hint", typeof(Text)).GetComponent<Text>();
+            _hint.transform.SetParent(_canvas.transform, false);
+            _hint.font = _score.font;
+            _hint.fontSize = 22;
+            _hint.fontStyle = FontStyle.Bold;
+            _hint.alignment = TextAnchor.MiddleCenter;
+            _hint.raycastTarget = false;
+            _hint.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _hint.verticalOverflow = VerticalWrapMode.Overflow;
+            _hint.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2f, -2f);
+            _hint.rectTransform.anchorMin = _hint.rectTransform.anchorMax = new Vector2(0.5f, 0.76f);
+            _hint.rectTransform.sizeDelta = new Vector2(900f, 70f);
+            _hint.gameObject.SetActive(false);
+        }
+
+        /// <summary>Durante la cuenta regresiva: que hay que hacer y con que.</summary>
+        private void Hint()
+        {
+            var match = Photon.MatchNetworkController.Instance;
+            bool show = match != null && match.Object != null && match.Object.IsValid && match.Phase == MatchPhase.Countdown && !CinematicView.Busy;
+            if (_hint.gameObject.activeSelf == show) return;
+            _hint.gameObject.SetActive(show);
+            if (show) _hint.text = Help.Goal(MatchSetup.Active, match.Level) + "\n" + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
         }
 
         private View Build(int index)
@@ -89,6 +114,10 @@ namespace Redes.Views
             arrow.sprite = Arrow();
             view.Arrow = arrow.rectTransform;
             view.Arrow.sizeDelta = new Vector2(44f, 44f);
+            var goal = Box(view.Root, "Goal", GoalColor);
+            goal.sprite = Arrow();
+            view.Goal = goal.rectTransform;
+            view.Goal.sizeDelta = new Vector2(36f, 36f);
             view.Root.gameObject.SetActive(false);
             return view;
         }
@@ -136,6 +165,7 @@ namespace Redes.Views
         {
             bool playing = MatchRules.IsPlaying && !CinematicView.Busy;
             Score(playing);
+            Hint();
             var players = PlayerRegistry.All;
             for (int i = 0; i < players.Count; i++) Dress(players[i]);
 
@@ -206,7 +236,21 @@ namespace Redes.Views
                     float d = (match.ZombieSpots[i] - me.transform.position).sqrMagnitude;
                     if (d < nearest) { nearest = d; enemy = match.ZombieSpots[i]; }
                 }
-            Point(view, enemy, camera, size, facing);
+            Point(view.Arrow, enemy, camera, size, facing);
+
+            Vector3? goal = null;
+            if (MatchSetup.Active == Mode.Campaign && match != null)
+            {
+                float best = float.MaxValue;
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 spot = match.MissionSpots[i];
+                    if (spot == Vector3.zero) continue;
+                    float d = (spot - me.transform.position).sqrMagnitude;
+                    if (d < best) { best = d; goal = spot; }
+                }
+            }
+            Point(view.Goal, goal, camera, size, facing);
         }
 
         /// <summary>"Debajo" es debajo para quien mira esa vista, aunque este girada.</summary>
@@ -255,11 +299,13 @@ namespace Redes.Views
             int goal = MatchSetup.ScoreToWin;
             switch (MatchSetup.Active)
             {
-                case Mode.Teams: return $"{match.ScoreBlue} - {match.ScoreRed}  /{goal}";
-                case Mode.Flags: return $"FLAGS {match.ScoreBlue} - {match.ScoreRed}  /{goal}";
+                case Mode.Teams: return $"<color=#6fc3ff>BLUE {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} RED</color>  · FIRST TO {goal}";
+                case Mode.Flags: return $"FLAGS <color=#6fc3ff>BLUE {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} RED</color>  · FIRST TO {goal}";
                 case Mode.Escort:
-                    return $"LIMO {match.LimoHealth * 100 / Modes.Objectives.LimoMaxHealth}% · {Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength)}% WAY";
-                case Mode.Survival: return $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT";
+                    return $"LIMO HP {match.LimoHealth * 100 / Modes.Objectives.LimoMaxHealth}% · ROUTE {Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength)}%";
+                case Mode.Survival:
+                    if (match.Wave == 0) return "GET READY";
+                    return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";
                 case Mode.Campaign:
                     var chapter = Modes.Campaign.At(match.Level);
                     switch (chapter.Goal)
@@ -268,8 +314,8 @@ namespace Redes.Views
                         case Modes.Goal.Nests: return $"NESTS {match.MissionDone}/{chapter.Target}";
                         case Modes.Goal.Samples: return $"SAMPLES {match.MissionDone}/{chapter.Target}";
                         case Modes.Goal.Hunt: return $"BRUTES {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Boss: return $"BOSS {match.MissionDone}%";
-                        default: return $"{match.ZombiesLeft} LEFT";
+                        case Modes.Goal.Boss: return match.MissionDone > 0 ? $"BOSS HP {match.MissionDone}%" : "PATIENT ZERO";
+                        default: return $"ZOMBIES LEFT {match.ZombiesLeft}";
                     }
                 default:
                     var local = PlayerRegistry.Local;
@@ -284,9 +330,9 @@ namespace Redes.Views
             if (target.gameObject.activeSelf != visible) target.gameObject.SetActive(visible);
         }
 
-        private static void Point(View view, Vector3? enemy, Camera camera, Vector2 size, float facing)
+        private static void Point(RectTransform arrow, Vector3? enemy, Camera camera, Vector2 size, float facing)
         {
-            Show(view.Arrow, enemy.HasValue);
+            Show(arrow, enemy.HasValue);
             if (!enemy.HasValue) return;
 
             Vector3 target = enemy.Value;
@@ -311,10 +357,10 @@ namespace Redes.Views
                 scale = 1f + Mathf.Sin(Time.unscaledTime * 6f) * 0.12f;
             }
 
-            view.Arrow.anchorMin = view.Arrow.anchorMax = anchor;
-            view.Arrow.anchoredPosition = Vector2.zero;
-            view.Arrow.localEulerAngles = new Vector3(0f, 0f, angle);
-            view.Arrow.localScale = new Vector3(scale, scale, 1f);
+            arrow.anchorMin = arrow.anchorMax = anchor;
+            arrow.anchoredPosition = Vector2.zero;
+            arrow.localEulerAngles = new Vector3(0f, 0f, angle);
+            arrow.localScale = new Vector3(scale, scale, 1f);
         }
 
         /// <summary>Arma visible en la mano y un destello cuando alguien salta a otro lado.</summary>

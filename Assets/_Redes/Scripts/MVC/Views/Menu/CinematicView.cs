@@ -45,13 +45,13 @@ namespace Redes.Views
             bool fighting = match != null && match.Object != null && match.Object.IsValid && match.Phase != MatchPhase.Finished;
             if (!fighting) return;
             TouchSticks.SetVisible(true);
-            FindAnyObjectByType<GameHudView>()?.SetVisible(true);
+            FindAnyObjectByType<GameHudView>(FindObjectsInactive.Include)?.SetVisible(true);
         }
 
         private void Build()
         {
             TouchSticks.SetVisible(false);
-            FindAnyObjectByType<GameHudView>()?.SetVisible(false);
+            FindAnyObjectByType<GameHudView>(FindObjectsInactive.Include)?.SetVisible(false);
             _camera = gameObject.AddComponent<Camera>();
             _camera.depth = 20f;
             _camera.fieldOfView = 45f;

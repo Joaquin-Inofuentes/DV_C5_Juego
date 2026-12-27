@@ -1,0 +1,35 @@
+namespace Redes.Core
+{
+    /// <summary>Que hay que hacer y con que teclas: se muestra al preparar la partida y en la cuenta regresiva.</summary>
+    public static class Help
+    {
+        public static string Goal(Mode mode, int level)
+        {
+            switch (mode)
+            {
+                case Mode.Solo: return "Everyone for themselves: reach the kill target first.";
+                case Mode.Teams: return "You are BLUE: every kill scores for your team.";
+                case Mode.Flags: return "You are BLUE: bring the red flag to your base, 3 times.";
+                case Mode.Escort: return "BLUE escorts the limo, RED stops it.";
+                case Mode.Survival: return "Survive the waves. Stand next to a fallen partner to revive.";
+                default:
+                    switch (Modes.Campaign.At(level).Goal)
+                    {
+                        case Modes.Goal.Hold: return "Stay alive until the timer ends.";
+                        case Modes.Goal.Nests: return "Destroy the three nests.";
+                        case Modes.Goal.Samples: return "Stand on each green spot to take a sample.";
+                        case Modes.Goal.Hunt: return "Hunt down the big ones.";
+                        case Modes.Goal.Boss: return "Take down patient zero.";
+                        default: return "Clear the street of zombies.";
+                    }
+            }
+        }
+
+        public static string Controls(bool touch, bool split)
+        {
+            if (touch) return "Left stick: move   ·   Right stick: aim and shoot";
+            return split ? "P1: WASD + SPACE to shoot   ·   P2: ARROWS + ENTER to shoot"
+                : "WASD: move   ·   Mouse: aim and shoot   ·   R: reload   ·   CTRL: crouch   ·   SPACE: teleport";
+        }
+    }
+}

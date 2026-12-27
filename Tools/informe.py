@@ -145,12 +145,20 @@ story += [Paragraph('5. Balance', H1),
                  ['Entrega/ArenaDuel_todos_los_modos_v2_liviano.mp4', 'Las 13 partidas completas, con escenas (copia en 480p para el repositorio)'],
                  ['Entrega/ArenaDuel_trailer_PC.mp4', 'Tráiler 1920×1080, 32 s'],
                  ['Entrega/ArenaDuel_trailer_reel.mp4', 'Tráiler vertical 1080×1920, 32 s'],
-                 ['Entrega/ArenaDuel_web.zip', 'La versión web publicada']], [8, 9]),
+                 ['Entrega/ArenaDuel_itch.zip', 'La versión publicada en itch.io (como borrador, con link secreto)']], [8, 9]),
           Spacer(1, 8),
           Paragraph('Los videos salen de la PC (la tablet no da para grabar fluido). El navegador no graba sonido: la música es una base sintetizada para este trabajo, sin efectos del juego. '
                     'Las partidas de los videos las juega la IA.', P),
           Paragraph('Sin probar: más de 2 personas reales a la vez, dos personas reviviéndose entre sí en línea, celulares, y el equilibrio con jugadores humanos. '
                     'Los diálogos están en español y los menús en inglés.', P)]
+
+
+story += [Paragraph('7. Publicación y auditoría de pantallas', H1),
+          Paragraph('El juego está en itch.io como borrador: solo lo ve quien tiene el link secreto. Se recorrieron todos los modos sobre los archivos publicados, en tamaño PC (960×540) y celular (844×390): 23 partidas sin errores. '
+                    'Una auditoría de las capturas encontró 4 problemas graves y varios menores, ya corregidos: nombres de mapas cortados, pantalla partida girada en PC, sala de espera sin salida, controles sin explicar, '
+                    'reloj visible en las escenas, marcadores poco claros y textos borrosos en los menús del celular. El recorrido se repitió después de corregir.', P),
+          Spacer(1, 6),
+          Paragraph('Queda pendiente: menús y marcadores siguen en inglés y la historia en español; no se probó en un celular real la nitidez de los menús.', P)]
 
 
 def footer(canvas, doc):

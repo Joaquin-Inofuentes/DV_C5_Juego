@@ -23,7 +23,7 @@ namespace Redes.Views
             int state = (int)Core.MatchSetup.Selected * 100 + Core.MatchSetup.SelectedSize;
             if (_shown == state || _label == null) return;
             _shown = state;
-            _label.text = Core.MatchSetup.Name(Core.MatchSetup.Selected);
+            _label.text = "MODE: " + Core.MatchSetup.Name(Core.MatchSetup.Selected);
             _label.fontSize = _size;
             UiFxInstaller.StabilizeText(_label);   // el nombre cambia despues de la instalacion: se vuelve a ajustar al boton
         }

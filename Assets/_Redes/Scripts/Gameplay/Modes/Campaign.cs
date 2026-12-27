@@ -54,7 +54,7 @@ namespace Redes.Modes
                 {
                     Title("OPERACIÓN ÚLTIMA LUZ\nCapítulo 1  ·  El primer grito"),
                     L(Central, "Equipo Azul, la ciudad dejó de responder hace cuarenta minutos."),
-                    L(Luna, "Sargento… la gente de la avenida no está caminando bien."),
+                    L(Luna, "Sargento... la gente de la avenida no está caminando bien."),
                     L(Vega, "No son gente. Ya no."),
                     L(Central, "Limpien la avenida. Hay una doctora que pide auxilio desde algún lado, y no podemos oírla con ese ruido."),
                     L(Vega, "Formación. Si alguno cae, se lo levanta. Nadie queda atrás.")
@@ -80,7 +80,7 @@ namespace Redes.Modes
                     L(Ibarra, "El maquinista necesita ochenta segundos para soltar los frenos."),
                     L(Luna, "Ochenta segundos. Acá. Con eso viniendo de todos lados."),
                     L(Vega, "Espalda contra espalda. Y ojo con las vías: el tren de carga no frena."),
-                    L(Ibarra, "Sargento… si me muerden antes de hablar, no me dejen convertirme.")
+                    L(Ibarra, "Sargento... si me muerden antes de hablar, no me dejen convertirme.")
                 },
                 Beats = new[]
                 {
@@ -176,17 +176,17 @@ namespace Redes.Modes
                     L(Central, "Once minutos, Equipo Azul. No van a llegar."),
                     L(Ibarra, "Él está adentro. Bájenle las defensas; la dosis se la pongo yo."),
                     L(Vega, "Los láseres siguen encendidos. Cuidado dónde pisan."),
-                    L(Luna, "Sargento… fue un honor."),
+                    L(Luna, "Sargento... fue un honor."),
                     L(Vega, "Guardate eso para cuando salgamos.")
                 },
                 Beats = new[]
                 {
-                    new Beat(0.33f, Ibarra, "¡Tomás, soy yo! …No me reconoce. Está llamando a los otros.", walkers: 6),
+                    new Beat(0.33f, Ibarra, "¡Tomás, soy yo! ...No me reconoce. Está llamando a los otros.", walkers: 6),
                     new Beat(0.66f, Vega, "¡Se está poniendo rabioso! ¡No paren ahora!", runners: 6, brutes: 1)
                 },
                 Outro = new[]
                 {
-                    L(Ibarra, "Ya está… Tranquilo, Tomi. Ya está."),
+                    L(Ibarra, "Ya está... Tranquilo, Tomi. Ya está."),
                     L(Luna, "Se quedaron quietos. Todos. En toda la ciudad."),
                     L(Vega, "Central, habla el Sargento Vega. Transmito en todas las frecuencias lo que hicieron."),
                     L(Vega, "Si queman la ciudad ahora, el mundo sabe por qué."),

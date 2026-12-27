@@ -101,6 +101,9 @@ namespace Redes.Views
                 SplitScreen.Stacked ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 0f),
                 SplitScreen.Stacked ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 1f), Color.white);
             _divider = line.gameObject;
+            var under = _divider.AddComponent<Canvas>();   // la linea pasa por debajo del reloj y del marcador
+            under.overrideSorting = true;
+            under.sortingOrder = -1;
             line.sizeDelta = SplitScreen.Stacked ? new Vector2(0f, 4f) : new Vector2(4f, 0f);
         }
 
@@ -152,7 +155,7 @@ namespace Redes.Views
             {
                 Half half = _halves[i];
                 Vector2 size = Vector2.Scale(screen, Area(i).size);
-                half.Seat.sizeDelta = SplitScreen.Stacked ? size : new Vector2(size.y, size.x);   // girado 90 se intercambian
+                half.Seat.sizeDelta = Mathf.Abs(SplitScreen.Facing(i)) == 90f ? new Vector2(size.y, size.x) : size;   // girado 90 se intercambian
 
                 NetworkPlayer p = half.Player;
                 if (p == null || p.Object == null || !p.Object.IsValid || half.Camera == null) continue;

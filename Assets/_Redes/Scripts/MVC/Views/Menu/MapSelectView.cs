@@ -9,7 +9,7 @@ namespace Redes.Views
     /// <summary>Preparar la partida: modo, cantidad de jugadores, aliados IA y nivel (con su miniatura).</summary>
     public class MapSelectView : MonoBehaviour
     {
-        private static readonly Color Ink = new Color(0.06f, 0.08f, 0.13f, 0.98f);
+        private static readonly Color Ink = new Color(0.06f, 0.08f, 0.13f, 1f);
         private static readonly Color Card = new Color(0.2f, 0.25f, 0.36f, 1f);
         private static readonly Color Accent = new Color(0.95f, 0.5f, 0.12f, 1f);
         private static MapSelectView _open;
@@ -69,7 +69,8 @@ namespace Redes.Views
             string people = mode == Mode.Solo ? size + " PLAYERS" : MatchSetup.IsZombies(mode) ? size + (size == 1 ? " SURVIVOR" : " SURVIVORS") : (size + 1) / 2 + " VS " + size / 2;
             Label(_panel, people, 28, Color.white, new Vector2(-267f, 122f), new Vector2(230f, 50f));
             Choice("+", false, new Vector2(-115f, 122f), new Vector2(70f, 54f), 36, () => MatchSetup.SelectedSize++);
-            Choice(MatchSetup.SelectedBots ? "AI ALLIES & RIVALS: ON" : "AI ALLIES & RIVALS: OFF", MatchSetup.SelectedBots, new Vector2(225f, 122f), new Vector2(470f, 54f), 22,
+            string who = mode == Mode.Solo ? "AI RIVALS" : MatchSetup.IsZombies(mode) ? "AI ALLIES" : "AI ALLIES & RIVALS";
+            Choice(who + (MatchSetup.SelectedBots ? ": ON" : ": OFF"), MatchSetup.SelectedBots, new Vector2(225f, 122f), new Vector2(470f, 54f), 22,
                 () => MatchSetup.SelectedBots = !MatchSetup.SelectedBots);
 
             if (mode == Mode.Campaign)
@@ -78,7 +79,7 @@ namespace Redes.Views
                 {
                     int chosen = level;
                     Thumb($"{level + 1} · {Modes.Campaign.At(level).Name}", (int)Modes.Campaign.Map(level), MatchSetup.Level == level,
-                        new Vector2((level % 3 - 1) * 235f, level < 3 ? 14f : -128f), 222f, () => MatchSetup.Level = chosen);
+                        new Vector2((level % 3 - 1) * 235f, level < 3 ? 22f : -124f), 204f, () => MatchSetup.Level = chosen);
                 }
             }
             else if (mode == Mode.Escort)
@@ -87,11 +88,17 @@ namespace Redes.Views
                 for (int i = 0; i < MapDefs.Count; i++)
                 {
                     int map = i;
-                    Thumb(MapDefs.Name(i), i, MapDefs.Selected == i, new Vector2((i % 3 - 1) * 235f, i < 3 ? 14f : -128f), 222f, () => MapDefs.Selected = map);
+                    Thumb(MapDefs.Name(i), i, MapDefs.Selected == i, new Vector2((i % 3 - 1) * 235f, i < 3 ? 22f : -124f), 204f, () => MapDefs.Selected = map);
                 }
 
-            Choice("BACK", false, new Vector2(-250f, -250f), new Vector2(260f, 58f), 28, Close);
-            Choice(_picked != null ? "START" : "OK", true, new Vector2(190f, -250f), new Vector2(380f, 58f), 30, () =>
+            if (mode != Mode.Escort)
+                Label(_panel, Help.Goal(mode, MatchSetup.Level), 19, new Color(1f, 0.82f, 0.5f), new Vector2(0f, -204f), new Vector2(980f, 26f));
+            bool touch = Redes.Photon.TouchSticks.Active;
+            string keys = touch ? Help.Controls(true, false) : "1 player: " + Help.Controls(false, false) + "\nSplit screen: " + Help.Controls(false, true);
+            Label(_panel, keys, 12, new Color(0.75f, 0.8f, 0.9f), new Vector2(0f, -282f), new Vector2(990f, 30f));
+
+            Choice("BACK", false, new Vector2(-250f, -241f), new Vector2(260f, 50f), 28, Close);
+            Choice(_picked != null ? "START" : "OK", true, new Vector2(190f, -241f), new Vector2(380f, 50f), 30, () =>
             {
                 var picked = _picked;
                 Close();
@@ -120,7 +127,7 @@ namespace Redes.Views
             image.texture = Resources.Load<Texture2D>("Thumbs/map" + map);
             image.rectTransform.sizeDelta = new Vector2(width - 12f, picture);
             image.rectTransform.anchoredPosition = new Vector2(0f, 11f);
-            Label(card.transform, name, 18, Color.white, new Vector2(0f, -picture / 2f - 4f), new Vector2(width, 26f));
+            Label(card.transform, name, name.Length > 20 ? 14 : 17, Color.white, new Vector2(0f, -picture / 2f - 4f), new Vector2(width, 26f));
             card.onClick.AddListener(() =>
             {
                 onClick();

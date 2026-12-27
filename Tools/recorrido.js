@@ -1,7 +1,7 @@
 // Recorre todas las pantallas del juego publicado y las guarda. node Tools/recorrido.js <puerto> <carpeta> <perfil> <caso>...
 // perfil: pc | cel   caso: nombre:tipo:modo:jugadores:nivel:mapa:segundos   (tipo: bot | split | splitv | online)
 const fs = require('fs'), path = require('path')
-const BASE = process.env.URL_JUEGO || 'https://html-classic.itch.zone/html/21997129/index.html'
+const BASE = process.env.URL_JUEGO || 'http://127.0.0.1:8081/index.html'
 const [port, outDir, perfil, ...cases] = process.argv.slice(2)
 const out = path.resolve(outDir); fs.mkdirSync(out, { recursive: true })
 const sleep = ms => new Promise(r => setTimeout(r, ms))

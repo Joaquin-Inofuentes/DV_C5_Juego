@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Redes</title>
+<title>Arena Duel</title>
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%}
@@ -33,7 +33,7 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 <div class="zone" id="fire2"><div class="base"></div><div class="knob"></div></div>
 <div id="msg"></div>
 <!-- La animacion de carga es CSS: sigue moviendose aunque el motor tenga trabado el hilo principal. -->
-<div id="load"><div class="spin"></div><b>REDES</b><div class="bar"><i></i></div><span id="pct">Cargando…</span></div>
+<div id="load"><div class="spin"></div><b>ARENA DUEL</b><div class="bar"><i></i></div><span id="pct">Cargando…</span></div>
 <script>
 var q = location.search;
 var touch = /Android|iPhone|iPad/i.test(navigator.userAgent) || /[?&]touch=1/.test(q);
@@ -79,6 +79,9 @@ function layout(mode) {
 window.showSticks = function (mode) {
   window.sticksWanted = mode;
   if (!touch) return;   // en PC no hay sticks en pantalla
+  // Resolucion baja solo mientras se pelea; en los menus el texto se ve nitido.
+  var want = forced || (mode ? 640 : 1280);
+  if (want !== width) { width = want; size(); }
   layout(mode || 1);
   ZONES.forEach(function (id, i) {
     var z = document.getElementById(id); z.style.opacity = mode ? 1 : 0; z.style.pointerEvents = mode ? 'auto' : 'none';
@@ -128,7 +131,8 @@ if (/[?&]hud=1/.test(q)) setInterval(function () { var r = perfReport(); var f =
 // ---- Unity ----
 var canvas = document.getElementById('unity');
 // Resolucion interna: el ancho se puede forzar con ?w=640. La tablet renderiza chico y el navegador escala.
-var width = +(q.match(/[?&]w=(\d+)/) || [])[1] || (touch ? 640 : 1280);
+var forced = +(q.match(/[?&]w=(\d+)/) || [])[1];
+var width = forced || 1280;
 function size() { canvas.width = width; canvas.height = Math.round(width * innerHeight / innerWidth); }
 size(); addEventListener('resize', size);
 var s = document.createElement('script');

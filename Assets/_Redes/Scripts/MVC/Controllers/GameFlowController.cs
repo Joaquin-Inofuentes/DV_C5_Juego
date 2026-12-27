@@ -125,6 +125,11 @@ namespace Redes.Controllers
 
         public void BackToMainMenu()
         {
+            if (_model.Phase == GamePhase.WaitingForPlayers || _model.Phase == GamePhase.SearchingSession)
+            {
+                TriggerReturnToLobby();   // hay una sesion abierta: cerrarla
+                return;
+            }
             _model.SetPhase(GamePhase.MainMenu);
         }
 

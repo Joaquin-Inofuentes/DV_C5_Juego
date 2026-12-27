@@ -50,6 +50,7 @@ namespace Redes.Views
         public void SetVisible(bool visible)
         {
             gameObject.SetActive(false);
+            visible &= !CinematicView.Busy;
             if (_companions == null) return;
 
             foreach (GameObject companion in _companions)
@@ -66,8 +67,10 @@ namespace Redes.Views
         {
             Vector2 corner = !Core.SplitScreen.Split ? Vector2.one : Core.SplitScreen.Stacked ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 1f);
             rect.anchorMin = rect.anchorMax = rect.pivot = corner;
-            rect.anchoredPosition = new Vector2(corner.x > 0.9f ? -12f : 0f, corner.y > 0.9f ? -10f : 0f);
+            rect.anchoredPosition = new Vector2(corner.x > 0.9f ? -36f : 0f, corner.y > 0.9f ? -10f : 0f);
             rect.localScale = Vector3.one * 0.75f;
+            foreach (Text text in rect.GetComponentsInChildren<Text>(true))
+                if (text.GetComponent<Outline>() == null) text.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2f, -2f);
         }
     }
 }

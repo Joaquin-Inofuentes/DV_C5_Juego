@@ -330,7 +330,7 @@ namespace Redes.Photon
                 PlayerPrefs.SetInt("campaign", MatchSetup.Level);
                 PlayerPrefs.Save();
             }
-            string detail = MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? $"LEVEL {Level + 1}" : MatchSetup.Active == Mode.Solo ? "" :
+            string detail = MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? Modes.Campaign.At(Level).Name : MatchSetup.Active == Mode.Solo ? $"FIRST TO {MatchSetup.ScoreToWin} KILLS" :
                 MatchSetup.Active == Mode.Escort ? (won ? "THE LIMO ARRIVED" : "THE LIMO WAS STOPPED") : $"BLUE {ScoreBlue}  -  {ScoreRed} RED";
             RedesLog.Warn(RedesLog.MATCH, $"Announcing result: team={winnerTeam} seat={winnerSeat} draw={draw} {detail}");
             RpcAnnounceResult(winnerTeam, winnerSeat, draw, Level, detail);

@@ -44,7 +44,11 @@ namespace Redes.Views
             {
                 var label = _retryButton.GetComponentInChildren<Text>(true);
                 bool next = MatchSetup.Active == Mode.Campaign && result == MatchResult.Win && title != "CAMPAIGN COMPLETE!";
-                if (label != null) label.text = next ? "NEXT LEVEL" : "RETRY";
+                if (label != null)
+                {
+                    label.text = next ? "NEXT LEVEL" : "RETRY";
+                    UiFxInstaller.StabilizeText(label);
+                }
             }
             if (_detailText != null) _detailText.text = detail;
             if (result == MatchResult.Win) GameMessages.WinNotified(playerLabel);

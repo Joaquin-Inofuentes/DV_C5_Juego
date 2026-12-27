@@ -233,7 +233,7 @@ namespace Redes.Views
             }
             TryBindLocalPlayer();
 
-            bool isPlaying = IsMatchPlaying() && !Redes.Photon.TouchSticks.Active;
+            bool isPlaying = IsMatchPlaying() && !Redes.Photon.TouchSticks.Active && !CinematicView.Busy;
 
             if (!isPlaying)
             {

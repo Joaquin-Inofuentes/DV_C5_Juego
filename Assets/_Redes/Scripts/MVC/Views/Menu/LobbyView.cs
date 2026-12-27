@@ -94,22 +94,27 @@ namespace Redes.Views
                 var rect = (RectTransform)_startButton.transform;
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
                 rect.pivot = new Vector2(0.5f, 0f);
-                rect.sizeDelta = new Vector2(520f, 130f);
-                rect.anchoredPosition = new Vector2(0f, 60f);
+                rect.sizeDelta = new Vector2(520f, 100f);
+                rect.anchoredPosition = new Vector2(0f, 8f);
                 var label = _startButton.GetComponentInChildren<Text>(true);
                 if (label != null) label.text = "START NOW";
             }
             if (_startButton != null && _startButton.gameObject.activeSelf != can) _startButton.gameObject.SetActive(can);
+            // Dentro de la sala siempre se puede volver.
+            bool waiting = match != null && match.Object != null && match.Object.IsValid && match.Phase == MatchPhase.WaitingForPlayers;
+            if (waiting && _backButton != null && !_backButton.gameObject.activeSelf) _backButton.gameObject.SetActive(true);
         }
 
         public void ShowPlayerCount(int current)
         {
-            if (_playerCountText != null)
-                _playerCountText.text = $"Players: {current}/{MatchSetup.Size}";
+            if (_playerCountText == null) return;
+            _playerCountText.gameObject.SetActive(current > 0);
+            _playerCountText.text = $"Players: {current}/{MatchSetup.Size}";
         }
 
         public void ShowButtons()
         {
+            if (_playerCountText != null) _playerCountText.gameObject.SetActive(false);   // fuera de una sala no hay cuenta
             if (_hostButton != null) _hostButton.gameObject.SetActive(true);
             if (_mapButton != null) _mapButton.SetActive(true);
             if (_backButton != null) _backButton.gameObject.SetActive(true);
