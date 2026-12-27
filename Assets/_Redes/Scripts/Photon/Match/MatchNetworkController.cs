@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Fusion;
 using UnityEngine;
@@ -187,6 +188,9 @@ namespace Redes.Photon
         {
             MatchRules.Publish(Phase);
             if (!Object.HasStateAuthority) return;
+
+            // Si quien faltaba se desconecta, la revancha no queda esperando para siempre.
+            if (Phase == MatchPhase.Finished) CheckRematch();
 
             var spawner = Spawner;
             switch (Phase)
@@ -480,6 +484,8 @@ namespace Redes.Photon
 
             _appliedPhase = Phase;
             MatchRules.Publish(Phase);
+            // Con la partida terminada no entra nadie: quedaria esperando y trabaria la revancha.
+            if (Object.HasStateAuthority && !SplitScreen.Enabled && Runner.SessionInfo.IsValid) Runner.SessionInfo.IsOpen = Phase != MatchPhase.Finished;
             GameMessages.PhaseChanged(Phase);
             PhaseChanged?.Invoke(Phase);
             if (Phase == MatchPhase.Countdown || Phase == MatchPhase.Playing)
@@ -527,18 +533,31 @@ namespace Redes.Photon
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RpcSetReadyForRematch(RpcInfo info = default)
         {
-            int needed = SplitScreen.Enabled ? 1 : Humans;
-            ReadyForRematchCount++;
-            RedesLog.Info(RedesLog.MATCH, $"Rematch ready {ReadyForRematchCount}/{needed} (from {info.Source})");
+            if (Phase != MatchPhase.Finished) return;
+            _rematch.Add(info.Source);   // el anfitrion llega como PlayerRef.None
+            RedesLog.Info(RedesLog.MATCH, $"Rematch ready from {info.Source}");
+            if (!CheckRematch() && _rematch.Count == 1) RpcBroadcastOpponentReady(info.Source);
+        }
 
-            if (ReadyForRematchCount >= needed) StartCoroutine(RematchSequence());
-            else if (ReadyForRematchCount == 1) RpcBroadcastOpponentReady(info.Source);
+        private readonly HashSet<PlayerRef> _rematch = new HashSet<PlayerRef>();
+        private bool _rematching;
+
+        /// <summary>Arranca la revancha cuando todos los que siguen conectados la pidieron.</summary>
+        private bool CheckRematch()
+        {
+            if (_rematching || _rematch.Count == 0) return _rematching;
+            _rematch.RemoveWhere(p => !p.IsNone && !Runner.ActivePlayers.Contains(p));
+            ReadyForRematchCount = _rematch.Count;
+            if (_rematch.Count < (SplitScreen.Enabled ? 1 : Humans)) return false;
+            _rematching = true;
+            StartCoroutine(RematchSequence());
+            return true;
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RpcBroadcastOpponentReady(PlayerRef readyPlayer)
         {
-            if (Runner.LocalPlayer == readyPlayer) return;
+            if (Runner.LocalPlayer == readyPlayer || (readyPlayer.IsNone && Object.HasStateAuthority)) return;
             ResolveMatchController()?.UpdateRematchStatus("Rematch? Press Retry");
         }
 
@@ -552,7 +571,7 @@ namespace Redes.Photon
         private void RpcNotifyLobbyClicked(RpcInfo info = default)
         {
             // Solo si se va el anfitrion se acaba la sala para todos.
-            if (Runner.LocalPlayer == info.Source || Object.HasStateAuthority || info.Source != HostRef) return;
+            if (Object.HasStateAuthority || Runner.LocalPlayer == info.Source || (!info.Source.IsNone && info.Source != HostRef)) return;
 
             ResolveMatchController()?.UpdateRematchStatus("The host left");
             StartCoroutine(ReturnToLobbyAfterDelay());

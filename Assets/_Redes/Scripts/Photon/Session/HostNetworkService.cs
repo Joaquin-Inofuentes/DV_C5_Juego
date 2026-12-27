@@ -67,10 +67,11 @@ namespace Redes.Photon
             _lobbyRunner = CreateRunner(LobbyRunnerName, provideInput: false);
             RedesLog.Info(RedesLog.LOBBY, "Watching the session list");
 
+            NetworkRunner lobby = _lobbyRunner;
             try
             {
-                StartGameResult result = await _lobbyRunner.JoinSessionLobby(SessionLobby.ClientServer);
-                if (this == null) return;
+                StartGameResult result = await lobby.JoinSessionLobby(SessionLobby.ClientServer);
+                if (this == null || lobby != _lobbyRunner) return;   // ya se lo reemplazo o se entro a una sala
 
                 if (!result.Ok)
                 {
@@ -83,6 +84,9 @@ namespace Redes.Photon
             catch (Exception ex)
             {
                 RedesLog.Error(RedesLog.LOBBY, $"Lobby join threw: {ex.Message}");
+                if (this == null || lobby != _lobbyRunner) return;
+                DestroyRunner(ref _lobbyRunner);   // si queda el runner muerto, la lista de salas no vuelve nunca
+                if (!_isInSession) Invoke(nameof(StartLobbyWatch), LobbyRetryDelay * 2f);
             }
         }
 
@@ -132,10 +136,11 @@ namespace Redes.Photon
                 args.Scene = SceneRef.FromIndex(Mathf.Max(0, SceneManager.GetActiveScene().buildIndex));
             }
 
+            NetworkRunner game = _gameRunner;
             try
             {
-                StartGameResult result = await _gameRunner.StartGame(args);
-                if (this == null || _gameRunner == null) return;
+                StartGameResult result = await game.StartGame(args);
+                if (this == null || game != _gameRunner) return;
 
                 if (result.Ok) OnSessionStarted(mode, sessionName);
                 else HandleStartFailure(mode, result.ShutdownReason);
@@ -143,6 +148,7 @@ namespace Redes.Photon
             catch (Exception ex)
             {
                 RedesLog.Error(RedesLog.NET, $"StartSession({mode}) threw: {ex.Message}");
+                if (this == null || game != _gameRunner) return;
                 FailAndReturnToLobby($"Connection error: {ex.Message}");
             }
         }
@@ -278,7 +284,7 @@ namespace Redes.Photon
             if (ShouldManageSpawnFor(runner, player))
             {
                 _playerSpawner.DespawnPlayer(runner, player);
-                if (MatchSetup.Bots && Core.MatchRules.IsPlaying) _playerSpawner.FillBots(runner, _playerPrefab);
+                if (MatchSetup.Bots && (Core.MatchRules.Phase == MatchPhase.Countdown || Core.MatchRules.Phase == MatchPhase.Playing)) _playerSpawner.FillBots(runner, _playerPrefab);
             }
 
             RefreshPlayerCount();

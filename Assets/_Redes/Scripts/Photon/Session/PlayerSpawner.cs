@@ -30,6 +30,7 @@ namespace Redes.Photon
             for (int i = MatchSetup.Size - 1; i >= 0 && seat < 0; i--)
                 if (Taken(i) && _seats[i].GetComponent<NetworkPlayer>().IsBot)
                 {
+                    Release(_seats[i]);
                     runner.Despawn(_seats[i]);
                     seat = i;
                 }
@@ -71,10 +72,17 @@ namespace Redes.Photon
             return obj;
         }
 
+        /// <summary>Antes de quitar un soldado suelta lo que lleva: si no, quien ocupe su puesto aparece con la bandera.</summary>
+        private static void Release(NetworkObject soldier)
+        {
+            var match = MatchNetworkController.Instance;
+            if (match != null && match.Object != null && match.Object.IsValid) Modes.Objectives.Dropped(match, soldier.GetComponent<NetworkPlayer>());
+        }
+
         public void DespawnPlayer(NetworkRunner runner, PlayerRef player)
         {
             if (!_humans.TryGetValue(player, out int seat)) return;
-            if (Taken(seat)) runner.Despawn(_seats[seat]);
+            if (Taken(seat)) { Release(_seats[seat]); runner.Despawn(_seats[seat]); }
             _seats[seat] = null;
             _humans.Remove(player);
         }

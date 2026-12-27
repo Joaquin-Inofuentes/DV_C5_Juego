@@ -111,8 +111,10 @@ namespace Redes.Controllers
 
             if (!string.IsNullOrEmpty(_pendingStatusMessage))
             {
-                _lobbyView?.ShowStatus(_pendingStatusMessage);
+                string message = _pendingStatusMessage;
                 _pendingStatusMessage = null;
+                OpenLobby();   // el aviso se ve en el lobby, no detras del menu
+                _lobbyView?.ShowStatus(message);
             }
         }
 
@@ -299,12 +301,19 @@ namespace Redes.Controllers
             LoadingScreenView.Instance?.HideLoading();
             RedesLog.Error(RedesLog.NET, $"Connection failed: {reason}");
 
+            // Si ya se estaba dentro de la sala o jugando, la escena quedo sin arbitro ni soldados: se recarga.
+            bool inside = _model.Phase == GamePhase.WaitingForPlayers || _model.Phase == GamePhase.Playing || _model.Phase == GamePhase.Finished;
             _model.SetPhase(GamePhase.Lobby);
             _pendingStatusMessage = reason.Contains("DisconnectedByPluginLogic") || reason.Contains("ShutdownReason.Ok")
                 ? "Match ended. Back in the lobby."
                 : $"Error: {reason}";
             _lobbyView?.ShowStatus(_pendingStatusMessage);
             _lobbyView?.ShowButtons();
+            if (inside)
+            {
+                SplitScreen.Enabled = SplitScreen.Bot = false;
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
         }
 
         private void HandleMatchFinished(MatchResult result)
