@@ -292,7 +292,7 @@ namespace Redes.Modes
 
         private static bool Wall(Vector3 at, Vector3 way)
         {
-            int count = Physics.SphereCastNonAlloc(at + Vector3.up * 1.2f, 0.45f, way, Hits, 1.2f, ~0, QueryTriggerInteraction.Ignore);
+            int count = Physics.SphereCastNonAlloc(at + Vector3.up * 1.2f, 0.45f, way, Hits, 1.2f, ~(1 << 13), QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
                 if (Hits[i].collider.GetComponentInParent<NetworkPlayer>() == null && Hits[i].collider.GetComponent<UnitTarget>() == null) return true;
             return false;

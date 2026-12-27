@@ -123,6 +123,22 @@ namespace Redes.Views
             Destroy(beam.gameObject, 0.12f);
         }
 
+        private readonly GameObject[] _models = new GameObject[16];
+
+        /// <summary>Un molde por tipo y bando: las copias comparten la malla (una oleada no crea doce mallas).</summary>
+        private GameObject Clone(int kind)
+        {
+            if (_models[kind] == null)
+            {
+                _models[kind] = Model(kind);
+                _models[kind].transform.SetParent(transform, false);
+                _models[kind].SetActive(false);
+            }
+            var go = Instantiate(_models[kind]);
+            go.SetActive(true);
+            return go;
+        }
+
         private void Unit(int i)
         {
             int kind = _match.UnitKinds[i];
@@ -132,13 +148,13 @@ namespace Redes.Views
                 if (unit != null)
                 {
                     VFXManager.Instance?.PlaySpark(unit.position + Vector3.up, Quaternion.identity);
-                    MeshKit.Dispose(unit.gameObject);
+                    Destroy(unit.gameObject);   // la malla es compartida
                     MeshKit.Dispose(_bars[i].gameObject);
                     _units[i] = unit = null;
                 }
                 _kinds[i] = kind;
                 if (kind == 0) return;
-                var go = Model(kind);
+                var go = Clone(kind);
                 go.transform.SetParent(transform, false);
                 go.transform.position = _match.UnitSpots[i];
                 go.transform.rotation = Quaternion.Euler(0f, War.SideOf(kind) == PlayerTeam.Blue ? 90f : -90f, 0f);
@@ -174,6 +190,9 @@ namespace Redes.Views
             float height = War.TypeOf(kind) >= UnitType.Tower ? 4.6f : 2.3f;
             _bars[i].position = unit.position + new Vector3(-full * (1f - part) / 2f, height, 0f);
             _bars[i].localScale = new Vector3(full * part, 1f, 1f);
+            // Tropas sanas sin barra: menos dibujos por cuadro en el telefono.
+            bool show = part < 1f || War.TypeOf(kind) >= UnitType.Tower;
+            if (_bars[i].gameObject.activeSelf != show) _bars[i].gameObject.SetActive(show);
         }
     }
 }

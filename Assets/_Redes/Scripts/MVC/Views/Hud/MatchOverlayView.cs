@@ -163,6 +163,7 @@ namespace Redes.Views
             goal.sprite = Arrow();
             view.Goal = goal.rectTransform;
             view.Goal.sizeDelta = new Vector2(36f, 36f);
+            view.Root.gameObject.AddComponent<Canvas>();   // lo que se mueve cada cuadro no rearma el texto
             view.Root.gameObject.SetActive(false);
             return view;
         }

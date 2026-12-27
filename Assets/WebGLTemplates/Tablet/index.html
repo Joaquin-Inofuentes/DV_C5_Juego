@@ -215,7 +215,11 @@ var canvas = document.getElementById('unity');
 // Resolucion interna: el ancho se puede forzar con ?w=640. La tablet renderiza chico y el navegador escala.
 var forced = +(q.match(/[?&]w=(\d+)/) || [])[1];
 var width = forced || 1280;
-function size() { canvas.width = width; canvas.height = Math.round(width * innerHeight / innerWidth); }
+// El lado largo es el que manda: en vertical no dibuja el triple de pixeles.
+function size() {
+  var k = width / (forced ? innerWidth : Math.max(innerWidth, innerHeight));
+  canvas.width = Math.round(innerWidth * k); canvas.height = Math.round(innerHeight * k);
+}
 size(); addEventListener('resize', size);
 var s = document.createElement('script');
 s.src = 'Build/{{{ LOADER_FILENAME }}}';
