@@ -99,7 +99,7 @@ namespace Redes.Views
             {
                 if (_match.UnitKinds[k] == 0 || War.SideOf(_match.UnitKinds[k]) == side) continue;
                 float d = Vector3.Distance(_match.UnitSpots[k], from);
-                if (d < best) { best = d; target = _match.UnitSpots[k]; }
+                if (d < best && d <= 8f + War.Radius[_match.UnitKinds[k] & 7]) { best = d; target = _match.UnitSpots[k]; }
             }
             var all = Redes.Player.PlayerRegistry.All;
             for (int k = 0; target == null && k < all.Count; k++)
@@ -124,7 +124,7 @@ namespace Redes.Views
                 {
                     VFXManager.Instance?.PlaySpark(unit.position + Vector3.up, Quaternion.identity);
                     MeshKit.Dispose(unit.gameObject);
-                    Destroy(_bars[i].gameObject);
+                    MeshKit.Dispose(_bars[i].gameObject);
                     _units[i] = unit = null;
                 }
                 _kinds[i] = kind;
@@ -152,7 +152,7 @@ namespace Redes.Views
                 _health[i] = _match.UnitHealth[i];
             }
             if (unit == null) return;
-            if (War.TypeOf(kind) == UnitType.Tower) Shot(i, kind, unit.position);
+            if (War.TypeOf(kind) == UnitType.Tower && _match.Phase == MatchPhase.Playing) Shot(i, kind, unit.position);
 
             Vector3 at = _match.UnitSpots[i], move = at - unit.position;
             move.y = 0f;

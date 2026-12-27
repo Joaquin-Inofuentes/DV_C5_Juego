@@ -124,7 +124,7 @@ namespace Redes.Views
             var all = PlayerRegistry.All;
             NetworkPlayer me = null;
             for (int i = 0; i < all.Count; i++) if (all[i] != null && all[i].Object != null && all[i].Object.HasInputAuthority && !all[i].IsBot) { me = all[i]; break; }
-            if (!live || !MatchSetup.War || me == null || match.Phase != MatchPhase.Playing)
+            if (!live || !MatchSetup.War || me == null || match.Phase != MatchPhase.Playing || match.LevelBlue == 0)
             {
                 _level = 1;
                 _ourTowers = _theirTowers = MatchSetup.Active == Mode.Moba ? 2 : 1;

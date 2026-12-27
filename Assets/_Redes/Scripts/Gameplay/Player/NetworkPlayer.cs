@@ -191,17 +191,17 @@ namespace Redes.Player
                 var pressed = data.Buttons.GetPressed(_previousButtons);
                 _previousButtons = data.Buttons;
 
-                // La ametralladora dispara mientras se mantiene; las demas, por pulsacion.
-                if (pressed.IsSet(InputButton.Fire) || (_shooting.Weapon.Automatic && data.Buttons.IsSet(InputButton.Trigger)))
-                {
-                    _shooting.Fire();
-                }
-
                 if (pressed.IsSet(InputButton.BuySoldier)) Modes.War.Command(this, InputButton.BuySoldier);
                 if (pressed.IsSet(InputButton.BuyTank)) Modes.War.Command(this, InputButton.BuyTank);
                 if (pressed.IsSet(InputButton.Order)) Modes.War.Command(this, InputButton.Order);
                 // Caido se sigue mandando tropas, pero no se dispara ni se recarga.
                 if (!_health.IsAlive) return;
+
+                // La ametralladora dispara mientras se mantiene; las demas, por pulsacion.
+                if (pressed.IsSet(InputButton.Fire) || (_shooting.Weapon.Automatic && data.Buttons.IsSet(InputButton.Trigger)))
+                {
+                    _shooting.Fire();
+                }
 
                 if (pressed.IsSet(InputButton.Reload))
                 {

@@ -60,6 +60,7 @@ namespace Redes.Player
         {
             // Only the State Authority spawns network objects.
             if (!Object.HasStateAuthority) return;
+            if (_self == null || !_self.Health.IsAlive) return;   // un caido no dispara
 
             if (WeaponIndex != 0)
             {

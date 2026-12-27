@@ -373,10 +373,12 @@ namespace Redes.Modes
 
                 Vector3 goal = hero != null ? hero.transform.position : foe >= 0 ? _match.UnitSpots[foe] : March(i, at, team);
                 Vector3 to = Flat(goal - at);
-                if (to.magnitude < 0.5f) continue;
-                Vector3 wish = to.normalized, way = wish;
+                // Quieta (ya llego) igual se separa de las demas.
+                bool idle = to.magnitude < 0.5f;
+                Vector3 wish = idle ? Vector3.zero : to.normalized, way = wish;
                 foreach (float turn in Turns)
                 {
+                    if (idle) break;
                     Vector3 candidate = Quaternion.Euler(0f, i % 2 == 0 ? turn : -turn, 0f) * wish;
                     if (Wall(at, candidate)) continue;
                     way = candidate;
@@ -485,7 +487,7 @@ namespace Redes.Modes
                 }
                 return best;
             }
-            if (Held(match, team) >= 2) return best;
+            if (Held(match, team) >= 2) return Towers(match, Other(team)) > 0 ? At(-Sign(team) * 14f, 0f) : best;
             float near = float.MaxValue;
             for (int p = 0; p < Points; p++)
             {
@@ -543,7 +545,7 @@ namespace Redes.Modes
                         near = 2f;
                         return At(PointSpots[at].x, PointSpots[at].y);
                     }
-                return CorePlace(Other(team));
+                return Towers(match, Other(team)) > 0 ? At(-Sign(team) * 14f, 0f) : CorePlace(Other(team));
             }
             // Con poca vida vuelven a la base a curarse (35/85 para que no duden en la puerta).
             Vector3 home = CorePlace(team);
