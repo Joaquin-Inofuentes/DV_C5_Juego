@@ -1,7 +1,7 @@
 """Arma la version para itch.io (Brotli) a partir de Builds/WebGL y, con butler, la sube.
 
-python Tools/publicar.py            arma Builds/itch y Entrega/ArenaDuel_itch.zip, y sube si hay butler
-python Tools/publicar.py --armar    solo arma, no sube
+python Tools/publicar.py            arma Builds/itch y la sube con butler
+python Tools/publicar.py --armar    solo arma Builds/itch y Entrega/ArenaDuel_itch.zip, no sube
 Sube la ultima compilacion que haya en la PC: no compila (para eso, Tools/build.sh).
 """
 import glob, os, shutil, subprocess, sys, zipfile
@@ -13,7 +13,7 @@ CHANNEL = 'mmojoaco/arena-duel:html5'
 PACKED = ['WebGL.data', 'WebGL.wasm', 'WebGL.framework.js']
 
 
-def build_folder():
+def build_folder(make_zip):
     import brotli
     with open(f'{SRC}/index.html', encoding='utf-8') as f:
         html = f.read()
@@ -30,6 +30,8 @@ def build_folder():
             data = brotli.compress(f.read(), quality=11)
         with open(f'{OUT}/Build/{name}.br', 'wb') as f:
             f.write(data)
+    if not make_zip:
+        return print('armado', OUT)
     with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for path in glob.glob(OUT + '/**/*', recursive=True):
             if os.path.isfile(path):
@@ -43,7 +45,7 @@ def butler():
 
 
 if __name__ == '__main__':
-    build_folder()
+    build_folder('--armar' in sys.argv)   # al hacer push no se toca el zip versionado
     if '--armar' in sys.argv:
         sys.exit(0)
     exe = butler()

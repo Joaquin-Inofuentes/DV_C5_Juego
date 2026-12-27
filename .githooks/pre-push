@@ -1,10 +1,10 @@
 #!/bin/sh
-# Al hacer push de webgl-tablet, sube a itch.io la ultima compilacion. Se activa con:
-#   git config core.hooksPath .githooks
+# Primero Git LFS (lo necesita el repositorio) y despues, si se hace push de webgl-tablet, sube a itch.io
+# la ultima compilacion de esta PC. Se activa agregando a .git/hooks/pre-push:  exec .githooks/pre-push "$@"
 # Un fallo al publicar avisa pero no frena el push.
-while read local_ref local_sha remote_ref remote_sha; do
-  if [ "$remote_ref" = "refs/heads/webgl-tablet" ]; then
-    python Tools/publicar.py || echo "aviso: no se pudo publicar en itch.io"
-  fi
-done
+refs=$(cat)
+printf '%s\n' "$refs" | git lfs pre-push "$@" || exit $?
+case "$refs" in
+  *" refs/heads/webgl-tablet "*) python Tools/publicar.py || echo "aviso: no se pudo publicar en itch.io" ;;
+esac
 exit 0
