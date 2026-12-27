@@ -141,6 +141,12 @@ namespace Redes.Photon
         {
             Instance = this;
             _appliedPhase = MatchPhase.WaitingForPlayers;
+            // Tras una revancha se sigue jugando: la sala no vuelve a esperar a llenarse.
+            if (Object.HasStateAuthority && _restartAfterReload)
+            {
+                _restartAfterReload = false;
+                StartRequested = MatchSetup.Bots || MatchSetup.Zombies || Humans >= 2;
+            }
             if (!Object.HasStateAuthority && !SplitScreen.Enabled) MatchSetup.Apply(ReadMode(), ReadSize(), ReadBots());
             if (Object.HasStateAuthority) Level = MatchSetup.Level;
             else MatchSetup.Level = Level;
@@ -541,6 +547,7 @@ namespace Redes.Photon
 
         private readonly HashSet<PlayerRef> _rematch = new HashSet<PlayerRef>();
         private bool _rematching;
+        private static bool _restartAfterReload;   // sobrevive a la recarga de la escena
 
         /// <summary>Arranca la revancha cuando todos los que siguen conectados la pidieron.</summary>
         private bool CheckRematch()
@@ -596,6 +603,7 @@ namespace Redes.Photon
             ReadyForRematchCount = 0;
             int sceneIndex = SceneManager.GetActiveScene().buildIndex;
             RedesLog.Info(RedesLog.MATCH, $"Reloading scene {sceneIndex} for the rematch");
+            _restartAfterReload = true;
             Runner.LoadScene(SceneRef.FromIndex(sceneIndex));
         }
 
