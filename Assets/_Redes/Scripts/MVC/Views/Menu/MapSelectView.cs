@@ -69,16 +69,16 @@ namespace Redes.Views
             for (int i = 0; i < 8; i++)
             {
                 Mode option = (Mode)i;
-                Choice(MatchSetup.Name(option), mode == option, new Vector2(-246f + (i % 4) * 212f, i < 4 ? 248f : 190f), new Vector2(204f, 50f), 18,
+                Choice(MatchSetup.Name(option), mode == option, new Vector2(-246f + (i % 4) * 212f, i < 4 ? 263f : 198f), new Vector2(204f, 62f), 21,
                     () => MatchSetup.Selected = option);
             }
 
-            Choice("-", false, new Vector2(-420f, 122f), new Vector2(70f, 54f), 36, () => MatchSetup.SelectedSize--);
+            Choice("-", false, new Vector2(-420f, 128f), new Vector2(84f, 64f), 36, () => MatchSetup.SelectedSize--);
             string people = mode == Mode.Solo ? size + " PLAYERS" : MatchSetup.IsZombies(mode) ? size + (size == 1 ? " SURVIVOR" : " SURVIVORS") : (size + 1) / 2 + " VS " + size / 2;
-            Label(_panel, people, 28, Color.white, new Vector2(-267f, 122f), new Vector2(230f, 50f));
-            Choice("+", false, new Vector2(-115f, 122f), new Vector2(70f, 54f), 36, () => MatchSetup.SelectedSize++);
+            Label(_panel, people, 28, Color.white, new Vector2(-267f, 128f), new Vector2(230f, 50f));
+            Choice("+", false, new Vector2(-115f, 128f), new Vector2(84f, 64f), 36, () => MatchSetup.SelectedSize++);
             string who = mode == Mode.Solo ? "AI RIVALS" : MatchSetup.IsZombies(mode) ? "AI ALLIES" : "AI ALLIES & RIVALS";
-            Choice(who + (MatchSetup.SelectedBots ? ": ON" : ": OFF"), MatchSetup.SelectedBots, new Vector2(225f, 122f), new Vector2(470f, 54f), 22,
+            Choice(who + (MatchSetup.SelectedBots ? ": ON" : ": OFF"), MatchSetup.SelectedBots, new Vector2(225f, 128f), new Vector2(470f, 64f), 22,
                 () => MatchSetup.SelectedBots = !MatchSetup.SelectedBots);
 
             if (mode == Mode.Campaign)
@@ -103,14 +103,14 @@ namespace Redes.Views
                     Thumb(MapDefs.Name(i), i, MapDefs.Selected == i, new Vector2((i % 3 - 1) * 235f, i < 3 ? 27f : -112f), 190f, () => MapDefs.Selected = map);
                 }
 
-            if (mode != Mode.Escort)
+            if (mode != Mode.Escort && !MatchSetup.IsWar(mode))
                 Label(_panel, Help.Goal(mode, MatchSetup.Level), 19, new Color(1f, 0.82f, 0.5f), new Vector2(0f, -197f), new Vector2(980f, 26f));
             bool touch = Redes.Photon.TouchSticks.Active;
-            string keys = touch ? Help.Controls(true, false) : "1 player: " + Help.Controls(false, false) + "\nSplit screen: " + Help.Controls(false, true);
-            Label(_panel, keys, touch ? 19 : 15, new Color(0.75f, 0.8f, 0.9f), new Vector2(0f, -283f), new Vector2(990f, 30f));
+            string keys = "1 player: " + Help.Controls(false, false) + "\nSplit screen: " + Help.Controls(false, true);
+            if (!touch) Label(_panel, keys, 15, new Color(0.75f, 0.8f, 0.9f), new Vector2(0f, -283f), new Vector2(990f, 30f));
 
-            Choice("BACK", false, new Vector2(-250f, -241f), new Vector2(260f, 50f), 28, Close);
-            Choice(_picked != null ? "START" : "OK", true, new Vector2(190f, -241f), new Vector2(380f, 50f), 30, () =>
+            Choice("BACK", false, new Vector2(-250f, touch ? -252f : -241f), new Vector2(260f, touch ? 64f : 50f), 28, Close);
+            Choice(_picked != null ? "START" : "OK", true, new Vector2(190f, touch ? -252f : -241f), new Vector2(380f, touch ? 64f : 50f), 30, () =>
             {
                 var picked = _picked;
                 Close();

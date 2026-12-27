@@ -11,7 +11,7 @@ namespace Redes.Core
                 case Mode.Teams: return "BLUE vs RED: every kill scores for your team.";
                 case Mode.Flags: return "BLUE vs RED: bring the enemy flag to your base, 3 times.";
                 case Mode.Moba: return "Push with your creeps, break a tower and destroy the enemy base.";
-                case Mode.Rts: return "Capture points for gold, buy troops and destroy the enemy base.";
+                case Mode.Rts: return "Stand on the circles to earn gold, then buy SOLDIERS and TANKS.";
                 case Mode.Escort: return "BLUE escorts the limo, RED stops it.";
                 case Mode.Survival: return "Survive the waves. Stand next to a fallen partner to revive.";
                 default:

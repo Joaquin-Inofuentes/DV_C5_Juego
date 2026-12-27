@@ -26,6 +26,20 @@ namespace Redes.Views
 
         public void Render(MatchPhase phase, float progress, float remainingSeconds)
         {
+            if (transform.Find("Plate") == null)
+            {
+                // Placa oscura detras: el mapa claro se comia los numeros.
+                var plate = new GameObject("Plate", typeof(Image)).GetComponent<Image>();
+                plate.color = new Color(0f, 0f, 0f, 0.5f);
+                plate.raycastTarget = false;
+                var r = plate.rectTransform;
+                r.SetParent(transform, false);
+                r.SetAsFirstSibling();
+                r.anchorMin = Vector2.zero;
+                r.anchorMax = Vector2.one;
+                r.offsetMin = new Vector2(-10f, -14f);
+                r.offsetMax = new Vector2(10f, 6f);
+            }
             int step = (int)(progress * 120f), seconds = Mathf.CeilToInt(remainingSeconds);
             if (step == _shownStep && seconds == _shownSeconds && phase == _shownPhase) return;
             _shownStep = step;
@@ -42,7 +56,7 @@ namespace Redes.Views
                     break;
                 case MatchPhase.Playing:
                     Apply(progress, remainingSeconds <= UrgentSeconds ? UrgentColor : PlayingColor,
-                        Mathf.CeilToInt(remainingSeconds).ToString(), Core.MatchSetup.Zombies ? "TIME" : "FIGHT");
+                        $"{seconds / 60}:{seconds % 60:00}", "TIME");
                     break;
                 default:
                     Apply(1f, FinishedColor, "0", "TIME");

@@ -15,6 +15,7 @@ namespace Redes.Views
         private readonly Transform[] _units = new Transform[War.Slots], _bars = new Transform[War.Slots];
         private readonly int[] _kinds = new int[War.Slots], _health = new int[War.Slots];
         private readonly Renderer[] _points = new Renderer[War.Points];
+        private readonly Transform[] _fills = new Transform[War.Points];
         private readonly float[] _nextShot = new float[War.Slots];
 
         public void Bind(MatchNetworkController match) => _match = match;
@@ -32,22 +33,30 @@ namespace Redes.Views
             for (int p = 0; p < War.Points; p++)
             {
                 int hold = _match.PointHold[p];
-                // El color se va llenando con la captura (en 5 pasos, para no crear un material por valor).
-                Color color = Color.Lerp(Neutral, hold > 0 ? Blue : Red, Mathf.Round(Mathf.Abs(hold) / 20f) / 5f);
+                // Aro claro que se ilumina al ser de alguien, y relleno que crece con la captura.
+                Color team = hold > 0 ? Blue : Red;
                 if (_points[p] == null)
                 {
-                    var disc = new MeshKit().Cylinder(Vector3.zero, 3.2f, 0.05f, Neutral, 24).Build("Point " + p, transform, MeshKit.Glow(Neutral * 0.5f));
+                    var disc = new MeshKit().Cylinder(Vector3.zero, 3.5f, 0.05f, Neutral, 24).Build("Point " + p, transform, MeshKit.Glow(Neutral * 0.6f));
                     disc.transform.position = center + new Vector3(War.PointSpots[p].x, 0f, War.PointSpots[p].y);
                     _points[p] = disc.GetComponent<Renderer>();
+                    var fill = new MeshKit().Cylinder(Vector3.zero, 3.1f, 0.08f, Neutral, 24).Build("Fill " + p, transform, MeshKit.Glow(Red * 0.3f));
+                    fill.transform.position = disc.transform.position;
+                    _fills[p] = fill.transform;
                 }
-                var material = MeshKit.Glow(color * 0.5f);
-                if (_points[p].sharedMaterial != material) _points[p].sharedMaterial = material;
+                var rim = MeshKit.Glow(Mathf.Abs(hold) == 100 ? team * 0.9f : Neutral * 0.6f);
+                if (_points[p].sharedMaterial != rim) _points[p].sharedMaterial = rim;
+                float part = Mathf.Abs(hold) / 100f;
+                _fills[p].localScale = new Vector3(part, 1f, part);
+                var paint = MeshKit.Glow(team * 0.3f);
+                var renderer = _fills[p].GetComponent<Renderer>();
+                if (renderer.sharedMaterial != paint) renderer.sharedMaterial = paint;
             }
         }
 
         private static GameObject Model(int kind)
         {
-            Color team = War.SideOf(kind) == PlayerTeam.Blue ? Blue : Red, dark = Color.Lerp(team, Color.black, 0.55f), steel = new Color(0.55f, 0.57f, 0.62f);
+            Color team = War.SideOf(kind) == PlayerTeam.Blue ? Blue : Red, dark = Color.Lerp(team, Color.black, War.TypeOf(kind) <= UnitType.Tank ? 0.3f : 0.55f), steel = new Color(0.55f, 0.57f, 0.62f);
             var kit = new MeshKit();
             switch (War.TypeOf(kind))
             {
@@ -148,7 +157,7 @@ namespace Redes.Views
                     Physics.IgnoreLayerCollision(13, 0);
                 }
                 _units[i] = unit = go.transform;
-                _bars[i] = new MeshKit().Box(Vector3.zero, new Vector3(1f, 0.14f, 0.22f), Color.green).Build("Life", transform, MeshKit.Glow(War.SideOf(kind) == Mine() ? new Color(0.2f, 0.9f, 0.3f) : new Color(1f, 0.25f, 0.2f))).transform;
+                _bars[i] = new MeshKit().Box(Vector3.zero, new Vector3(1f, 0.14f, 0.22f), Color.green).Build("Life", transform, MeshKit.Glow(War.SideOf(kind) == Mine() ? new Color(0.35f, 0.75f, 1f) : new Color(1f, 0.25f, 0.2f))).transform;
                 _health[i] = _match.UnitHealth[i];
             }
             if (unit == null) return;

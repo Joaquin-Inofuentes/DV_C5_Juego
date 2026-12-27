@@ -99,7 +99,7 @@ namespace Redes.Views
             var match = Photon.MatchNetworkController.Instance;
             bool live = match != null && match.Object != null && match.Object.IsValid && !CinematicView.Busy;
             // En la cuenta regresiva y unos segundos mas, para que alcance a leerse.
-            if (live && match.Phase == MatchPhase.Countdown) _hintUntil = Time.unscaledTime + 4f;
+            if (live && match.Phase == MatchPhase.Countdown) _hintUntil = Time.unscaledTime + 6f;
             bool show = live && match.Phase != MatchPhase.Finished && Time.unscaledTime < _hintUntil;
             string news = News(match, live);
             show |= news != null;
@@ -108,7 +108,8 @@ namespace Redes.Views
             _hint.gameObject.SetActive(show);
             _hintPlate.gameObject.SetActive(show);
             if (!show) return;
-            _hint.text = news ?? Help.Goal(MatchSetup.Active, match.Level) + "\n" + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
+            string side = MatchSetup.War && !SplitScreen.Split && PlayerRegistry.Local != null ? (PlayerRegistry.Local.Team == PlayerTeam.Red ? "You are RED. " : "You are BLUE. ") : "";
+            _hint.text = news ?? side + Help.Goal(MatchSetup.Active, match.Level) + "\n" + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
             var rect = _hintPlate.rectTransform;
             rect.anchorMin = rect.anchorMax = _hint.rectTransform.anchorMin;
             rect.sizeDelta = new Vector2(Mathf.Min(_hint.preferredWidth + 32f, 1000f), _hint.preferredHeight + 16f);
@@ -376,7 +377,7 @@ namespace Redes.Views
                     var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.Team : PlayerTeam.Blue;
                     int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine), held = Modes.War.Held(match, mine);
                     Photon.TouchSticks.CommandState(gold, army, Modes.War.OrderOf(match, mine));
-                    return $"GOLD {gold} +{4 + 3 * held} · ARMY {army}/{Modes.War.ArmyCap}\nBASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                    return $"GOLD {gold} +{4 + 3 * held}/s · POINTS {held}/3\nARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
                 case Mode.Survival:
                     if (match.Wave == 0) return "FIRST WAVE COMING";
                     return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";
