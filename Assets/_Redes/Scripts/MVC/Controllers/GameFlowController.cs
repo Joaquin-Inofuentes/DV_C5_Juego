@@ -311,8 +311,8 @@ namespace Redes.Controllers
             if (reason.Contains("DisconnectedByPluginLogic") || reason.Contains("ShutdownReason.Ok")) return "Match ended. Back in the lobby.";
             if (reason.Contains("GameIsFull")) return "That room is full.";
             if (reason.Contains("GameNotFound") || reason.Contains("GameClosed")) return "That room is no longer open.";
-            if (reason.StartsWith("Disconnected")) return "Connection lost. Back in the lobby.";
-            return "Couldn't connect. Check your internet and try again.";
+            if (reason.StartsWith("Disconnected")) return "Connection lost.";
+            return "Couldn't connect. Try again.";
         }
 
         private void HandleConnectionFailed(string reason)
