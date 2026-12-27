@@ -53,7 +53,7 @@ const at = (dx, y) => [P.W / 2 + dx * P.H / 540, y * P.H / 540]
     await tab.tap(...at(0, kind === 'online' ? 289 : kind === 'bot' ? 353 : 418)); await sleep(3000); await tab.shot(name + '_2seleccion')
     if (kind === 'online') {
       await tab.tap(...at(-96, 232)); await sleep(800); await tab.tap(...at(0, 402)); await sleep(12000); await tab.shot(name + '_3sala')
-      await tab.tap(...at(0, 480))
+      await tab.tap(...at(0, 510))
     } else {
       if (+map >= 0) { await tab.tap(...at([-161, 0, 161][+map % 3], +map < 3 ? 190 : 305)); await sleep(600) }
       await tab.tap(...at(172, 496))

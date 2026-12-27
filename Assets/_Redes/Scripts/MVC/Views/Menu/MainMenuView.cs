@@ -43,7 +43,7 @@ namespace Redes.Views
             Slot(_playButton, "PLAY ONLINE", 0f, -40f, 720f);
             Slot(bot, "VS AI", 0f, -168f, 720f);
             Slot(split, "SPLIT SCREEN", 0f, -296f, 720f);
-            Slot(check, "SPLIT TOP/BOTTOM", -255f, -424f, 490f);
+            Slot(check, "TOP / BOTTOM", -255f, -424f, 490f);
             Slot(map, "ARENAS", 255f, -424f, 490f);
             MapButton.Attach(map);
 

@@ -45,6 +45,8 @@ namespace Redes.Views
         private Canvas _canvas;
         private Camera _second;
         private Text _score, _hint;
+        private Image _scorePlate, _hintPlate;
+        private float _hintUntil;
         private static readonly Color GoalColor = new Color(1f, 0.85f, 0.2f);
         private string _scored;
         private float _nextScore;
@@ -55,12 +57,16 @@ namespace Redes.Views
             go.transform.SetParent(transform, false);
             _canvas = go.GetComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.sortingOrder = 4;
+            _canvas.sortingOrder = 6;   // por encima del destello de dano de la pantalla partida
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1024f, 600f);
             scaler.matchWidthOrHeight = 0.5f;
             for (int i = 0; i < _views.Length; i++) _views[i] = Build(i);
+            _scorePlate = Box(_canvas.transform, "Score Plate", new Color(0f, 0f, 0f, 0.55f));
+            _scorePlate.gameObject.SetActive(false);
+            _hintPlate = Box(_canvas.transform, "Hint Plate", new Color(0f, 0f, 0f, 0.65f));
+            _hintPlate.gameObject.SetActive(false);
             _score = new GameObject("Score", typeof(Text)).GetComponent<Text>();
             _score.transform.SetParent(_canvas.transform, false);
             _score.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -90,10 +96,18 @@ namespace Redes.Views
         private void Hint()
         {
             var match = Photon.MatchNetworkController.Instance;
-            bool show = match != null && match.Object != null && match.Object.IsValid && match.Phase == MatchPhase.Countdown && !CinematicView.Busy;
+            bool live = match != null && match.Object != null && match.Object.IsValid && !CinematicView.Busy;
+            // En la cuenta regresiva y unos segundos mas, para que alcance a leerse.
+            if (live && match.Phase == MatchPhase.Countdown) _hintUntil = Time.unscaledTime + 4f;
+            bool show = live && match.Phase != MatchPhase.Finished && Time.unscaledTime < _hintUntil;
             if (_hint.gameObject.activeSelf == show) return;
             _hint.gameObject.SetActive(show);
-            if (show) _hint.text = Help.Goal(MatchSetup.Active, match.Level) + "\n" + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
+            _hintPlate.gameObject.SetActive(show);
+            if (!show) return;
+            _hint.text = Help.Goal(MatchSetup.Active, match.Level) + "\n" + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
+            var rect = _hintPlate.rectTransform;
+            rect.anchorMin = rect.anchorMax = _hint.rectTransform.anchorMin;
+            rect.sizeDelta = new Vector2(Mathf.Min(_hint.preferredWidth + 32f, 1000f), _hint.preferredHeight + 16f);
         }
 
         private View Build(int index)
@@ -279,7 +293,11 @@ namespace Redes.Views
         {
             var match = Photon.MatchNetworkController.Instance;
             bool show = playing && match != null && match.Object != null && match.Object.IsValid;
-            if (_score.gameObject.activeSelf != show) _score.gameObject.SetActive(show);
+            if (_score.gameObject.activeSelf != show)
+            {
+                _score.gameObject.SetActive(show);
+                _scorePlate.gameObject.SetActive(show);
+            }
             if (!show || Time.unscaledTime < _nextScore) return;
             _nextScore = Time.unscaledTime + 0.2f;
 
@@ -292,6 +310,12 @@ namespace Redes.Views
             _score.alignment = corner.x < 1f ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
             rect.sizeDelta = new Vector2(220f, 30f);
             rect.anchoredPosition = !SplitScreen.Split ? new Vector2(-10f, -96f) : SplitScreen.Stacked ? new Vector2(-8f, -66f) : new Vector2(0f, -96f);
+
+            var plate = _scorePlate.rectTransform;
+            float width = _score.preferredWidth + 14f;
+            plate.anchorMin = plate.anchorMax = plate.pivot = corner;
+            plate.sizeDelta = new Vector2(width, 30f);
+            plate.anchoredPosition = rect.anchoredPosition + new Vector2(corner.x < 1f ? 0f : 7f, 0f);
         }
 
         private static string Text(Photon.MatchNetworkController match)
@@ -304,7 +328,7 @@ namespace Redes.Views
                 case Mode.Escort:
                     return $"LIMO HP {match.LimoHealth * 100 / Modes.Objectives.LimoMaxHealth}% · ROUTE {Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength)}%";
                 case Mode.Survival:
-                    if (match.Wave == 0) return "GET READY";
+                    if (match.Wave == 0) return "FIRST WAVE COMING";
                     return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";
                 case Mode.Campaign:
                     var chapter = Modes.Campaign.At(match.Level);
@@ -321,7 +345,7 @@ namespace Redes.Views
                     var local = PlayerRegistry.Local;
                     int top = 0;
                     foreach (NetworkPlayer p in PlayerRegistry.All) if (Valid(p)) top = Mathf.Max(top, p.Kills);
-                    return SplitScreen.Split || local == null ? $"BEST {top} /{goal}" : $"YOU {local.Kills} · BEST {top} /{goal}";
+                    return SplitScreen.Split || local == null ? $"BEST {top} /{goal}" : $"YOU {local.Kills} · BEST {top} · FIRST TO {goal}";
             }
         }
 

@@ -8,8 +8,8 @@ namespace Redes.Core
             switch (mode)
             {
                 case Mode.Solo: return "Everyone for themselves: reach the kill target first.";
-                case Mode.Teams: return "You are BLUE: every kill scores for your team.";
-                case Mode.Flags: return "You are BLUE: bring the red flag to your base, 3 times.";
+                case Mode.Teams: return "BLUE vs RED: every kill scores for your team.";
+                case Mode.Flags: return "BLUE vs RED: bring the enemy flag to your base, 3 times.";
                 case Mode.Escort: return "BLUE escorts the limo, RED stops it.";
                 case Mode.Survival: return "Survive the waves. Stand next to a fallen partner to revive.";
                 default:

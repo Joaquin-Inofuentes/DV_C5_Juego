@@ -23,7 +23,7 @@ namespace Redes.Views
         private const string OpponentLeftDetail = "The opponent left";
 
         private bool _opponentLeft;
-        private int _resultSize;
+        private int _resultSize, _detailSize;
 
         public event Action<MatchResult> OnResultNotified;
         public event Action OnRetryClicked;
@@ -50,7 +50,7 @@ namespace Redes.Views
                     UiFxInstaller.StabilizeText(label);
                 }
             }
-            if (_detailText != null) _detailText.text = detail;
+            if (_detailText != null) TextFit.OneLine(_detailText, detail, _detailSize == 0 ? _detailSize = _detailText.fontSize : _detailSize);
             if (result == MatchResult.Win) GameMessages.WinNotified(playerLabel);
             else if (result == MatchResult.Lose) GameMessages.LoseNotified(playerLabel);
             else GameMessages.DrawNotified(playerLabel);

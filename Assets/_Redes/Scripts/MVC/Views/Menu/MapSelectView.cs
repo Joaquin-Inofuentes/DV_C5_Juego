@@ -79,7 +79,7 @@ namespace Redes.Views
                 {
                     int chosen = level;
                     Thumb($"{level + 1} · {Modes.Campaign.At(level).Name}", (int)Modes.Campaign.Map(level), MatchSetup.Level == level,
-                        new Vector2((level % 3 - 1) * 235f, level < 3 ? 22f : -124f), 204f, () => MatchSetup.Level = chosen);
+                        new Vector2((level % 3 - 1) * 235f, level < 3 ? 27f : -112f), 190f, () => MatchSetup.Level = chosen);
                 }
             }
             else if (mode == Mode.Escort)
@@ -88,14 +88,14 @@ namespace Redes.Views
                 for (int i = 0; i < MapDefs.Count; i++)
                 {
                     int map = i;
-                    Thumb(MapDefs.Name(i), i, MapDefs.Selected == i, new Vector2((i % 3 - 1) * 235f, i < 3 ? 22f : -124f), 204f, () => MapDefs.Selected = map);
+                    Thumb(MapDefs.Name(i), i, MapDefs.Selected == i, new Vector2((i % 3 - 1) * 235f, i < 3 ? 27f : -112f), 190f, () => MapDefs.Selected = map);
                 }
 
             if (mode != Mode.Escort)
-                Label(_panel, Help.Goal(mode, MatchSetup.Level), 19, new Color(1f, 0.82f, 0.5f), new Vector2(0f, -204f), new Vector2(980f, 26f));
+                Label(_panel, Help.Goal(mode, MatchSetup.Level), 19, new Color(1f, 0.82f, 0.5f), new Vector2(0f, -197f), new Vector2(980f, 26f));
             bool touch = Redes.Photon.TouchSticks.Active;
             string keys = touch ? Help.Controls(true, false) : "1 player: " + Help.Controls(false, false) + "\nSplit screen: " + Help.Controls(false, true);
-            Label(_panel, keys, 12, new Color(0.75f, 0.8f, 0.9f), new Vector2(0f, -282f), new Vector2(990f, 30f));
+            Label(_panel, keys, touch ? 19 : 15, new Color(0.75f, 0.8f, 0.9f), new Vector2(0f, -283f), new Vector2(990f, 30f));
 
             Choice("BACK", false, new Vector2(-250f, -241f), new Vector2(260f, 50f), 28, Close);
             Choice(_picked != null ? "START" : "OK", true, new Vector2(190f, -241f), new Vector2(380f, 50f), 30, () =>

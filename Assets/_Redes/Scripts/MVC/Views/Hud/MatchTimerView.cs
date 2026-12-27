@@ -42,7 +42,7 @@ namespace Redes.Views
                     break;
                 case MatchPhase.Playing:
                     Apply(progress, remainingSeconds <= UrgentSeconds ? UrgentColor : PlayingColor,
-                        Mathf.CeilToInt(remainingSeconds).ToString(), "FIGHT");
+                        Mathf.CeilToInt(remainingSeconds).ToString(), Core.MatchSetup.Zombies ? "TIME" : "FIGHT");
                     break;
                 default:
                     Apply(1f, FinishedColor, "0", "TIME");

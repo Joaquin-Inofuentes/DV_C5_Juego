@@ -69,6 +69,7 @@ namespace Redes.Views
         }
 
         private int _statusSize;
+        private Text _nameTitle;
 
         public void ShowStatus(string message)
         {
@@ -94,8 +95,8 @@ namespace Redes.Views
                 var rect = (RectTransform)_startButton.transform;
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
                 rect.pivot = new Vector2(0.5f, 0f);
-                rect.sizeDelta = new Vector2(520f, 100f);
-                rect.anchoredPosition = new Vector2(0f, 8f);
+                rect.sizeDelta = new Vector2(520f, 84f);
+                rect.anchoredPosition = new Vector2(0f, 4f);
                 var label = _startButton.GetComponentInChildren<Text>(true);
                 if (label != null) label.text = "START NOW";
             }
@@ -103,17 +104,42 @@ namespace Redes.Views
             // Dentro de la sala siempre se puede volver.
             bool waiting = match != null && match.Object != null && match.Object.IsValid && match.Phase == MatchPhase.WaitingForPlayers;
             if (waiting && _backButton != null && !_backButton.gameObject.activeSelf) _backButton.gameObject.SetActive(true);
+            if (waiting && _playerCountText != null)
+            {
+                _playerCountText.alignment = TextAnchor.UpperCenter;   // las lineas crecen hacia abajo, sin pisar el titulo
+                _playerCountText.verticalOverflow = VerticalWrapMode.Overflow;
+                    _playerCountText.text = $"Players: {_count}/{MatchSetup.Size}\n{MatchSetup.Name(MatchSetup.Active)}\nAI fills empty seats";
+            }
         }
+
+        private int _count = 1;
 
         public void ShowPlayerCount(int current)
         {
+            if (current > 0) _count = current;
             if (_playerCountText == null) return;
             _playerCountText.gameObject.SetActive(current > 0);
             _playerCountText.text = $"Players: {current}/{MatchSetup.Size}";
         }
 
+        /// <summary>El nombre se elige antes de entrar: dentro de la sala solo estorba.</summary>
+        private void ShowNameControls(bool visible)
+        {
+            if (_usernameInput != null)
+            {
+                _usernameInput.gameObject.SetActive(visible);
+                // El rotulo "Enter your name" es un texto suelto de la escena.
+                foreach (Text text in GetComponentsInChildren<Text>(true))
+                    if (text.text == "Enter your name") _nameTitle = text;
+                if (_nameTitle != null) _nameTitle.gameObject.SetActive(visible);
+            }
+            foreach (Button button in new[] { _ramboButton, _t600Button, _lionButton })
+                if (button != null) button.gameObject.SetActive(visible);
+        }
+
         public void ShowButtons()
         {
+            ShowNameControls(true);
             if (_playerCountText != null) _playerCountText.gameObject.SetActive(false);   // fuera de una sala no hay cuenta
             if (_hostButton != null) _hostButton.gameObject.SetActive(true);
             if (_mapButton != null) _mapButton.SetActive(true);
@@ -123,6 +149,7 @@ namespace Redes.Views
 
         public void HideButtons()
         {
+            ShowNameControls(false);
             if (_hostButton != null) _hostButton.gameObject.SetActive(false);
             if (_mapButton != null) _mapButton.SetActive(false);
             if (_backButton != null) _backButton.gameObject.SetActive(false);
