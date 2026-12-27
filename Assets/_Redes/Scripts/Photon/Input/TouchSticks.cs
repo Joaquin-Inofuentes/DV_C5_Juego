@@ -16,10 +16,14 @@ namespace Redes.Photon
         [DllImport("__Internal")] private static extern int TabletTouchActive();
         [DllImport("__Internal")] private static extern float TabletStick(int axis);
         [DllImport("__Internal")] private static extern void TabletShowSticks(int mode);
+        [DllImport("__Internal")] private static extern int TabletCommandBits();
+        [DllImport("__Internal")] private static extern void TabletShowCommands(int visible);
 #else
         private static int TabletTouchActive() => 0;
         private static float TabletStick(int axis) => 0f;
         private static void TabletShowSticks(int mode) { }
+        private static int TabletCommandBits() => 0;
+        private static void TabletShowCommands(int visible) { }
 #endif
         private const float FireThreshold = 0.45f;
         private const float FirePeriod = 0.24f;   // el disparo es por flanco: se pulsa mientras el stick esta sostenido
@@ -31,6 +35,17 @@ namespace Redes.Photon
 
         /// <summary>Los sticks solo existen mientras se juega: en menus taparian botones.</summary>
         public static void SetVisible(bool visible) => TabletShowSticks(!visible ? 0 : !SplitScreen.Split ? 1 : SplitScreen.Stacked ? 3 : 2);
+
+        /// <summary>Botones de mando del RTS: los de la pagina o las teclas 1, 2 y 3.</summary>
+        public static void Commands(ref NetworkInputData data)
+        {
+            int bits = TabletCommandBits();
+            data.Buttons.Set(InputButton.BuySoldier, (bits & 1) != 0 || Input.GetKey(KeyCode.Alpha1));
+            data.Buttons.Set(InputButton.BuyTank, (bits & 2) != 0 || Input.GetKey(KeyCode.Alpha2));
+            data.Buttons.Set(InputButton.Order, (bits & 4) != 0 || Input.GetKey(KeyCode.Alpha3));
+        }
+
+        public static void ShowCommands(bool visible) => TabletShowCommands(visible ? 1 : 0);
 
         public static NetworkInputData Read()
         {
@@ -49,6 +64,7 @@ namespace Redes.Photon
             };
             data.Buttons.Set(InputButton.Trigger, aim.magnitude > FireThreshold);
             data.Buttons.Set(InputButton.Fire, aim.magnitude > FireThreshold && Mathf.Repeat(Time.unscaledTime, FirePeriod) < FirePeriod * 0.5f);
+            Commands(ref data);
             return data;
         }
 
@@ -77,6 +93,7 @@ namespace Redes.Photon
             var data = new NetworkInputData { Move = move, AimDirection = new Vector2(origin.x, origin.z) + _splitDir[slot] * AimDistance };
             data.Buttons.Set(InputButton.Trigger, fireKey || aim.magnitude > FireThreshold);
             data.Buttons.Set(InputButton.Fire, (fireKey || aim.magnitude > FireThreshold) && Mathf.Repeat(Time.unscaledTime, FirePeriod) < FirePeriod * 0.5f);
+            if (slot == 0) Commands(ref data);
             return data;
         }
 

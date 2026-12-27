@@ -1,6 +1,6 @@
 namespace Redes.Core
 {
-    public enum Mode { Solo = 0, Teams = 1, Flags = 2, Escort = 3, Survival = 4, Campaign = 5 }
+    public enum Mode { Solo = 0, Teams = 1, Flags = 2, Escort = 3, Survival = 4, Campaign = 5, Moba = 6, Rts = 7 }
 
     /// <summary>
     /// Que se juega y con cuantos. Lo elige quien arranca la partida; en linea viaja en las propiedades de la sala.
@@ -27,12 +27,14 @@ namespace Redes.Core
         /// <summary>Atajo de pruebas: -modo, -jug, -bots y -nivel (o ?modo=... en la pagina).</summary>
         private static int Arg(string name, int fallback) => int.TryParse(RedesLog.ReadArgument(name), out int value) ? value : fallback;
 
-        private static readonly string[] Names = { "SOLOS", "TEAMS", "CAPTURE THE FLAG", "PROTECT THE LIMO", "ZOMBIE SURVIVAL", "ZOMBIE CAMPAIGN" };
+        private static readonly string[] Names = { "SOLOS", "TEAMS", "CAPTURE THE FLAG", "PROTECT THE LIMO", "ZOMBIE SURVIVAL", "ZOMBIE CAMPAIGN", "MOBA LANES", "RTS COMMAND" };
 
         public static string Name(Mode mode) => Names[(int)mode];
 
         public static bool IsZombies(Mode mode) => mode == Mode.Survival || mode == Mode.Campaign;
         public static bool Zombies => IsZombies(Active);
+        public static bool IsWar(Mode mode) => mode == Mode.Moba || mode == Mode.Rts;
+        public static bool War => IsWar(Active);
 
         /// <summary>Los modos de zombies son cooperativos: hasta 4; el resto hasta 8.</summary>
         public static int MaxSize(Mode mode) => IsZombies(mode) ? 4 : MaxSoldiers;
@@ -56,7 +58,7 @@ namespace Redes.Core
         public static int ScoreToWin =>
             Active == Mode.Flags ? 3 : Active == Mode.Solo ? 10 : Active == Mode.Teams ? 5 * ((Size + 1) / 2) : 0;
 
-        public static float Seconds => Active == Mode.Flags ? 300f : Active == Mode.Escort ? 240f : Zombies ? 3600f : 180f;
+        public static float Seconds => Active == Mode.Flags ? 300f : Active == Mode.Escort ? 240f : Zombies ? 3600f : War ? 600f : 180f;
 
         public static string Summary(Mode mode, int size, bool bots)
         {

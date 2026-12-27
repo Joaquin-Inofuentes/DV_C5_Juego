@@ -188,6 +188,10 @@ namespace Redes.Player
                     _shooting.Fire();
                 }
 
+                if (pressed.IsSet(InputButton.BuySoldier)) Modes.War.Command(this, InputButton.BuySoldier);
+                if (pressed.IsSet(InputButton.BuyTank)) Modes.War.Command(this, InputButton.BuyTank);
+                if (pressed.IsSet(InputButton.Order)) Modes.War.Command(this, InputButton.Order);
+
                 if (pressed.IsSet(InputButton.Reload))
                 {
                     _ammo.StartReload();

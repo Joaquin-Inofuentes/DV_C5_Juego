@@ -31,7 +31,11 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 #menu{position:fixed;left:0;top:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,13,20,.88);color:#fff;font:700 26px sans-serif;z-index:9}
 #menu.open{display:flex}
 #menu button{width:min(320px,80vw);padding:14px}
+#cmd{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:none;gap:8px;z-index:7}
+#cmd button{font:700 14px sans-serif;color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:10px;background:rgba(16,21,31,.75);padding:10px 14px;touch-action:manipulation;cursor:pointer}
+#cmd button:active{background:#e86a17}
 </style></head><body>
+<div id="cmd"><button data-bit="1">SOLDIER 50</button><button data-bit="2">TANK 140</button><button data-bit="4">ATTACK / DEFEND</button></div>
 <div id="nav"><button id="back" aria-label="Back">&#8592;</button><button id="opts" aria-label="Options">&#9881;</button></div>
 <div id="menu" role="dialog" aria-label="Menu"><div>MENU</div>
 <button data-do="resume">RESUME</button><button data-do="main">MAIN MENU</button><button data-do="full">FULL SCREEN</button><button data-do="sound">SOUND: ON</button></div>
@@ -177,6 +181,14 @@ menu.addEventListener('click', function (e) {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
   }
+});
+
+// ---- mando del RTS: el bit queda puesto un momento para que lo lea el siguiente paso del juego ----
+window.showCommands = function (v) { window.commandBits = 0; document.getElementById('cmd').style.display = v ? 'flex' : 'none'; };
+document.getElementById('cmd').addEventListener('pointerdown', function (e) {
+  var bit = +e.target.getAttribute('data-bit'); if (!bit) return;
+  e.preventDefault(); window.commandBits |= bit;
+  setTimeout(function () { window.commandBits &= ~bit; }, 250);
 });
 
 // ---- Unity ----

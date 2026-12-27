@@ -55,6 +55,7 @@ namespace Redes.Maps
             go.AddComponent<PickupView>().Bind(match);
             go.AddComponent<MatchOverlayView>();
             go.AddComponent<ModeView>().Bind(match);
+            go.AddComponent<WarView>().Bind(match);
         }
 
         // ---------------------------------------------------------------- armado

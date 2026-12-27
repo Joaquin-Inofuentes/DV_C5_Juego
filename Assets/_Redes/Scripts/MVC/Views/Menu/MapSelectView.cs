@@ -66,10 +66,10 @@ namespace Redes.Views
             MatchSetup.SelectedSize = Mathf.Clamp(MatchSetup.SelectedSize, MatchSetup.MinSize(mode), MatchSetup.MaxSize(mode));
             int size = MatchSetup.SelectedSize;
 
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 8; i++)
             {
                 Mode option = (Mode)i;
-                Choice(MatchSetup.Name(option), mode == option, new Vector2((i % 3 - 1) * 320f, i < 3 ? 248f : 190f), new Vector2(308f, 50f), 22,
+                Choice(MatchSetup.Name(option), mode == option, new Vector2((i % 4 - 1.5f) * 248f, i < 4 ? 248f : 190f), new Vector2(238f, 50f), 19,
                     () => MatchSetup.Selected = option);
             }
 
@@ -90,6 +90,10 @@ namespace Redes.Views
                         new Vector2((level % 3 - 1) * 235f, level < 3 ? 27f : -112f), 190f, () => MatchSetup.Level = chosen);
                 }
             }
+            else if (MatchSetup.IsWar(mode))
+                Label(_panel, mode == Mode.Moba
+                    ? "Two lanes, creep waves and towers.\nBreak a tower to open the enemy base, then destroy it.\nYour team levels up with every kill."
+                    : "Hold the three points to earn gold and buy troops.\nSOLDIER (key 1), TANK (key 2), ATTACK / DEFEND (key 3).\nDestroy the enemy base.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 140f));
             else if (mode == Mode.Escort)
                 Label(_panel, "Blue keeps next to the limo so it advances through the fields.\nRed stops it: destroy it or hold until time runs out.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 120f));
             else

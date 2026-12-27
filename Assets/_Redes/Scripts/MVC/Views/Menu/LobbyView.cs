@@ -193,7 +193,7 @@ namespace Redes.Views
         private static string RoomMode(SessionInfo session)
         {
             int mode = session.Properties != null && session.Properties.TryGetValue(MatchSetup.ModeKey, out SessionProperty p) ? (int)p : (int)Mode.Teams;
-            return mode == (int)Mode.Escort || mode == (int)Mode.Campaign ? MatchSetup.Name((Mode)mode) : $"{MatchSetup.Name((Mode)mode)} · {Maps.MapDefs.Name(Maps.MapDefs.Of(session))}";
+            return mode == (int)Mode.Escort || mode == (int)Mode.Campaign || MatchSetup.IsWar((Mode)mode) ? MatchSetup.Name((Mode)mode) : $"{MatchSetup.Name((Mode)mode)} · {Maps.MapDefs.Name(Maps.MapDefs.Of(session))}";
         }
 
         private void CreateRoomButton(SessionInfo session, Action<string> onJoinClicked)

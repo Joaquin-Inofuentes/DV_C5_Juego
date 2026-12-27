@@ -250,6 +250,14 @@ namespace Redes.Views
                     float d = (match.ZombieSpots[i] - me.transform.position).sqrMagnitude;
                     if (d < nearest) { nearest = d; enemy = match.ZombieSpots[i]; }
                 }
+            if (MatchSetup.War && match != null)
+                for (int i = 0; i < Modes.War.Slots; i++)
+                {
+                    int kind = match.UnitKinds[i];
+                    if (kind == 0 || Modes.War.SideOf(kind) == me.Team) continue;
+                    float d = (match.UnitSpots[i] - me.transform.position).sqrMagnitude;
+                    if (d < nearest) { nearest = d; enemy = match.UnitSpots[i]; }
+                }
             Point(view.Arrow, enemy, camera, size, facing);
 
             Vector3? goal = null;
@@ -264,6 +272,7 @@ namespace Redes.Views
                     if (d < best) { best = d; goal = spot; }
                 }
             }
+            if (MatchSetup.War) goal = Modes.War.CorePlace(me.Team == PlayerTeam.Blue ? PlayerTeam.Red : PlayerTeam.Blue);
             Point(view.Goal, goal, camera, size, facing);
         }
 
@@ -308,7 +317,7 @@ namespace Redes.Views
             var corner = !SplitScreen.Split ? new Vector2(1f, 1f) : SplitScreen.Stacked ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 1f);
             rect.anchorMin = rect.anchorMax = rect.pivot = corner;
             _score.alignment = corner.x < 1f ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
-            rect.sizeDelta = new Vector2(220f, 30f);
+            rect.sizeDelta = new Vector2(MatchSetup.War ? 620f : 220f, 30f);
             rect.anchoredPosition = !SplitScreen.Split ? new Vector2(-10f, -96f) : SplitScreen.Stacked ? new Vector2(-8f, -66f) : new Vector2(0f, -96f);
 
             var plate = _scorePlate.rectTransform;
@@ -327,6 +336,12 @@ namespace Redes.Views
                 case Mode.Flags: return $"FLAGS <color=#6fc3ff>BLUE {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} RED</color>  · FIRST TO {goal}";
                 case Mode.Escort:
                     return $"LIMO HP {match.LimoHealth * 100 / Modes.Objectives.LimoMaxHealth}% · ROUTE {Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength)}%";
+                case Mode.Moba:
+                    return $"BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>  · LV {match.LevelBlue} - {match.LevelRed}";
+                case Mode.Rts:
+                    var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.Team : PlayerTeam.Blue;
+                    int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, order = mine == PlayerTeam.Red ? match.OrderRed : match.OrderBlue;
+                    return $"GOLD {gold} · {(order == 0 ? "ATTACK" : "DEFEND")} · POINTS {Modes.War.Held(match, mine)}/3 · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
                 case Mode.Survival:
                     if (match.Wave == 0) return "FIRST WAVE COMING";
                     return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";

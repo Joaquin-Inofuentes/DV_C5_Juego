@@ -19,6 +19,10 @@ namespace Redes.Photon
         Crouch = 2,
         Teleport = 3,
         /// <summary>Gatillo apretado (sin pulsos), para armas automaticas.</summary>
-        Trigger = 4
+        Trigger = 4,
+        /// <summary>Mando del RTS: comprar tropa, comprar blindado y cambiar la orden.</summary>
+        BuySoldier = 5,
+        BuyTank = 6,
+        Order = 7
     }
 }

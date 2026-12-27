@@ -111,6 +111,7 @@ namespace Redes.Photon
             Vector3[] points = Points();
             if (points.Length == 0) return new Vector3(seat * 3f, 0.1f, seat * 3f);
             if (MatchSetup.Active == Mode.Escort) points = Modes.Objectives.EscortSpawns(team);
+            else if (MatchSetup.War) points = Modes.War.Spawns(team);
             else if (team != PlayerTeam.None && !MatchSetup.Zombies && points.Length > 1)
             {
                 var sorted = points.OrderBy(p => p.x).ToArray();

@@ -97,6 +97,7 @@ namespace Redes.Controllers
         {
             SceneCameraView.SetWorldVisible(false);   // se arranca en el menu
             TouchSticks.SetVisible(false);
+            TouchSticks.ShowCommands(false);
             LogMissingReferences();
 
             // Tras la revancha la escena se recarga con la sesion viva.
@@ -226,6 +227,7 @@ namespace Redes.Controllers
             _lobbyView?.SetVisible(inLobby);
             _gameHudView?.SetVisible(phase == GamePhase.Playing);
             TouchSticks.SetVisible(phase == GamePhase.Playing);
+            TouchSticks.ShowCommands(phase == GamePhase.Playing && MatchSetup.Active == Mode.Rts);
             SceneCameraView.SetWorldVisible(phase == GamePhase.Playing || phase == GamePhase.Finished);
             if (SplitScreen.Split) SplitScreenView.SetPhase(phase);
 

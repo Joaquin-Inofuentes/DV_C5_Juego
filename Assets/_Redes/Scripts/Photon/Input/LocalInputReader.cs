@@ -27,6 +27,7 @@ namespace Redes.Photon
             data.Buttons.Set(InputButton.Reload, Input.GetKey(KeyCode.R));
             data.Buttons.Set(InputButton.Crouch, Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
             data.Buttons.Set(InputButton.Teleport, Input.GetKey(KeyCode.Space));
+            TouchSticks.Commands(ref data);
             return data;
         }
 

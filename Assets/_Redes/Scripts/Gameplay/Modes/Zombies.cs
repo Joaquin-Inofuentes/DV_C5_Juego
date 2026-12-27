@@ -35,7 +35,7 @@ namespace Redes.Modes
         private readonly System.Collections.Generic.Queue<ZombieKind> _extra = new System.Collections.Generic.Queue<ZombieKind>();
         private readonly float[] _taking = new float[3];
         private int _beat, _total, _kills, _round;
-        private float _progress;
+        private float _progress, _nextReport;
 
         public Zombies(MatchNetworkController match)
         {
@@ -143,6 +143,11 @@ namespace Redes.Modes
             }
 
             _progress = Mathf.Max(_progress, progress);
+            if (time >= _nextReport)
+            {
+                _nextReport = time + 30f;
+                Core.RedesLog.Warn(Core.RedesLog.MATCH, $"[BAL] level {_match.Level + 1} t={time:0}s progress={_progress:0.00}");
+            }
             if (won) { _match.Finish(PlayerTeam.Blue, -1, false); return; }
 
             if (_beat < _chapter.Beats.Length && _progress >= _chapter.Beats[_beat].At)

@@ -61,8 +61,11 @@ namespace Redes.Modes
                 },
                 Beats = new[]
                 {
+                    new Beat(0.12f, Central, "Registro: primer brote reportado a las 3:10. Borren esa hora de sus informes."),
                     new Beat(0.3f, Luna, "¡Vienen más de las calles laterales!", walkers: 4),
-                    new Beat(0.65f, Central, "Los disparos los atraen. Aguanten: vienen los rápidos.", runners: 4)
+                    new Beat(0.48f, Vega, "¿Vieron los uniformes? Algunos eran de los nuestros. Equipo Rojo.", walkers: 4),
+                    new Beat(0.65f, Central, "Los disparos los atraen. Aguanten: vienen los rápidos.", runners: 4),
+                    new Beat(0.85f, Luna, "Sargento, ese llevaba una credencial: Laboratorio del Lago.", walkers: 3, runners: 2)
                 },
                 Outro = new[]
                 {
@@ -84,8 +87,11 @@ namespace Redes.Modes
                 },
                 Beats = new[]
                 {
+                    new Beat(0.12f, Ibarra, "Ese olor es el líquido de frenos. Aguanten, el maquinista trabaja."),
                     new Beat(0.35f, Ibarra, "¡Ahí, entre los vagones! ¡Corren!", runners: 5),
-                    new Beat(0.7f, Vega, "¡Uno grande! ¡Concentren el fuego!", brutes: 1, walkers: 3)
+                    new Beat(0.52f, Central, "Equipo Azul, ese tren no tiene autorización para salir.", walkers: 6),
+                    new Beat(0.7f, Vega, "¡Uno grande! ¡Concentren el fuego!", brutes: 1, walkers: 3),
+                    new Beat(0.88f, Luna, "¡Ya casi! ¡No se separen del andén!", runners: 6)
                 },
                 Outro = new[]
                 {
@@ -109,8 +115,11 @@ namespace Redes.Modes
                 },
                 Beats = new[]
                 {
+                    new Beat(0.1f, Luna, "Laten al mismo ritmo, Sargento. Como si se hablaran."),
                     new Beat(0.3f, Ibarra, "¡Van cayendo! Los otros lo sintieron. Vienen a defenderlos.", runners: 5),
-                    new Beat(0.6f, Luna, "¡La última camada está furiosa!", brutes: 2)
+                    new Beat(0.45f, Ibarra, "Estos tanques llevan el sello de Central. Los alimentaban a propósito.", walkers: 5),
+                    new Beat(0.6f, Luna, "¡La última camada está furiosa!", brutes: 2),
+                    new Beat(0.82f, Vega, "Si esto se sabe, alguien va presa. Por eso quieren quemarlo todo.", runners: 4)
                 },
                 Outro = new[]
                 {
@@ -134,8 +143,11 @@ namespace Redes.Modes
                 },
                 Beats = new[]
                 {
+                    new Beat(0.1f, Ibarra, "Mi oficina estaba ahí. Todavía debe estar la foto de mi hermano."),
                     new Beat(0.3f, Central, "Equipo Azul. Entreguen a la doctora y habrá un helicóptero para ustedes.", walkers: 5),
-                    new Beat(0.6f, Vega, "Ahí está mi respuesta, Central. Apago la radio.", runners: 5, brutes: 1)
+                    new Beat(0.45f, Luna, "Encontré una bitácora: 'Sujeto cero, voluntario. No se le informó el riesgo'.", walkers: 4),
+                    new Beat(0.6f, Vega, "Ahí está mi respuesta, Central. Apago la radio.", runners: 5, brutes: 1),
+                    new Beat(0.85f, Ibarra, "Firmé ese protocolo, Sargento. Yo. Déjenme arreglarlo.", runners: 5)
                 },
                 Outro = new[]
                 {
@@ -157,8 +169,11 @@ namespace Redes.Modes
                 },
                 Beats = new[]
                 {
+                    new Beat(0.1f, Vega, "Doctora, ¿esto cura o mata? ...Contésteme después."),
                     new Beat(0.25f, Ibarra, "¡Va la mitad de la mezcla! ¡No dejen que rompan el horno!", runners: 4),
-                    new Beat(0.75f, Luna, "¡Queda uno! ¡Y trae compañía!", walkers: 6, runners: 3)
+                    new Beat(0.5f, Ibarra, "No cura a los que ya cayeron. Solo detiene la voz que los une.", runners: 4),
+                    new Beat(0.75f, Luna, "¡Queda uno! ¡Y trae compañía!", walkers: 6, runners: 3),
+                    new Beat(0.9f, Central, "Sargento Vega: su familia está en la lista de evacuados. Piénselo.", walkers: 6)
                 },
                 Outro = new[]
                 {
@@ -181,8 +196,11 @@ namespace Redes.Modes
                 },
                 Beats = new[]
                 {
+                    new Beat(0.12f, Vega, "Ahí está. Todo lo que caminó en esta ciudad le responde a él."),
                     new Beat(0.33f, Ibarra, "¡Tomás, soy yo! ...No me reconoce. Está llamando a los otros.", walkers: 6),
-                    new Beat(0.66f, Vega, "¡Se está poniendo rabioso! ¡No paren ahora!", runners: 6, brutes: 1)
+                    new Beat(0.5f, Luna, "Central está escuchando. Dejé el micrófono abierto, a ver qué dicen.", walkers: 5),
+                    new Beat(0.66f, Vega, "¡Se está poniendo rabioso! ¡No paren ahora!", runners: 6, brutes: 1),
+                    new Beat(0.85f, Ibarra, "¡Se frena! Me escuchó... ¡Un poco más y le pongo la dosis!", runners: 5)
                 },
                 Outro = new[]
                 {

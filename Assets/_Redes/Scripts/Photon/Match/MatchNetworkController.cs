@@ -65,6 +65,18 @@ namespace Redes.Photon
         [Networked, Capacity(Zombies.Slots)] public NetworkArray<int> ZombieKinds => default;
         [Networked, Capacity(Zombies.Slots)] public NetworkArray<int> ZombieHealth => default;
         [Networked, Capacity(Zombies.Slots)] public NetworkArray<Vector3> ZombieSpots => default;
+        // MOBA y RTS: tipo 0 = hueco libre; PointHold va de -100 (rojo) a 100 (azul).
+        [Networked, Capacity(War.Slots)] public NetworkArray<int> UnitKinds => default;
+        [Networked, Capacity(War.Slots)] public NetworkArray<int> UnitHealth => default;
+        [Networked, Capacity(War.Slots)] public NetworkArray<Vector3> UnitSpots => default;
+        [Networked, Capacity(War.Points)] public NetworkArray<int> PointHold => default;
+        [Networked] public int GoldBlue { get; set; }
+        [Networked] public int GoldRed { get; set; }
+        [Networked] public int OrderBlue { get; set; }
+        [Networked] public int OrderRed { get; set; }
+        [Networked] public int LevelBlue { get; set; }
+        [Networked] public int LevelRed { get; set; }
+
         [Networked] public int Wave { get; set; }
         [Networked] public int ZombiesLeft { get; set; }
         [Networked] public float ObjectiveSeconds { get; set; }
@@ -85,6 +97,8 @@ namespace Redes.Photon
         private float _readySince = -1f;
         private bool _announcedInitial, _cinematicPlayed;
         private Zombies _zombies;
+        private War _war;
+        private int _downs;
 
         /// <summary>Raised on every peer when the replicated phase changes.</summary>
         public event System.Action<MatchPhase> PhaseChanged;
@@ -131,12 +145,13 @@ namespace Redes.Photon
             else MatchSetup.Level = Level;
 
             int map = Object.HasStateAuthority ? Maps.MapDefs.Selected : Maps.MapDefs.Of(Runner.SessionInfo);
-            if (MatchSetup.Active == Mode.Escort) map = (int)Maps.MapId.Fields;
+            if (MatchSetup.Active == Mode.Escort || MatchSetup.War) map = (int)Maps.MapId.Fields;
             if (MatchSetup.Active == Mode.Campaign) map = (int)Campaign.Map(Level);
             Maps.MapDefs.Active = (Maps.MapId)map;
             Maps.MapDirector.Create(this, Maps.MapDefs.Active);
             Maps.Pickups.Reset();
             _zombies = new Zombies(this);
+            _war = new War(this);
             ApplyPhase();
 
             if (_bgmSound != null)
@@ -204,7 +219,12 @@ namespace Redes.Photon
                         Maps.Pickups.HostTick(this);
                         TakeOverAllies();
                         if (MatchSetup.Zombies) { ReviveDowned(); _zombies.HostTick(); }
-                        else { ReviveFallen(); Objectives.HostTick(this); }
+                        else
+                        {
+                            ReviveFallen();
+                            if (MatchSetup.War) _war.HostTick();
+                            else Objectives.HostTick(this);
+                        }
                     }
                     break;
             }
@@ -319,6 +339,7 @@ namespace Redes.Photon
 
             if (MatchSetup.Zombies)
             {
+                _downs++;
                 bool anyone = false;
                 var all = Redes.Player.PlayerRegistry.All;
                 for (int i = 0; i < all.Count; i++) anyone |= all[i] != null && all[i].Health.IsAlive;
@@ -346,6 +367,11 @@ namespace Redes.Photon
                 case Mode.Escort: Finish(PlayerTeam.Red, -1, false); break;   // no llego a destino
                 case Mode.Survival:
                 case Mode.Campaign: Finish(PlayerTeam.Blue, -1, false); break;
+                case Mode.Moba:
+                case Mode.Rts:
+                    int blue = War.CoreHealth(this, PlayerTeam.Blue), red = War.CoreHealth(this, PlayerTeam.Red);
+                    Finish(blue > red ? PlayerTeam.Blue : PlayerTeam.Red, -1, blue == red);
+                    break;
                 case Mode.Solo:
                     var order = Redes.Player.PlayerRegistry.All.OrderByDescending(p => p.Kills).ToArray();
                     bool tie = order.Length > 1 && order[0].Kills == order[1].Kills;
@@ -366,6 +392,7 @@ namespace Redes.Photon
         public void Finish(PlayerTeam winnerTeam, int winnerSeat, bool draw)
         {
             if (Phase != MatchPhase.Playing) return;
+            string report = MatchSetup.Active == Mode.Campaign ? CampaignReport(winnerTeam == PlayerTeam.Blue) : "";
             EnterPhase(MatchPhase.Finished, 0f);
 
             bool won = winnerTeam == PlayerTeam.Blue;
@@ -374,10 +401,19 @@ namespace Redes.Photon
                 PlayerPrefs.SetInt("campaign", MatchSetup.Level);
                 PlayerPrefs.Save();
             }
-            string detail = MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? Modes.Campaign.At(Level).Name : MatchSetup.Active == Mode.Solo ? $"FIRST TO {MatchSetup.ScoreToWin} KILLS" :
+            string detail = MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? report : MatchSetup.War ? $"BASES  BLUE {War.CoreHealth(this, PlayerTeam.Blue)}%  -  {War.CoreHealth(this, PlayerTeam.Red)}% RED" : MatchSetup.Active == Mode.Solo ? $"FIRST TO {MatchSetup.ScoreToWin} KILLS" :
                 MatchSetup.Active == Mode.Escort ? (won ? "THE LIMO ARRIVED" : "THE LIMO WAS STOPPED") : $"BLUE {ScoreBlue}  -  {ScoreRed} RED";
             RedesLog.Warn(RedesLog.MATCH, $"Announcing result: team={winnerTeam} seat={winnerSeat} draw={draw} {detail}");
             RpcAnnounceResult(winnerTeam, winnerSeat, draw, Level, detail);
+        }
+
+        /// <summary>Nombre del capitulo, tiempo y estrellas segun cuantas veces cayo alguien del equipo.</summary>
+        private string CampaignReport(bool won)
+        {
+            string name = Modes.Campaign.At(Level).Name;
+            if (!won) return name;
+            int seconds = Mathf.RoundToInt(Elapsed), stars = _downs == 0 ? 3 : _downs <= 3 ? 2 : 1;
+            return $"{name} · {seconds / 60}:{seconds % 60:00} · {stars}/3 STARS";
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
