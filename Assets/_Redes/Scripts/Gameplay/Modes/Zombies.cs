@@ -53,7 +53,7 @@ namespace Redes.Modes
             kind == ZombieKind.Boss ? Health[(int)kind] * (2 + size) / 3 : kind == ZombieKind.Nest ? Health[(int)kind] + 40 * size : Health[(int)kind];
 
         /// <summary>Vida maxima del jefe.</summary>
-        private int BossHealth => MaxHealth(ZombieKind.Boss, Size) * (_chapter != null ? 3 : 2) / 2;
+        private int BossHealth => MaxHealth(ZombieKind.Boss, Size);
 
         public void HostTick()
         {
