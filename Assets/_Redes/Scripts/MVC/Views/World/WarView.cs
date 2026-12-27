@@ -48,7 +48,7 @@ namespace Redes.Views
                 if (_points[p].sharedMaterial != rim) _points[p].sharedMaterial = rim;
                 float part = Mathf.Abs(hold) / 100f;
                 _fills[p].localScale = new Vector3(part, 1f, part);
-                var paint = MeshKit.Glow(team * 0.3f);
+                var paint = MeshKit.Glow(team * 0.55f);
                 var renderer = _fills[p].GetComponent<Renderer>();
                 if (renderer.sharedMaterial != paint) renderer.sharedMaterial = paint;
             }

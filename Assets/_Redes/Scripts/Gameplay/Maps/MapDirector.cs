@@ -135,8 +135,11 @@ namespace Redes.Maps
                 kit.Box(At(mid.x, 0.02f + i * 0.002f, mid.y), across ? new Vector3(length, 0.05f, 4f) : new Vector3(4f, 0.05f, length), Rgb(168, 138, 96));
             }
             foreach (var field in new[] { new Vector2(-15f, 3f), new Vector2(-1f, -10f), new Vector2(14f, 8f), new Vector2(1f, 14f) })
+            {
+                if (MatchSetup.Active == Mode.Rts && Mathf.Abs(field.x) < 5f) continue;   // taparia los puntos de captura
                 for (int row = -3; row <= 3; row++)
                     kit.Box(At(field.x, 0.2f, field.y + row * 0.8f), new Vector3(7f, 0.4f, 0.3f), Rgb(214, 186, 70));
+            }
             foreach (var bale in new[] { new Vector2(-13f, -3f), new Vector2(-3f, 2f), new Vector2(2f, -3f), new Vector2(13f, -11f), new Vector2(14f, 1f), new Vector2(-14f, 12f), new Vector2(3f, 12f), new Vector2(-2f, -13f) })
                 Block(kit, bale.x, bale.y, 2.4f, 1.8f, 1.5f, Rgb(224, 190, 84));
             foreach (var tree in new[] { new Vector2(-19f, 13f), new Vector2(19f, 13f), new Vector2(-19f, -15f), new Vector2(19f, -15f), new Vector2(0f, -16f) })

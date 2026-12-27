@@ -354,7 +354,7 @@ namespace Redes.Views
             rect.anchorMin = rect.anchorMax = rect.pivot = corner;
             _score.alignment = corner.x < 1f ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
             rect.sizeDelta = new Vector2(MatchSetup.War ? 620f : 220f, high);
-            rect.anchoredPosition = !SplitScreen.Split ? new Vector2(-10f, -96f) : SplitScreen.Stacked ? new Vector2(-8f, -51f - high / 2f) : new Vector2(0f, -96f);
+            rect.anchoredPosition = !SplitScreen.Split ? (MatchSetup.War && Screen.width > Screen.height ? new Vector2(-112f, -8f) : new Vector2(-10f, -96f)) : SplitScreen.Stacked ? new Vector2(-8f, -51f - high / 2f) : new Vector2(0f, -96f);
 
             var plate = _scorePlate.rectTransform;
             float width = _score.preferredWidth + 14f;
@@ -378,7 +378,7 @@ namespace Redes.Views
                     var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.Team : PlayerTeam.Blue;
                     int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine), held = Modes.War.Held(match, mine);
                     Photon.TouchSticks.CommandState(gold, army, Modes.War.OrderOf(match, mine));
-                    return $"GOLD {gold} +{6 + 2 * held}/s · POINTS {held}/3\nARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                    return $"GOLD {gold} +{6 + 2 * held}/s · POINTS <color=#6fc3ff>{Modes.War.Held(match, PlayerTeam.Blue)}</color> - <color=#ff6a55>{Modes.War.Held(match, PlayerTeam.Red)}</color>\nARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
                 case Mode.Survival:
                     if (match.Wave == 0) return "FIRST WAVE COMING";
                     return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";
