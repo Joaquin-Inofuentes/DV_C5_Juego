@@ -41,6 +41,7 @@ namespace Redes.Modes
         private int _xpBlue, _xpRed;
         private static readonly int[] LevelXp = { 15, 45, 90, 150, 225 };
         private bool _started;
+        private float _nextReport = 30f;
 
         public War(MatchNetworkController match)
         {
@@ -137,6 +138,11 @@ namespace Redes.Modes
             else Economy();
             Regen();
             Units();
+            if (Time_ >= _nextReport)
+            {
+                _nextReport += 30f;
+                RedesLog.Warn(RedesLog.MATCH, $"[BAL] {MatchSetup.Active} t={Time_:0}s base={CoreHealth(_match, PlayerTeam.Blue)}/{CoreHealth(_match, PlayerTeam.Red)} towers={Towers(_match, PlayerTeam.Blue)}/{Towers(_match, PlayerTeam.Red)} level={_match.LevelBlue}/{_match.LevelRed} army={Army(PlayerTeam.Blue)}/{Army(PlayerTeam.Red)} gold={_match.GoldBlue}/{_match.GoldRed} points={Held(_match, PlayerTeam.Blue)}/{Held(_match, PlayerTeam.Red)}");
+            }
         }
 
         private void Waves()
