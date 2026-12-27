@@ -127,7 +127,7 @@ namespace Redes.Views
             image.texture = Resources.Load<Texture2D>("Thumbs/map" + map);
             image.rectTransform.sizeDelta = new Vector2(width - 12f, picture);
             image.rectTransform.anchoredPosition = new Vector2(0f, 11f);
-            Label(card.transform, name, name.Length > 20 ? 14 : 17, Color.white, new Vector2(0f, -picture / 2f - 4f), new Vector2(width, 26f));
+            TextFit.OneLine(Label(card.transform, name, 17, Color.white, new Vector2(0f, -picture / 2f - 4f), new Vector2(width, 26f)), name, 17);
             card.onClick.AddListener(() =>
             {
                 onClick();
@@ -165,7 +165,7 @@ namespace Redes.Views
             return button;
         }
 
-        private void Label(Transform parent, string value, int size, Color color, Vector2 position, Vector2 area)
+        private Text Label(Transform parent, string value, int size, Color color, Vector2 position, Vector2 area)
         {
             var text = new GameObject("Label", typeof(Text)).GetComponent<Text>();
             text.transform.SetParent(parent, false);
@@ -179,6 +179,7 @@ namespace Redes.Views
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.rectTransform.sizeDelta = area;
             text.rectTransform.anchoredPosition = position;
+            return text;
         }
     }
 }

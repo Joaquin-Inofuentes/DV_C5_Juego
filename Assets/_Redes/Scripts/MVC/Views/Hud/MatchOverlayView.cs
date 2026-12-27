@@ -87,7 +87,7 @@ namespace Redes.Views
             _hint.horizontalOverflow = HorizontalWrapMode.Overflow;
             _hint.verticalOverflow = VerticalWrapMode.Overflow;
             _hint.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2f, -2f);
-            _hint.rectTransform.anchorMin = _hint.rectTransform.anchorMax = new Vector2(0.5f, 0.76f);
+            _hint.rectTransform.anchorMin = _hint.rectTransform.anchorMax = new Vector2(0.5f, 0.68f);
             _hint.rectTransform.sizeDelta = new Vector2(900f, 70f);
             _hint.gameObject.SetActive(false);
         }
