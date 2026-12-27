@@ -1,0 +1,23 @@
+name: prueba-en-linea
+on:
+  workflow_dispatch:
+  push:
+    branches: [webgl-tablet]
+    paths: [Tools/nettest/**, Entrega/ArenaDuel_web.zip, .github/workflows/nettest.yml]
+permissions:
+  contents: read
+jobs:
+  dos-jugadores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install playwright@1 && npx playwright install --with-deps chromium
+      - run: unzip -q Entrega/ArenaDuel_web.zip -d web
+      - run: node Tools/nettest/online.js web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capturas, path: nettest-out, retention-days: 7 }
