@@ -45,15 +45,15 @@ namespace Redes.Modes
 
         private int Size => MatchSetup.Size;
         // La campana dura el triple: menos zombis a la vez, mas espaciados y que pegan menos, o nadie llega al final.
-        private int Cap => _chapter != null ? Mathf.Min(Slots, 4 + 2 * Size) : Mathf.Min(Slots, 6 + 4 * Size);
+        private int Cap => _chapter != null ? Mathf.Min(Slots, _chapter.Goal == Goal.Hunt || _chapter.Goal == Goal.Boss ? 2 + 2 * Size : 4 + 2 * Size) : Mathf.Min(Slots, 6 + 4 * Size);
         private int Count(int zombies) => Mathf.RoundToInt(zombies * (0.55f + 0.2f * Size));
 
         /// <summary>Vida con la que aparece: el jefe y los nidos crecen con la cantidad de soldados.</summary>
         public static int MaxHealth(ZombieKind kind, int size) =>
             kind == ZombieKind.Boss ? Health[(int)kind] * (2 + size) / 3 : kind == ZombieKind.Nest ? Health[(int)kind] + 40 * size : Health[(int)kind];
 
-        /// <summary>El jefe de la campana aguanta el doble.</summary>
-        private int BossHealth => MaxHealth(ZombieKind.Boss, Size) * (_chapter != null ? 2 : 1);
+        /// <summary>Vida maxima del jefe.</summary>
+        private int BossHealth => MaxHealth(ZombieKind.Boss, Size);
 
         public void HostTick()
         {
@@ -193,7 +193,7 @@ namespace Redes.Modes
                     standing |= to.magnitude < 2f;
                 }
                 _taking[s] = standing ? _taking[s] + _match.Runner.DeltaTime : Mathf.Max(0f, _taking[s] - _match.Runner.DeltaTime);
-                if (_taking[s] < SampleSeconds) continue;
+                if (_taking[s] < SampleSeconds * 2.5f) continue;   // en campana extraer lleva mas
                 _match.MissionSpots.Set(s, Vector3.zero);
                 _match.MissionDone++;
             }
@@ -216,7 +216,7 @@ namespace Redes.Modes
             switch (_chapter.Goal)
             {
                 case Goal.Purge: _queue = Count(_chapter.Target); _total = _queue; break;
-                case Goal.Boss: _queue = Count(30); _total = _queue; _bosses = 1; break;
+                case Goal.Boss: _queue = Count(16); _total = _queue; _bosses = 1; break;
                 case Goal.Hunt: Reinforce(ZombieKind.Brute, 1); break;
                 case Goal.Nests:
                 case Goal.Samples: PlaceTargets(); break;
@@ -396,7 +396,7 @@ namespace Redes.Modes
                     if (time >= _nextHit[i])
                     {
                         _nextHit[i] = time + 1f;
-                        target.Health.TakeHazard(_chapter != null ? Mathf.Max(1, Damage[kind] / 2) : Damage[kind], to.normalized);
+                        target.Health.TakeHazard(_chapter != null ? Mathf.Max(1, kind >= (int)ZombieKind.Brute ? Damage[kind] / 3 : Damage[kind] / 2) : Damage[kind], to.normalized);
                     }
                     continue;
                 }
