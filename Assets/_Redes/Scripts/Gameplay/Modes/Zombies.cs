@@ -34,7 +34,7 @@ namespace Redes.Modes
         private Chapter _chapter;
         private readonly System.Collections.Generic.Queue<ZombieKind> _extra = new System.Collections.Generic.Queue<ZombieKind>();
         private readonly float[] _taking = new float[3];
-        private int _beat, _total, _kills;
+        private int _beat, _total, _kills, _round;
         private float _progress;
 
         public Zombies(MatchNetworkController match)
@@ -50,6 +50,9 @@ namespace Redes.Modes
         /// <summary>Vida con la que aparece: el jefe y los nidos crecen con la cantidad de soldados.</summary>
         public static int MaxHealth(ZombieKind kind, int size) =>
             kind == ZombieKind.Boss ? Health[(int)kind] * (2 + size) / 3 : kind == ZombieKind.Nest ? Health[(int)kind] + 40 * size : Health[(int)kind];
+
+        /// <summary>El jefe de la campana aguanta el triple.</summary>
+        private int BossHealth => MaxHealth(ZombieKind.Boss, Size) * (_chapter != null ? 3 : 1);
 
         public void HostTick()
         {
@@ -105,15 +108,21 @@ namespace Redes.Modes
                     won = time >= _chapter.Target;
                     break;
                 case Goal.Nests:
-                    _match.MissionDone = _chapter.Target - nests;
+                    if (nests == 0 && _match.MissionDone < _chapter.Target && (_round + 1) * 3 < _chapter.Target && _match.MissionDone >= _round * 3)
+                    {
+                        _match.MissionDone = (_round + 1) * 3;
+                        nests = NextRound();
+                    }
+                    _match.MissionDone = _round * 3 + 3 - nests;
                     progress = (float)_match.MissionDone / _chapter.Target;
                     for (int i = 0, n = 0; i < Slots && n < 3; i++)
                         if (_match.ZombieKinds[i] == (int)ZombieKind.Nest) _match.MissionSpots.Set(n++, _match.ZombieSpots[i]);
                     for (int n = nests; n < 3; n++) _match.MissionSpots.Set(n, Vector3.zero);
-                    won = nests == 0;
+                    won = _match.MissionDone >= _chapter.Target;
                     break;
                 case Goal.Samples:
                     Collect();
+                    if (_match.MissionDone == (_round + 1) * 3 && _match.MissionDone < _chapter.Target) NextRound();
                     progress = (float)_match.MissionDone / _chapter.Target;
                     won = _match.MissionDone >= _chapter.Target;
                     break;
@@ -127,7 +136,7 @@ namespace Redes.Modes
                     for (int i = 0; i < Slots; i++)
                         if (_match.ZombieKinds[i] == (int)ZombieKind.Boss) health = _match.ZombieHealth[i];
                     bool spawned = _bosses == 0;
-                    progress = !spawned ? 0f : health < 0 ? 1f : 1f - (float)health / MaxHealth(ZombieKind.Boss, Size);
+                    progress = !spawned ? 0f : health < 0 ? 1f : 1f - (float)health / BossHealth;
                     _match.MissionDone = Mathf.RoundToInt((1f - progress) * 100f);
                     won = spawned && health < 0;
                     break;
@@ -140,10 +149,11 @@ namespace Redes.Modes
             {
                 Beat beat = _chapter.Beats[_beat++];
                 _match.Beat = _beat;
-                float scale = 0.5f + 0.15f * Size;
+                HealSquad(20);
+                float scale = (0.5f + 0.15f * Size) * 3f;
                 Reinforce(ZombieKind.Walker, Mathf.RoundToInt(beat.Walkers * scale));
                 Reinforce(ZombieKind.Runner, Mathf.RoundToInt(beat.Runners * scale));
-                Reinforce(ZombieKind.Brute, beat.Brutes);
+                Reinforce(ZombieKind.Brute, beat.Brutes * 3);
             }
         }
 
@@ -176,7 +186,7 @@ namespace Redes.Modes
             }
         }
 
-        private bool BossEnraged(int index) => _match.ZombieHealth[index] < MaxHealth(ZombieKind.Boss, Size) / 3;
+        private bool BossEnraged(int index) => _match.ZombieHealth[index] < BossHealth / 3;
 
         private void Begin()
         {
@@ -187,27 +197,56 @@ namespace Redes.Modes
             _match.Wave = 0;
             _match.MissionDone = 0;
             _match.Beat = 0;
+            _round = 0;
             if (_chapter == null) { NextWave(); return; }
 
             switch (_chapter.Goal)
             {
                 case Goal.Purge: _queue = Count(_chapter.Target); _total = _queue; break;
-                case Goal.Boss: _queue = Count(10); _bosses = 1; break;
+                case Goal.Boss: _queue = Count(30); _total = _queue; _bosses = 1; break;
                 case Goal.Hunt: Reinforce(ZombieKind.Brute, 1); break;
                 case Goal.Nests:
-                case Goal.Samples:
-                    Vector3 center = MapDefs.Center(MapDefs.Active);
-                    Vector3[] places = { new Vector3(-13f, 0f, 8f), new Vector3(13f, 0f, 9f), new Vector3(2f, 0f, -11f) };
-                    for (int i = 0; i < 3; i++)
-                    {
-                        Vector3 at = Free(center + places[i]);
-                        if (_chapter.Goal == Goal.Samples) { _match.MissionSpots.Set(i, at); continue; }
-                        _match.ZombieSpots.Set(i, at);
-                        _match.ZombieHealth.Set(i, MaxHealth(ZombieKind.Nest, Size));
-                        _match.ZombieKinds.Set(i, (int)ZombieKind.Nest);
-                        _match.MissionSpots.Set(i, at);
-                    }
-                    break;
+                case Goal.Samples: PlaceTargets(); break;
+            }
+        }
+
+        /// <summary>Tres nidos o tres muestras; cada ronda rota las posiciones.</summary>
+        private void PlaceTargets()
+        {
+            Vector3 center = MapDefs.Center(MapDefs.Active);
+            Vector3[] places = { new Vector3(-13f, 0f, 8f), new Vector3(13f, 0f, 9f), new Vector3(2f, 0f, -11f) };
+            float side = _round % 2 == 0 ? 1f : -1f;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 offset = _round == 2 ? places[i] * 0.6f : new Vector3(places[i].x * side, 0f, places[i].z * side);
+                Vector3 at = Free(center + offset);
+                if (_chapter.Goal == Goal.Samples) { _taking[i] = 0f; _match.MissionSpots.Set(i, at); continue; }
+                int slot = i;
+                for (int k = Slots - 1; k >= 0; k--) if (_match.ZombieKinds[k] == 0) slot = k;
+                _match.ZombieSpots.Set(slot, at);
+                _match.ZombieHealth.Set(slot, MaxHealth(ZombieKind.Nest, Size));
+                _match.ZombieKinds.Set(slot, (int)ZombieKind.Nest);
+                _match.MissionSpots.Set(i, at);
+            }
+        }
+
+        /// <summary>Ronda nueva: los caidos se levantan, el resto recupera vida y aparecen mas objetivos.</summary>
+        private int NextRound()
+        {
+            _round++;
+            HealSquad(35);
+            PlaceTargets();
+            return 3;
+        }
+
+        private void HealSquad(int amount)
+        {
+            var all = PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i] == null) continue;
+                if (!all[i].Health.IsAlive) _match.Revive(all[i]);
+                else all[i].Health.Heal(amount);
             }
         }
 
@@ -261,7 +300,7 @@ namespace Redes.Modes
             // Cazando brutos: cada tanto entra otro mientras falten.
             if (_chapter != null && _chapter.Goal == Goal.Hunt && kind != ZombieKind.Brute && Random.value < 0.12f && !Has(ZombieKind.Brute)) kind = ZombieKind.Brute;
             _match.ZombieSpots.Set(slot, at);
-            _match.ZombieHealth.Set(slot, MaxHealth(kind, Size));
+            _match.ZombieHealth.Set(slot, kind == ZombieKind.Boss ? BossHealth : MaxHealth(kind, Size));
             _match.ZombieKinds.Set(slot, (int)kind);
             return true;
         }

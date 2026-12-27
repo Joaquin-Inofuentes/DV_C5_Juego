@@ -49,7 +49,7 @@ namespace Redes.Modes
         {
             new Chapter
             {
-                Name = "EL PRIMER GRITO", Map = MapId.City, Goal = Goal.Purge, Target = 40,
+                Name = "EL PRIMER GRITO", Map = MapId.City, Goal = Goal.Purge, Target = 120,
                 Intro = new[]
                 {
                     Title("OPERACIÓN ÚLTIMA LUZ\nCapítulo 1  ·  El primer grito"),
@@ -73,12 +73,12 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "EL ÚLTIMO TREN", Map = MapId.TrainYard, Goal = Goal.Hold, Target = 80,
+                Name = "EL ÚLTIMO TREN", Map = MapId.TrainYard, Goal = Goal.Hold, Target = 240,
                 Intro = new[]
                 {
                     Title("Capítulo 2  ·  El último tren"),
-                    L(Ibarra, "El maquinista necesita ochenta segundos para soltar los frenos."),
-                    L(Luna, "Ochenta segundos. Acá. Con eso viniendo de todos lados."),
+                    L(Ibarra, "El maquinista necesita cuatro minutos para soltar los frenos."),
+                    L(Luna, "Cuatro minutos. Acá. Con eso viniendo de todos lados."),
                     L(Vega, "Espalda contra espalda. Y ojo con las vías: el tren de carga no frena."),
                     L(Ibarra, "Sargento... si me muerden antes de hablar, no me dejen convertirme.")
                 },
@@ -98,19 +98,19 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "QUEMAR LOS NIDOS", Map = MapId.FuelDepot, Goal = Goal.Nests, Target = 3,
+                Name = "QUEMAR LOS NIDOS", Map = MapId.FuelDepot, Goal = Goal.Nests, Target = 9,
                 Intro = new[]
                 {
                     Title("Capítulo 3  ·  Quemar los nidos"),
-                    L(Ibarra, "Son tres. Laten. Mientras estén vivos, seguirán saliendo."),
+                    L(Ibarra, "Son tres camadas de tres. Laten. Mientras estén vivos, seguirán saliendo."),
                     L(Vega, "Los barriles explotan con un disparo. Úsenlos."),
                     L(Luna, "Central lleva una hora sin contestarme. ¿No les parece raro?"),
                     L(Vega, "Me parece que primero quemamos esto.")
                 },
                 Beats = new[]
                 {
-                    new Beat(0.3f, Ibarra, "¡Uno menos! Los otros lo sintieron. Vienen a defenderlos.", runners: 5),
-                    new Beat(0.6f, Luna, "¡Queda uno y está furioso!", brutes: 2)
+                    new Beat(0.3f, Ibarra, "¡Van cayendo! Los otros lo sintieron. Vienen a defenderlos.", runners: 5),
+                    new Beat(0.6f, Luna, "¡La última camada está furiosa!", brutes: 2)
                 },
                 Outro = new[]
                 {
@@ -122,11 +122,11 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "LA VERDAD BAJO EL HIELO", Map = MapId.FrozenLake, Goal = Goal.Samples, Target = 3,
+                Name = "LA VERDAD BAJO EL HIELO", Map = MapId.FrozenLake, Goal = Goal.Samples, Target = 9,
                 Intro = new[]
                 {
                     Title("Capítulo 4  ·  La verdad bajo el hielo"),
-                    L(Ibarra, "Tres muestras, marcadas en verde. Quédense sobre cada una para extraerla."),
+                    L(Ibarra, "Nueve muestras, de a tres, marcadas en verde. Quédense sobre cada una para extraerla."),
                     L(Vega, "El hielo resbala. Medido cada paso."),
                     L(Ibarra, "Yo trabajé acá. Cuando quise denunciar lo que hacíamos, me encerraron en el hospital."),
                     L(Luna, "¿Quiénes la encerraron, doctora?"),
@@ -146,13 +146,13 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "LA FUNDICIÓN", Map = MapId.LavaForge, Goal = Goal.Hunt, Target = 5,
+                Name = "LA FUNDICIÓN", Map = MapId.LavaForge, Goal = Goal.Hunt, Target = 15,
                 Intro = new[]
                 {
                     Title("Capítulo 5  ·  La fundición"),
                     L(Ibarra, "El antídoto se está cocinando. El olor atrae a los grandes."),
                     L(Luna, "¿Qué tan grandes?"),
-                    L(Vega, "Cinco. Del tamaño de una puerta. Caigan ellos o caemos nosotros."),
+                    L(Vega, "Quince. Del tamaño de una puerta. Caigan ellos o caemos nosotros."),
                     L(Vega, "No pisen la lava. Y si un compañero cae, cúbranlo y levántenlo.")
                 },
                 Beats = new[]

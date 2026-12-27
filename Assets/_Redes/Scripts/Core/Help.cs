@@ -16,8 +16,8 @@ namespace Redes.Core
                     switch (Modes.Campaign.At(level).Goal)
                     {
                         case Modes.Goal.Hold: return "Stay alive until the timer ends.";
-                        case Modes.Goal.Nests: return "Destroy the three nests.";
-                        case Modes.Goal.Samples: return "Stand on each green spot to take a sample.";
+                        case Modes.Goal.Nests: return "Destroy 9 nests, three at a time.";
+                        case Modes.Goal.Samples: return "Stand on each green spot to take 9 samples, three at a time.";
                         case Modes.Goal.Hunt: return "Hunt down the big ones.";
                         case Modes.Goal.Boss: return "Take down patient zero.";
                         default: return "Clear the street of zombies.";

@@ -117,6 +117,21 @@ namespace Redes.Player
             LastHitDirection = Vector3.up;
         }
 
+        /// <summary>Host: vuelve con una vida exacta (al pasar a manejar a un companero de la IA).</summary>
+        public void ReviveWith(int health)
+        {
+            if (!Object.HasStateAuthority) return;
+            CurrentHealth = Mathf.Clamp(health, 1, _maxHealth);
+            LastHitDirection = Vector3.up;
+        }
+
+        /// <summary>Host: cae sin contar como baja de nadie.</summary>
+        public void Vanish()
+        {
+            if (!Object.HasStateAuthority) return;
+            CurrentHealth = 0;
+        }
+
         public void Heal(int amount)
         {
             if (Object.HasStateAuthority && IsAlive) CurrentHealth = Mathf.Min(_maxHealth, CurrentHealth + amount);

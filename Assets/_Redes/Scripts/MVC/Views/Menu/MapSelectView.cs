@@ -26,6 +26,14 @@ namespace Redes.Views
             _open.Build(picked);
         }
 
+        /// <summary>Atras: cierra la seleccion si esta abierta.</summary>
+        public static bool CloseOpen()
+        {
+            if (_open == null) return false;
+            _open.Close();
+            return true;
+        }
+
         private void Build(Action<int> picked)
         {
             _picked = picked;

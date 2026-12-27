@@ -202,6 +202,7 @@ namespace Redes.Photon
                     {
                         Maps.MapDirector.Instance?.HostTick(Runner.DeltaTime);
                         Maps.Pickups.HostTick(this);
+                        TakeOverAllies();
                         if (MatchSetup.Zombies) { ReviveDowned(); _zombies.HostTick(); }
                         else { ReviveFallen(); Objectives.HostTick(this); }
                     }
@@ -217,6 +218,48 @@ namespace Redes.Photon
             var all = Redes.Player.PlayerRegistry.All;
             for (int i = 0; i < all.Count; i++)
                 if (all[i] != null && !all[i].Health.IsAlive && all[i].RespawnTimer.Expired(Runner)) Revive(all[i]);
+        }
+
+        private const float TakeOverSeconds = 1.2f;
+        private readonly float[] _fallenFor = new float[MatchSetup.MaxSoldiers];
+
+        /// <summary>
+        /// Una persona caida sigue jugando en el companero manejado por la IA mas cercano: ocupa su lugar y su vida,
+        /// y el que queda tirado es el de la IA.
+        /// </summary>
+        private void TakeOverAllies()
+        {
+            var all = Redes.Player.PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                NetworkPlayer down = all[i];
+                if (down == null || down.IsBot) continue;
+                if (down.Health.IsAlive) { _fallenFor[down.Seat] = 0f; continue; }
+                _fallenFor[down.Seat] += Runner.DeltaTime;
+                if (_fallenFor[down.Seat] < TakeOverSeconds) continue;
+
+                NetworkPlayer bot = null;
+                float best = float.MaxValue;
+                for (int k = 0; k < all.Count; k++)
+                {
+                    if (all[k] == null || !all[k].IsBot || !all[k].Health.IsAlive || !NetworkPlayer.Allied(all[k], down)) continue;
+                    float d = (all[k].transform.position - down.transform.position).sqrMagnitude;
+                    if (d < best) { best = d; bot = all[k]; }
+                }
+                if (bot == null) continue;   // sin IA viva: sigue la regla normal del modo
+
+                Vector3 fallen = down.transform.position, there = bot.transform.position;
+                int health = bot.Health.CurrentHealth;
+                Objectives.Dropped(this, bot);
+                bot.Movement.Place(fallen);
+                bot.Health.Vanish();
+                if (!MatchSetup.Zombies) bot.RespawnTimer = TickTimer.CreateFromSeconds(Runner, RespawnSeconds);
+                down.RespawnTimer = default;
+                down.Reviving = 0f;
+                down.Movement.Place(there);
+                down.Health.ReviveWith(health);
+                _fallenFor[down.Seat] = 0f;
+            }
         }
 
         private const float ReviveRadius = 2.8f, ReviveSeconds = 2.5f;

@@ -25,7 +25,16 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 .zone.on .base{border-color:#fff}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{50%{opacity:.45}}
+#nav{position:fixed;left:8px;top:8px;display:flex;gap:8px;z-index:8}
+#nav button,#menu button{font:700 20px sans-serif;color:#fff;border:2px solid rgba(255,255,255,.5);border-radius:10px;background:rgba(16,21,31,.6);touch-action:manipulation;cursor:pointer}
+#nav button{width:46px;height:46px;padding:0}
+#menu{position:fixed;left:0;top:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,13,20,.88);color:#fff;font:700 26px sans-serif;z-index:9}
+#menu.open{display:flex}
+#menu button{width:min(320px,80vw);padding:14px}
 </style></head><body>
+<div id="nav"><button id="back" aria-label="Back">&#8592;</button><button id="opts" aria-label="Options">&#9881;</button></div>
+<div id="menu" role="dialog" aria-label="Menu"><div>MENU</div>
+<button data-do="resume">RESUME</button><button data-do="main">MAIN MENU</button><button data-do="full">FULL SCREEN</button><button data-do="sound">SOUND: ON</button></div>
 <canvas id="unity" tabindex="-1"></canvas>
 <div class="zone" id="move"><div class="base"></div><div class="knob"></div></div>
 <div class="zone" id="fire"><div class="base"></div><div class="knob"></div></div>
@@ -36,7 +45,8 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 <div id="load"><div class="spin"></div><b>ARENA DUEL</b><div class="bar"><i></i></div><span id="pct">Cargando…</span></div>
 <script>
 var q = location.search;
-var touch = /Android|iPhone|iPad/i.test(navigator.userAgent) || /[?&]touch=1/.test(q);
+// iPadOS se presenta como Mac: se lo reconoce por la pantalla tactil.
+var touch = /Android|iPhone|iPad/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || /[?&]touch=1/.test(q);
 window.tabletInput = { touch: touch, a: [0, 0, 0, 0, 0, 0, 0, 0] };
 
 // ---- sticks ----
@@ -127,6 +137,47 @@ window.perfReport = function () {
 };
 var msg = document.getElementById('msg');
 if (/[?&]hud=1/.test(q)) setInterval(function () { var r = perfReport(); var f = frames.slice(-30), sum = f.reduce(function (a, b) { return a + b; }, 0); if (r) msg.textContent = (1000 * f.length / sum).toFixed(1) + ' fps  p95 ' + r.p95 + ' ms'; }, 1000);
+
+// ---- atras, opciones y sonido ----
+var menu = document.getElementById('menu'), muted = false, audio = [];
+['AudioContext', 'webkitAudioContext'].forEach(function (name) {
+  var Real = window[name]; if (!Real) return;
+  window[name] = function (o) {
+    var c = new Real(o), resume = c.resume.bind(c);
+    c.resume = function () { return muted ? Promise.resolve() : resume(); };
+    audio.push(c); return c;
+  };
+  window[name].prototype = Real.prototype;
+});
+window.openMenu = function () { menu.classList.add('open'); };
+function closeMenu() { menu.classList.remove('open'); }
+function back() {
+  if (menu.classList.contains('open')) closeMenu();
+  else if (window.unity && window.unityNav) window.unity.SendMessage('[Nav]', 'Back');
+  else openMenu();
+}
+// El atras del navegador o del telefono no sale del juego: siempre queda una entrada de guarda en el historial.
+function guard() { if (!history.state || !history.state.arena) history.pushState({ arena: 1 }, ''); }
+guard();
+addEventListener('popstate', function () { guard(); back(); });
+['pointerdown', 'keydown'].forEach(function (e) { addEventListener(e, guard, true); });
+addEventListener('keydown', function (e) { if (e.key === 'Escape') back(); });
+document.getElementById('back').onclick = back;
+document.getElementById('opts').onclick = function () { if (menu.classList.contains('open')) closeMenu(); else openMenu(); };
+menu.addEventListener('click', function (e) {
+  var what = e.target.getAttribute('data-do'); if (!what) return;
+  if (what === 'sound') {
+    muted = !muted; e.target.textContent = 'SOUND: ' + (muted ? 'OFF' : 'ON');
+    audio.forEach(function (c) { if (muted) c.suspend(); else c.resume(); });
+    return;
+  }
+  closeMenu();
+  if (what === 'main') { if (window.unity && window.unityNav) window.unity.SendMessage('[Nav]', 'ToMenu'); else location.reload(); }
+  if (what === 'full') {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+  }
+});
 
 // ---- Unity ----
 var canvas = document.getElementById('unity');
