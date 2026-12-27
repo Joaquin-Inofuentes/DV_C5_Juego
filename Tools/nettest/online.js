@@ -54,6 +54,14 @@ async function room(query) {
     await click(guest, 640, y);
     if (await until(host, /Player .* joined/, 25, 2)) { joined = true; break; }
   }
+  if (joined) {
+    await sleep(3000);
+    await shot(host, 'sala_antes_de_start');
+    for (const y of [685, 670, 700]) {        // START NOW: la sala no se llena con 2 de 4
+      await click(host, 640, y, 500);
+      if (await until(host, /Phase -> (Countdown|Playing)/, 8)) break;
+    }
+  }
   return { host, guest, created, joined };
 }
 
