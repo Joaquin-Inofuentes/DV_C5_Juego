@@ -77,6 +77,7 @@ namespace Redes.Photon
                 {
                     // En equipos lentos el primer intento puede caer mientras el navegador esta trabado: se reintenta.
                     RedesLog.Warn(RedesLog.LOBBY, $"Lobby join failed ({result.ShutdownReason}), retrying");
+                    FindAnyObjectByType<GameFlowController>()?.ShowServersUnreachable();
                     DestroyRunner(ref _lobbyRunner);
                     if (!_isInSession) Invoke(nameof(StartLobbyWatch), LobbyRetryDelay * 2f);
                 }

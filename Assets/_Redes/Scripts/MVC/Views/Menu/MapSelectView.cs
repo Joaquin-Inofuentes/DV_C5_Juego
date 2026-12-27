@@ -69,7 +69,7 @@ namespace Redes.Views
             for (int i = 0; i < 8; i++)
             {
                 Mode option = (Mode)i;
-                Choice(MatchSetup.Name(option), mode == option, new Vector2(-246f + (i % 4) * 212f, i < 4 ? 263f : 198f), new Vector2(204f, 62f), 21,
+                Choice(MatchSetup.Name(option), mode == option, new Vector2(-246f + (i % 4) * 212f, i < 4 ? 263f : 198f), new Vector2(204f, 62f), 19,
                     () => MatchSetup.Selected = option);
             }
 

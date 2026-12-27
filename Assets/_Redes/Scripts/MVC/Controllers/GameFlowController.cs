@@ -291,9 +291,28 @@ namespace Redes.Controllers
             if (_lobbyView == null || _model.Phase != GamePhase.Lobby) return;
 
             _lobbyView.PopulateRooms(sessions, JoinRoom);
-            _lobbyView.ShowStatus(sessions != null && sessions.Count > 0
-                ? "Join or create a room"
-                : "Looking for rooms...");
+            if (Time.unscaledTime >= _errorUntil)
+                _lobbyView.ShowStatus(sessions != null && sessions.Count > 0
+                    ? "Join or create a room"
+                    : "Looking for rooms...");
+        }
+
+        private static float _errorUntil;   // un error queda a la vista unos segundos (tambien tras recargar la escena)
+
+        /// <summary>La lista de salas no responde: se avisa en el lobby mientras se reintenta.</summary>
+        public void ShowServersUnreachable()
+        {
+            if (_model.Phase == GamePhase.Lobby && Time.unscaledTime >= _errorUntil)
+                _lobbyView?.ShowStatus("Can't reach the servers. Retrying...");
+        }
+
+        private static string Explain(string reason)
+        {
+            if (reason.Contains("DisconnectedByPluginLogic") || reason.Contains("ShutdownReason.Ok")) return "Match ended. Back in the lobby.";
+            if (reason.Contains("GameIsFull")) return "That room is full.";
+            if (reason.Contains("GameNotFound") || reason.Contains("GameClosed")) return "That room is no longer open.";
+            if (reason.StartsWith("Disconnected")) return "Connection lost. Back in the lobby.";
+            return "Couldn't connect. Check your internet and try again.";
         }
 
         private void HandleConnectionFailed(string reason)
@@ -304,9 +323,8 @@ namespace Redes.Controllers
             // Si ya se estaba dentro de la sala o jugando, la escena quedo sin arbitro ni soldados: se recarga.
             bool inside = _model.Phase == GamePhase.WaitingForPlayers || _model.Phase == GamePhase.Playing || _model.Phase == GamePhase.Finished;
             _model.SetPhase(GamePhase.Lobby);
-            _pendingStatusMessage = reason.Contains("DisconnectedByPluginLogic") || reason.Contains("ShutdownReason.Ok")
-                ? "Match ended. Back in the lobby."
-                : $"Error: {reason}";
+            _pendingStatusMessage = Explain(reason);
+            _errorUntil = Time.unscaledTime + 8f;
             _lobbyView?.ShowStatus(_pendingStatusMessage);
             _lobbyView?.ShowButtons();
             if (inside)
