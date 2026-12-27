@@ -354,7 +354,7 @@ namespace Redes.Views
             rect.anchorMin = rect.anchorMax = rect.pivot = corner;
             _score.alignment = corner.x < 1f ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
             rect.sizeDelta = new Vector2(MatchSetup.War ? 620f : 220f, high);
-            rect.anchoredPosition = !SplitScreen.Split ? new Vector2(-10f, -96f) : SplitScreen.Stacked ? new Vector2(-8f, -66f) : new Vector2(0f, -96f);
+            rect.anchoredPosition = !SplitScreen.Split ? new Vector2(-10f, -96f) : SplitScreen.Stacked ? new Vector2(-8f, -51f - high / 2f) : new Vector2(0f, -96f);
 
             var plate = _scorePlate.rectTransform;
             float width = _score.preferredWidth + 14f;

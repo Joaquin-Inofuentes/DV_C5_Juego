@@ -93,7 +93,7 @@ namespace Redes.Views
             else if (MatchSetup.IsWar(mode))
                 Label(_panel, mode == Mode.Moba
                     ? "Two lanes, creep waves and towers.\nBreak a tower to open the enemy base, then destroy it.\nYour team levels up with every kill."
-                    : "Hold the three points to earn gold and buy troops.\nOrders: ATTACK, CAPTURE or FOLLOW ME.\nTroops break the tower, then the base.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 140f));
+                    : "Hold the three points to earn gold and buy troops.\n" + (Redes.Photon.TouchSticks.Active ? "Orders: ATTACK, CAPTURE or FOLLOW ME." : "Keys: 1 SOLDIER, 2 TANK, 3 ORDER (attack / capture / follow me).") + "\nTroops break the tower, then the base.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 140f));
             else if (mode == Mode.Escort)
                 Label(_panel, "Blue keeps next to the limo so it advances through the fields.\nRed stops it: destroy it or hold until time runs out.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 120f));
             else

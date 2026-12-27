@@ -185,7 +185,7 @@ menu.addEventListener('click', function (e) {
   if (what === 'main') { if (window.unity && window.unityNav) window.unity.SendMessage('[Nav]', 'ToMenu'); else location.reload(); }
   if (what === 'full') {
     if (document.fullscreenElement) document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(function () { if (touch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); }).catch(function () {});
   }
 });
 
