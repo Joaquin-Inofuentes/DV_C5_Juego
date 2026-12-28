@@ -19,6 +19,9 @@ const server = http.createServer((q, r) => {
 const results = [], seen = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// Lista de salas propia de esta corrida: la prueba nunca entra en la partida de una persona.
+const LOBBY = 'prueba' + (process.env.GITHUB_RUN_ID || Date.now());
+
 // Un navegador por jugador: una pestana oculta se frena y falsearia la prueba.
 async function player(name, query) {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -34,7 +37,7 @@ async function player(name, query) {
     window.requestAnimationFrame = f => raf(t => { if (!window.__hidden) f(t); });
     Object.defineProperty(document, 'hidden', { get: () => window.__hidden });
   });
-  await page.goto('http://localhost:8123/?verbose=1' + (query || ''));
+  await page.goto('http://localhost:8123/?verbose=1&sala=' + LOBBY + (query || ''));
   await page.waitForFunction('window.ready', null, { timeout: 180000 });
   await sleep(8000);
   return p;

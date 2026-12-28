@@ -35,6 +35,15 @@ namespace Redes.Photon
 
         public static HostNetworkService Instance { get; private set; }
 
+        // Las pruebas automaticas usan ?sala=xxx: ven una lista de salas aparte y no entran en partidas de personas.
+        private static readonly string TestLobby = LobbyFromUrl();
+
+        private static string LobbyFromUrl()
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(Application.absoluteURL ?? string.Empty, "[?&]sala=([A-Za-z0-9_-]+)");
+            return match.Success ? match.Groups[1].Value : null;
+        }
+
         public bool IsRunning { get; private set; }
         public int ConnectedPlayers { get; private set; }
         public NetworkRunner Runner => _gameRunner;
@@ -70,7 +79,7 @@ namespace Redes.Photon
             NetworkRunner lobby = _lobbyRunner;
             try
             {
-                StartGameResult result = await lobby.JoinSessionLobby(SessionLobby.ClientServer);
+                StartGameResult result = await lobby.JoinSessionLobby(TestLobby == null ? SessionLobby.ClientServer : SessionLobby.Custom, TestLobby);
                 if (this == null || lobby != _lobbyRunner) return;   // ya se lo reemplazo o se entro a una sala
 
                 if (!result.Ok)
@@ -114,6 +123,7 @@ namespace Redes.Photon
             {
                 GameMode = mode,
                 SessionName = sessionName,
+                CustomLobbyName = TestLobby,
                 SceneManager = sceneManager,
                 ObjectProvider = _gameRunner.gameObject.AddComponent<PooledObjectProvider>()
             };
