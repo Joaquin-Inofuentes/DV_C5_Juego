@@ -24,7 +24,7 @@ async function player(name, query) {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const p = { name, browser, page, log: [] };
-  page.on('console', m => p.log.push(m.text().slice(0, 220)));
+  page.on('console', m => p.log.push(m.text().slice(0, /Exception/.test(m.text()) ? 1500 : 220)));
   page.on('pageerror', e => p.log.push('PAGEERR ' + e.message));
   seen.push(p);
   // Imita una pestana oculta: el navegador deja de dar cuadros y marca document.hidden.
@@ -95,7 +95,7 @@ async function scenario(name, run) {
     for (const p of seen.splice(0)) {
       fs.writeFileSync(`${out}/${name}_${p.name}.log`, p.log.join('\n'));
       const errors = p.log.filter(x => /PAGEERR|Exception|NullReference/.test(x));
-      check(`${name}: ${p.name} sin excepciones`, errors.length === 0, errors.slice(0, 2).join(' | '));
+      check(`${name}: ${p.name} sin excepciones`, errors.length === 0, errors.slice(0, 2).join(' | ').slice(0, 1800));
       await close(p);
     }
   }

@@ -27,7 +27,8 @@ namespace Redes.Player
         private PlayerEventBus _playerEventBus;
         private int _lastHealth = GameConstants.DEFAULT_MAX_HEALTH;
 
-        public bool IsAlive => CurrentHealth > 0;
+        // Un soldado recien eliminado conserva su colision hasta el fin del cuadro: una bala puede preguntarle.
+        public bool IsAlive => Object != null && Object.IsValid && CurrentHealth > 0;
 
         public event System.Action<int> OnHealthChanged;
 
