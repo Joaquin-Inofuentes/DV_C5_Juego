@@ -53,6 +53,11 @@ namespace Redes.Photon
         [Networked] public int ScoreRed { get; set; }
         [Networked] public int Level { get; set; }
         [Networked] public NetworkBool StartRequested { get; set; }
+        [Networked] private TickTimer AutoStart { get; set; }
+        private const float AutoStartSeconds = 10f;
+
+        /// <summary>Segundos para que la sala arranque sola; 0 si no hay cuenta.</summary>
+        public int StartsIn => Phase == MatchPhase.WaitingForPlayers && AutoStart.IsRunning ? Mathf.CeilToInt(AutoStart.RemainingTime(Runner) ?? 0f) : 0;
 
         // Capturar la bandera: una por equipo (0 azul, 1 roja). Carrier = puesto + 1, 0 = nadie.
         [Networked, Capacity(2)] public NetworkArray<Vector3> FlagSpots => default;
@@ -202,6 +207,13 @@ namespace Redes.Photon
             switch (Phase)
             {
                 case MatchPhase.WaitingForPlayers:
+                    // Con dos personas en la sala no hace falta que nadie pulse nada: arranca sola.
+                    if (!SplitScreen.Enabled && !StartRequested)
+                    {
+                        if (Humans < 2) AutoStart = default;
+                        else if (!AutoStart.IsRunning) AutoStart = TickTimer.CreateFromSeconds(Runner, AutoStartSeconds);
+                        else if (AutoStart.Expired(Runner)) StartRequested = true;
+                    }
                     bool ready = SplitScreen.Enabled ? Redes.Player.PlayerRegistry.All.Count > 0 : StartRequested || Humans >= MatchSetup.Size;
                     if (!ready || CinematicView.Busy) { _readySince = -1f; break; }
                     if (_readySince < 0f)
@@ -470,8 +482,22 @@ namespace Redes.Photon
             then();
         }
 
+        private static readonly bool Audit = RedesLog.HasArgument("-verbose");
+        private float _nextSnapshot;
+
+        /// <summary>Lo que cada jugador ve; la prueba en linea compara el del invitado con el del anfitrion.</summary>
+        private void Snapshot()
+        {
+            if (!Audit || Time.unscaledTime < _nextSnapshot) return;
+            _nextSnapshot = Time.unscaledTime + 3f;
+            string roster = string.Join(",", Redes.Player.PlayerRegistry.All.Where(p => p != null).OrderBy(p => p.Seat)
+                .Select(p => $"{p.Seat}:{p.Nickname}:{p.Team}"));
+            RedesLog.Info(RedesLog.SYNC, $"SNAP mode={MatchSetup.Active} size={MatchSetup.Size} map={Maps.MapDefs.Active} phase={Phase} score={ScoreBlue}-{ScoreRed} roster={roster}");
+        }
+
         public override void Render()
         {
+            Snapshot();
             if (Beat != _heard)
             {
                 _heard = Beat;

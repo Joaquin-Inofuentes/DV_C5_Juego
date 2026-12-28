@@ -82,6 +82,8 @@ namespace Redes.Player
         private void RpcSetNickname(string nickname)
         {
             // Host resolves duplicates so every player ends up with a unique nickname.
+            nickname = MatchSetup.CleanName(nickname);
+            if (nickname.Length == 0) nickname = $"Player {Object.InputAuthority.PlayerId}";
             string finalNickname = nickname;
             int attempts = 1;
             while (IsNicknameTaken(finalNickname))

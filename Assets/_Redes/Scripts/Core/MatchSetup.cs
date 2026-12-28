@@ -31,6 +31,19 @@ namespace Redes.Core
 
         public static string Name(Mode mode) => Names[(int)mode];
 
+        public const int MaxNameLength = 14;   // la red guarda 16 y los repetidos agregan " 2"
+
+        /// <summary>Nombre que se puede mostrar y mandar: sin etiquetas, emojis ni '#', y corto.</summary>
+        public static string CleanName(string name)
+        {
+            if (name == null) return "";
+            var clean = new System.Text.StringBuilder();
+            foreach (char c in name)
+                if (!char.IsControl(c) && !char.IsSurrogate(c) && c != '<' && c != '>' && c != '#') clean.Append(c);
+            string result = clean.ToString().Trim();
+            return result.Length > MaxNameLength ? result.Substring(0, MaxNameLength).Trim() : result;
+        }
+
         public static bool IsZombies(Mode mode) => mode == Mode.Survival || mode == Mode.Campaign;
         public static bool Zombies => IsZombies(Active);
         public static bool IsWar(Mode mode) => mode == Mode.Moba || mode == Mode.Rts;

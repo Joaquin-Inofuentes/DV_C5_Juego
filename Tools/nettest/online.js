@@ -27,6 +27,13 @@ async function player(name, query) {
   page.on('console', m => p.log.push(m.text().slice(0, 220)));
   page.on('pageerror', e => p.log.push('PAGEERR ' + e.message));
   seen.push(p);
+  // Imita una pestana oculta: el navegador deja de dar cuadros y marca document.hidden.
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    window.__hidden = false;
+    window.requestAnimationFrame = f => raf(t => { if (!window.__hidden) f(t); });
+    Object.defineProperty(document, 'hidden', { get: () => window.__hidden });
+  });
   await page.goto('http://localhost:8123/?verbose=1' + (query || ''));
   await page.waitForFunction('window.ready', null, { timeout: 180000 });
   await sleep(8000);
@@ -42,12 +49,27 @@ async function until(p, re, seconds, times = 1) {
 function check(name, ok, detail) { results.push({ name, ok, detail: detail || '' }); console.log((ok ? 'OK    ' : 'FALLA ') + name + ' ' + (detail || '')); }
 const close = p => p.browser.close().catch(() => {});
 
-async function room(query) {
+const hide = (p, hidden) => p.page.evaluate(h => { window.__hidden = h; document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+
+// El invitado tiene que ver lo mismo que el anfitrion: nombres, equipos, puestos, fase y marcador.
+async function inSync(label, host, guest) {
+  const last = p => p.log.filter(x => x.includes('SNAP ')).slice(-3).map(x => x.slice(x.indexOf('SNAP ')).trim());
+  let a = [], b = [], ok = false;
+  for (let t = 0; t < 8 && !ok; t++) {
+    a = last(host); b = last(guest);
+    ok = b.some(x => a.includes(x));
+    if (!ok) await sleep(1500);
+  }
+  check(`${label}: ${guest.name} ve lo mismo que el anfitrion`, ok, ok ? '' : `anfitrion[${a.at(-1)}] invitado[${b.at(-1)}]`);
+}
+
+async function room(query, { start = true, guestQuery = '', hideHost = false } = {}) {
   const host = await player('anfitrion', query);
   await click(host, 640, 387, 8000);          // PLAY ONLINE
   await click(host, 640, 527);                // CREATE ROOM
   const created = await until(host, /Phase -> WaitingForPlayers/, 45);
-  const guest = await player('invitado');
+  if (hideHost) await hide(host, true);
+  const guest = await player('invitado', guestQuery);
   await click(guest, 640, 387, 10000);
   await shot(guest, 'lista_de_salas');
   let joined = false;
@@ -55,7 +77,7 @@ async function room(query) {
     await click(guest, 640, y);
     if (await until(host, /Player .* joined/, 25, 2)) { joined = true; break; }
   }
-  if (joined) {
+  if (joined && start) {
     await sleep(3000);
     await shot(host, 'sala_antes_de_start');
     for (const y of [685, 670, 700]) {        // START NOW: la sala no se llena con 2 de 4
@@ -122,6 +144,7 @@ async function threePlayers(mode) {
   for (const p of all) check(`${name}: arranca en ${p.name}`, await until(p, /Phase -> Playing/, 60));
   await Promise.all(all.map(playAround));
   await sleep(20000);
+  for (const g of guests) await inSync(name, host, g);
   for (const p of all) {
     await shot(p, `${name}_${p.name}`);
     const lost = p.log.filter(x => /Game Network Runner' shut down|Connection failed/.test(x));
@@ -169,6 +192,38 @@ async function threePlayers(mode) {
     const before = count(guest, /Watching the session list/);
     check('el invitado vuelve a mirar la lista de salas', before >= 2, 'veces: ' + before);
   });
+
+  await scenario('arranque_solo', async () => {
+    const { host, guest, joined } = await room('', { start: false });
+    check('sin pulsar nada: el invitado entra', joined);
+    check('sin pulsar nada: la partida arranca en los dos', await until(host, /Phase -> Playing/, 45) && await until(guest, /Phase -> Playing/, 30));
+    await sleep(8000);
+    await inSync('arranque solo', host, guest);
+  });
+
+  await scenario('anfitrion_oculto', async () => {
+    const { host, guest, joined } = await room('', { start: false, hideHost: true });
+    check('anfitrion con la pestana oculta: el invitado entra', joined);
+    check('anfitrion con la pestana oculta: la partida arranca', await until(guest, /Phase -> Playing/, 60));
+    await hide(host, false);
+    await sleep(8000);
+    await inSync('tras volver a la pestana', host, guest);
+  });
+
+  // Nombres que rompian: etiquetas, emojis, '#', muy largos y repetidos.
+  const names = { etiquetas: '<b><size=90>Ana', emoji_y_numeral: 'Juan\u{1F600}#1', largo: 'Maximiliano El Destructor Supremo De Todos Los Tiempos '.repeat(12), reservado: 'BOT 2' };
+  for (const [label, value] of Object.entries(names)) {
+    await scenario('nombre_' + label, async () => {
+      const query = '&nombre=' + encodeURIComponent(value);
+      const { host, guest, joined } = await room(query, { start: false, guestQuery: query });
+      check(`nombre ${label}: el invitado entra con el mismo nombre`, joined);
+      check(`nombre ${label}: arranca`, await until(guest, /Phase -> Playing/, 60));
+      await sleep(8000);
+      await inSync(`nombre ${label}`, host, guest);
+      await shot(guest, 'nombre_' + label);
+      console.log(label, (guest.log.filter(x => x.includes('SNAP ')).at(-1) || '').split('roster=')[1]);
+    });
+  }
 
   await scenario('revancha', async () => {
     const { host, guest, joined } = await room('&auto=1');

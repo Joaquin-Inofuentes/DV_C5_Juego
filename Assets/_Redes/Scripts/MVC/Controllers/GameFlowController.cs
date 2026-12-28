@@ -201,7 +201,7 @@ namespace Redes.Controllers
                 return false;
             }
 
-            string username = _lobbyView.Username?.Trim();
+            string username = MatchSetup.CleanName(_lobbyView.Username);
             if (string.IsNullOrEmpty(username) || username == InvalidUsername)
             {
                 _lobbyView.ShowStatus("Enter a name first");

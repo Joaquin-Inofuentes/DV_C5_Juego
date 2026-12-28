@@ -40,6 +40,13 @@ namespace Redes.Views
             if (_usernameInput != null && (string.IsNullOrEmpty(_usernameInput.text) || _usernameInput.text == "Username"))
                 _usernameInput.text = (Redes.Photon.TouchSticks.Active ? "Tablet" : "PC") + UnityEngine.Random.Range(10, 99);
 
+            if (_usernameInput != null)
+            {
+                _usernameInput.characterLimit = MatchSetup.MaxNameLength;
+                string preset = RedesLog.ReadArgument("-nombre");   // atajo de pruebas: ?nombre=...
+                if (preset != null) { _usernameInput.characterLimit = 0; _usernameInput.text = preset; }
+            }
+
             if (_backButton != null) _backButton.onClick.AddListener(() => OnBackClicked?.Invoke());
             BuildMapButton();
         }
@@ -108,7 +115,11 @@ namespace Redes.Views
             {
                 _playerCountText.alignment = TextAnchor.UpperCenter;   // las lineas crecen hacia abajo, sin pisar el titulo
                 _playerCountText.verticalOverflow = VerticalWrapMode.Overflow;
-                    _playerCountText.text = $"Players: {_count}/{MatchSetup.Size}\n{MatchSetup.Name(MatchSetup.Active)}\nAI fills empty seats";
+                    {
+                    int left = match.StartsIn;
+                    string next = match.StartRequested ? "Starting..." : left > 0 ? $"Starting in {left}..." : "Waiting for players. AI fills empty seats";
+                    _playerCountText.text = $"Players: {_count}/{MatchSetup.Size}\n{MatchSetup.Name(MatchSetup.Active)}\n{next}";
+                }
             }
         }
 

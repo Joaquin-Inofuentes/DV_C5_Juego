@@ -221,6 +221,31 @@ function size() {
   canvas.width = Math.round(innerWidth * k); canvas.height = Math.round(innerHeight * k);
 }
 size(); addEventListener('resize', size);
+// Con la pestaña oculta el navegador no pide cuadros: el anfitrion se congelaba y la sala no arrancaba.
+// Un Worker (sus temporizadores no se frenan) sigue dando cuadros hasta que la pestaña vuelve.
+(function () {
+  if (!window.Worker) return;
+  var native = window.requestAnimationFrame.bind(window), pending = new Map(), last = 0;
+  var worker = new Worker(URL.createObjectURL(new Blob(['onmessage=function(){setTimeout(function(){postMessage(0)},50)}'])));
+  var waiting = false;
+  function run(id) { var f = pending.get(id); if (f) { pending.delete(id); f(performance.now()); } }
+  function beat() { if (!waiting) { waiting = true; worker.postMessage(0); } }
+  worker.onmessage = function () {
+    waiting = false;
+    if (!document.hidden) return;
+    Array.from(pending.keys()).forEach(run);
+    beat();
+  };
+  window.requestAnimationFrame = function (f) {
+    var id = ++last; pending.set(id, f);
+    if (document.hidden) beat(); else native(function () { run(id); });
+    return id;
+  };
+  window.cancelAnimationFrame = function (id) { pending.delete(id); };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) beat(); else pending.forEach(function (f, id) { native(function () { run(id); }); });
+  });
+})();
 var s = document.createElement('script');
 s.src = 'Build/{{{ LOADER_FILENAME }}}';
 s.onload = function () {
