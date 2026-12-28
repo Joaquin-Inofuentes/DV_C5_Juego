@@ -214,11 +214,14 @@ namespace Redes.Photon
             var kind = Campaign.At(match.Level).Goal;
             switch (kind)
             {
-                case Redes.Modes.Goal.Code: return false;   // el codigo lo resuelven las personas
+                case Redes.Modes.Goal.Code:
+                    // El codigo lo resuelven las personas; la IA solo lo hace por la persona cuando se prueba con -auto.
+                    if (self.IsBot) return false;
+                    goal = match.MissionSpots[Zombies.CodeColor(match.PuzzleSeed, match.PuzzleStep)];
+                    near = 0.6f;
+                    return goal != Vector3.zero;
                 case Redes.Modes.Goal.Plates:
-                    // Las personas van a la primera placa libre; cada IA toma una de las otras.
-                    goal = match.MissionSpots[1 + self.Seat % 2];
-                    if (goal == Vector3.zero) goal = match.MissionSpots[0];
+                    goal = Plate(self, match);
                     near = 0.6f;
                     return goal != Vector3.zero;
                 case Redes.Modes.Goal.Carry:
@@ -240,6 +243,32 @@ namespace Redes.Photon
             }
             if (kind == Redes.Modes.Goal.Samples) near = 0.6f;
             return best < float.MaxValue;
+        }
+
+        /// <summary>Cada IA va a una placa que no este pisando una persona: se elija cual se elija, quedan cubiertas.</summary>
+        private static Vector3 Plate(NetworkPlayer self, MatchNetworkController match)
+        {
+            if (!self.IsBot) return match.MissionSpots[0];   // solo con -auto
+            var all = PlayerRegistry.All;
+            int rank = 0;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && all[i].IsBot && all[i].Infected == 0 && all[i].Health.IsAlive && all[i].Seat < self.Seat) rank++;
+            Vector3 first = default;
+            int free = 0;
+            for (int pass = 0; pass < 2; pass++)
+                for (int s = 0; s < 3; s++)
+                {
+                    Vector3 spot = match.MissionSpots[s];
+                    if (spot == Vector3.zero) continue;
+                    bool taken = false;
+                    for (int i = 0; i < all.Count; i++)
+                        taken |= all[i] != null && !all[i].IsBot && all[i].Health.IsAlive && Flat(all[i].transform.position - spot).magnitude < 1.8f;
+                    if (taken) continue;
+                    if (pass == 0) free++;
+                    else if (rank % Mathf.Max(1, free) == 0) return spot;
+                    else rank--;
+                }
+            return first;
         }
 
         /// <summary>El enemigo mas cercano: soldado rival, zombie o (para los rojos en la escolta) la limusina.</summary>
