@@ -83,7 +83,7 @@ namespace Redes.Modes
         private int Size => MatchSetup.Size;
         private Rule Rule => (Rule)_match.Rule;
         // La campana dura el triple: menos zombis a la vez, mas espaciados y que pegan menos, o nadie llega al final.
-        private int Cap => _chapter != null ? Mathf.Min(Slots, _chapter.Goal == Goal.Hunt || _chapter.Goal == Goal.Boss || _chapter.Goal >= Goal.Plates ? 2 + 2 * Size : 4 + 2 * Size) : Mathf.Min(Slots, 6 + 4 * Size);
+        private int Cap => MatchSetup.Active == Mode.Versus ? Modes.Versus.Commons * 2 : _chapter != null ? Mathf.Min(Slots, _chapter.Goal == Goal.Hunt || _chapter.Goal == Goal.Boss || _chapter.Goal >= Goal.Plates ? 2 + 2 * Size : 4 + 2 * Size) : Mathf.Min(Slots, 6 + 4 * Size);
         private int Count(int zombies) => Mathf.RoundToInt(zombies * (0.55f + 0.2f * Size));
         private int Tier => _chapter != null ? _chapter.Tier : _match.Wave;
         private int BossKind => _chapter != null ? _chapter.Boss : (Mathf.Max(0, _match.Wave / 5 - 1) % 4) switch { 1 => Enemies.Matriarch, 2 => Enemies.Warden, 3 => Enemies.AshKing, _ => Enemies.Zero };
@@ -874,6 +874,7 @@ namespace Redes.Modes
         private void Hurt(NetworkPlayer p, int damage, Vector3 direction)
         {
             if (damage <= 0) return;
+            if (MatchSetup.Active == Mode.Versus) damage = Mathf.Max(1, Mathf.RoundToInt(damage * Modes.Versus.Hurt));
             if (Survivor.Has(p, Card.Thick)) damage = Mathf.Max(1, damage * 3 / 4);
             p.Health.TakeHazard(damage, direction);
         }

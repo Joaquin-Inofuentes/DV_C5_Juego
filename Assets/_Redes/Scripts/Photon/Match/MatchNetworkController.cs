@@ -455,6 +455,7 @@ namespace Redes.Photon
         public void Finish(PlayerTeam winnerTeam, int winnerSeat, bool draw)
         {
             if (Phase != MatchPhase.Playing) return;
+            float played = Elapsed;
             string report = MatchSetup.Active == Mode.Campaign ? CampaignReport(winnerTeam == PlayerTeam.Blue) : "";
             EnterPhase(MatchPhase.Finished, 0f);
 
@@ -462,7 +463,7 @@ namespace Redes.Photon
             if (MatchSetup.Active == Mode.Versus)
             {
                 _nextSides = 1 - Sides;
-                RedesLog.Warn(RedesLog.MATCH, $"[BAL] versus winner={(won ? "SURVIVORS" : "INFECTED")} t={Elapsed:0} size={MatchSetup.Size} survivors={Versus.Living}");
+                RedesLog.Warn(RedesLog.MATCH, $"[BAL] versus winner={(won ? "SURVIVORS" : "INFECTED")} t={played:0} size={MatchSetup.Size} survivors={Versus.Living}");
             }
             if (MatchSetup.Active == Mode.Campaign && won) {
                 MatchSetup.Level = (Level + 1) % MatchSetup.CampaignLevels;
