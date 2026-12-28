@@ -190,7 +190,25 @@ menu.addEventListener('click', function (e) {
 });
 
 // ---- mando del RTS: el bit queda puesto un momento para que lo lea el siguiente paso del juego ----
-window.showCommands = function (v) { window.commandBits = 0; document.getElementById('cmd').style.display = v ? 'flex' : 'none'; };
+var rtsButtons = document.getElementById('cmd').innerHTML, lastSpec = '';
+window.showCommands = function (v) {
+  var cmd = document.getElementById('cmd');
+  window.commandBits = 0; lastSpec = '';
+  cmd.innerHTML = rtsButtons; cmd.style.display = v ? 'flex' : 'none';
+};
+window.tabletLabels = function (spec) {
+  if (spec === lastSpec) return;
+  lastSpec = spec;
+  var cmd = document.getElementById('cmd');
+  cmd.textContent = '';
+  spec.split('|').forEach(function (item) {
+    var cut = item.indexOf(':'); if (cut < 0) return;
+    var b = document.createElement('button');
+    b.setAttribute('data-bit', item.slice(0, cut)); b.textContent = item.slice(cut + 1);
+    cmd.appendChild(b);
+  });
+  cmd.style.display = cmd.children.length ? 'flex' : 'none';
+};
 document.getElementById('cmd').addEventListener('pointerdown', function (e) {
   var bit = +e.target.getAttribute('data-bit'); if (!bit) return;
   e.preventDefault(); if (queued.length < 4) queued.push(bit); if (!pumping) pump();

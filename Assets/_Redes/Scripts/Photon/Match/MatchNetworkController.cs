@@ -90,7 +90,20 @@ namespace Redes.Photon
         [Networked] public float ObjectiveSeconds { get; set; }
         [Networked] public int MissionDone { get; set; }
         [Networked] public int Beat { get; set; }
-        [Networked, Capacity(3)] public NetworkArray<Vector3> MissionSpots => default;
+        [Networked, Capacity(4)] public NetworkArray<Vector3> MissionSpots => default;
+        [Networked, Capacity(Zombies.Pools)] public NetworkArray<int> PoolKinds => default;
+        [Networked, Capacity(Zombies.Pools)] public NetworkArray<Vector3> PoolSpots => default;
+        [Networked] public int Rule { get; set; }
+        [Networked] public int CardRound { get; set; }
+        [Networked] public int CallId { get; set; }
+        [Networked] public int CallCount { get; set; }
+        [Networked] public int PuzzleSeed { get; set; }
+        [Networked] public int PuzzleStep { get; set; }
+        [Networked] public Vector3 PingSpot { get; set; }
+        [Networked] public int PingCount { get; set; }
+        [Networked] public int BlastCount { get; set; }
+        private int _calls;
+        public Zombies Horde => _zombies;
         private int _heard;
 
         /// <summary>Segundos de pelea transcurridos; los peligros de los mapas se mueven con este reloj.</summary>
@@ -367,6 +380,8 @@ namespace Redes.Photon
             if (MatchSetup.Zombies)
             {
                 _downs++;
+                victim.Downs = Mathf.Min(victim.Downs + 1, Survivor.MaxDowns);
+                victim.HeldBy = 0;
                 bool anyone = false;
                 var all = Redes.Player.PlayerRegistry.All;
                 for (int i = 0; i < all.Count; i++) anyone |= all[i] != null && all[i].Health.IsAlive;
@@ -508,6 +523,12 @@ namespace Redes.Photon
                 _heard = Beat;
                 if (MatchSetup.Active == Mode.Campaign && Beat > 0 && Beat <= Campaign.At(Level).Beats.Length)
                     RadioView.Say(Campaign.At(Level).Beats[Beat - 1].Line);
+                if (CallCount != _calls)
+                {
+                    bool fresh = CallCount > _calls;
+                    _calls = CallCount;
+                    if (fresh && MatchSetup.Zombies && CallId > 0 && CallId < Zombies.Calls.Length) RadioView.Say(Zombies.Calls[CallId]);
+                }
             }
             if (Phase != _appliedPhase) ApplyPhase();
         }

@@ -23,6 +23,11 @@ namespace Redes.Photon
         /// <summary>Mando del RTS: comprar tropa, comprar blindado y cambiar la orden.</summary>
         BuySoldier = 5,
         BuyTank = 6,
-        Order = 7
+        Order = 7,
+        /// <summary>Supervivientes: usar el objeto, lanzar, empujar y marcar.</summary>
+        Use = 8,
+        Throw = 9,
+        Shove = 10,
+        Ping = 11
     }
 }

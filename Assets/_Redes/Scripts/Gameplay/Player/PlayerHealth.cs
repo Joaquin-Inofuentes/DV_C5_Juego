@@ -80,6 +80,10 @@ namespace Redes.Player
             DamageFlashView.Instance?.Flash();
         }
 
+        private NetworkPlayer _owner;
+        /// <summary>En los modos de zombies las cartas suben el tope y cada caida lo baja.</summary>
+        private int Cap => _owner != null || TryGetComponent(out _owner) ? Modes.Survivor.MaxHealth(_owner, _maxHealth) : _maxHealth;
+
         public override void Spawned()
         {
             if (Object.HasStateAuthority)
@@ -114,7 +118,7 @@ namespace Redes.Player
         public void Revive(float fraction = 1f)
         {
             if (!Object.HasStateAuthority) return;
-            CurrentHealth = Mathf.Max(1, Mathf.RoundToInt(_maxHealth * fraction));
+            CurrentHealth = Mathf.Max(1, Mathf.RoundToInt(Cap * fraction));
             LastHitDirection = Vector3.up;
         }
 
@@ -122,7 +126,7 @@ namespace Redes.Player
         public void ReviveWith(int health)
         {
             if (!Object.HasStateAuthority) return;
-            CurrentHealth = Mathf.Clamp(health, 1, _maxHealth);
+            CurrentHealth = Mathf.Clamp(health, 1, Cap);
             LastHitDirection = Vector3.up;
         }
 
@@ -135,7 +139,7 @@ namespace Redes.Player
 
         public void Heal(int amount)
         {
-            if (Object.HasStateAuthority && IsAlive) CurrentHealth = Mathf.Min(_maxHealth, CurrentHealth + amount);
+            if (Object.HasStateAuthority && IsAlive) CurrentHealth = Mathf.Max(CurrentHealth, Mathf.Min(Cap, CurrentHealth + amount));
         }
 
         public void TakeDamage(int amount, int attackerSeat)

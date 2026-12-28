@@ -110,6 +110,17 @@ namespace Redes.Player
                     wind = map.Wind();
                 }
 
+                if (MatchSetup.Zombies)
+                {
+                    if (_self.HeldBy != 0) moveVelocity = _self.Pull;   // lo tienen agarrado: va adonde lo llevan
+                    else
+                    {
+                        if (Modes.Survivor.Has(_self, Modes.Card.Swift)) moveVelocity *= 1.12f;
+                        if (_self.Slowed) moveVelocity *= 0.55f;
+                        if (_self.Carrying) moveVelocity *= 0.7f;
+                    }
+                }
+
                 Vector3 own = moveVelocity;   // lo que camina, sin el empuje del viento
                 moveVelocity += wind;
 

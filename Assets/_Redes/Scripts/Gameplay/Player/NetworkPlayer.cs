@@ -62,6 +62,35 @@ namespace Redes.Player
         /// <summary>Host: cuando vuelve a la pelea.</summary>
         [Networked] public TickTimer RespawnTimer { get; set; }
 
+        // ---- supervivientes (modos de zombies) ----
+        /// <summary>Hueco del zombie que lo tiene agarrado + 1; 0 = libre.</summary>
+        [Networked] public int HeldBy { get; set; }
+        /// <summary>Hacia donde lo arrastra mientras lo tiene.</summary>
+        [Networked] public Vector3 Pull { get; set; }
+        [Networked] public TickTimer SlowTimer { get; set; }
+        [Networked] public TickTimer BlindTimer { get; set; }
+        [Networked] private TickTimer ShoveTimer { get; set; }
+        [Networked] public int Carried { get; set; }
+        [Networked] public int Thrown { get; set; }
+        [Networked] public int CardBits { get; set; }
+        [Networked] public int PickedRound { get; set; }
+        [Networked] public int Downs { get; set; }
+        [Networked] public NetworkBool Carrying { get; set; }
+
+        public bool Slowed => Runner != null && !SlowTimer.ExpiredOrNotRunning(Runner);
+        public bool Blinded => Runner != null && !BlindTimer.ExpiredOrNotRunning(Runner);
+        public void Slow(float seconds) => SlowTimer = TickTimer.CreateFromSeconds(Runner, seconds);
+        public void Blind(float seconds) => BlindTimer = TickTimer.CreateFromSeconds(Runner, seconds);
+
+        public void ResetSurvivor()
+        {
+            HeldBy = CardBits = PickedRound = Downs = 0;
+            Carried = (int)Modes.Item.Pills;
+            Thrown = 0;
+            Carrying = false;
+            SlowTimer = BlindTimer = default;
+        }
+
         /// <summary>Companeros: no se hacen dano y la flecha no los marca.</summary>
         public static bool Allied(NetworkPlayer a, NetworkPlayer b) => a == b || (a.Team != PlayerTeam.None && a.Team == b.Team);
 
@@ -155,6 +184,36 @@ namespace Redes.Player
             }
         }
 
+        /// <summary>Host: botones de superviviente. Devuelve false si en este momento no puede disparar.</summary>
+        private bool Survive(NetworkInputData data, NetworkButtons pressed)
+        {
+            var match = MatchNetworkController.Instance;
+            if (!Object.HasStateAuthority || match == null) return HeldBy == 0 && !Carrying;
+
+            if (PickedRound < match.CardRound)
+            {
+                if (pressed.IsSet(InputButton.BuySoldier)) Modes.Survivor.Pick(match, this, 0);
+                else if (pressed.IsSet(InputButton.BuyTank)) Modes.Survivor.Pick(match, this, 1);
+                else if (pressed.IsSet(InputButton.Order)) Modes.Survivor.Pick(match, this, 2);
+            }
+            var aim = new Vector3(data.AimDirection.x, 0f, data.AimDirection.y);
+            if (pressed.IsSet(InputButton.Ping)) Modes.Survivor.Ping(match, aim);
+            if (HeldBy != 0)
+            {
+                if (pressed.IsSet(InputButton.Shove)) match.Horde?.Struggle(this);
+                return false;
+            }
+            if (pressed.IsSet(InputButton.Shove) && ShoveTimer.ExpiredOrNotRunning(Runner))
+            {
+                ShoveTimer = TickTimer.CreateFromSeconds(Runner, 1.2f);
+                match.Horde?.Shove(this);
+            }
+            if (pressed.IsSet(InputButton.Use)) Modes.Survivor.Use(this);
+            if (Carrying) return false;
+            if (pressed.IsSet(InputButton.Throw)) Modes.Survivor.Throw(match.Horde, this, aim);
+            return true;
+        }
+
         private void UpdateCamera()
         {
             if (Camera.main == null) return;
@@ -198,6 +257,8 @@ namespace Redes.Player
                 if (pressed.IsSet(InputButton.Order)) Modes.War.Command(this, InputButton.Order);
                 // Caido se sigue mandando tropas, pero no se dispara ni se recarga.
                 if (!_health.IsAlive) return;
+
+                if (MatchSetup.Zombies && !Survive(data, pressed)) return;
 
                 // La ametralladora dispara mientras se mantiene; las demas, por pulsacion.
                 if (pressed.IsSet(InputButton.Fire) || (_shooting.Weapon.Automatic && data.Buttons.IsSet(InputButton.Trigger)))

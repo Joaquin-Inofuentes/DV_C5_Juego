@@ -18,6 +18,7 @@ namespace Redes.Photon
         [DllImport("__Internal")] private static extern void TabletShowSticks(int mode);
         [DllImport("__Internal")] private static extern int TabletCommandBits();
         [DllImport("__Internal")] private static extern void TabletShowCommands(int visible);
+        [DllImport("__Internal")] private static extern void TabletLabels(string spec);
         [DllImport("__Internal")] private static extern void TabletCommandState(int gold, int army, int order);
 #else
         private static int TabletTouchActive() => 0;
@@ -25,6 +26,7 @@ namespace Redes.Photon
         private static void TabletShowSticks(int mode) { }
         private static int TabletCommandBits() => 0;
         private static void TabletShowCommands(int visible) { }
+        private static void TabletLabels(string spec) { }
         private static void TabletCommandState(int gold, int army, int order) { }
 #endif
         private const float FireThreshold = 0.45f;
@@ -45,9 +47,16 @@ namespace Redes.Photon
             data.Buttons.Set(InputButton.BuySoldier, (bits & 1) != 0 || Input.GetKey(KeyCode.Alpha1));
             data.Buttons.Set(InputButton.BuyTank, (bits & 2) != 0 || Input.GetKey(KeyCode.Alpha2));
             data.Buttons.Set(InputButton.Order, (bits & 4) != 0 || Input.GetKey(KeyCode.Alpha3));
+            data.Buttons.Set(InputButton.Use, (bits & 8) != 0 || Input.GetKey(KeyCode.E));
+            data.Buttons.Set(InputButton.Throw, (bits & 16) != 0 || Input.GetKey(KeyCode.Q));
+            data.Buttons.Set(InputButton.Shove, (bits & 32) != 0 || Input.GetKey(KeyCode.F) || Input.GetMouseButton(1));
+            data.Buttons.Set(InputButton.Ping, (bits & 64) != 0 || Input.GetKey(KeyCode.G) || Input.GetMouseButton(2));
         }
 
         public static void ShowCommands(bool visible) => TabletShowCommands(visible ? 1 : 0);
+
+        /// <summary>Botones con texto propio: "bit:TEXTO|bit:TEXTO". Vacio los esconde.</summary>
+        public static void Labels(string spec) => TabletLabels(spec);
 
         /// <summary>Para apagar los botones que no alcanzan y mostrar la orden vigente.</summary>
         public static void CommandState(int gold, int army, int order) => TabletCommandState(gold, army, order);

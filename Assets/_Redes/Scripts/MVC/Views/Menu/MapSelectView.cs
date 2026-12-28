@@ -83,12 +83,17 @@ namespace Redes.Views
 
             if (mode == Mode.Campaign)
             {
-                for (int level = 0; level < MatchSetup.CampaignLevels; level++)
+                int pages = (MatchSetup.CampaignLevels + 5) / 6;
+                if (_levels < 0) _levels = MatchSetup.Level / 6;
+                for (int i = 0; i < 6 && _levels * 6 + i < MatchSetup.CampaignLevels; i++)
                 {
-                    int chosen = level;
-                    Thumb($"{level + 1} · {Modes.Campaign.At(level).Name}", (int)Modes.Campaign.Map(level), MatchSetup.Level == level,
-                        new Vector2((level % 3 - 1) * 235f, level < 3 ? 27f : -112f), 190f, () => MatchSetup.Level = chosen);
+                    int chosen = _levels * 6 + i;
+                    Thumb($"{chosen + 1} · {Modes.Campaign.At(chosen).Name}", (int)Modes.Campaign.Map(chosen), MatchSetup.Level == chosen,
+                        new Vector2((i % 3 - 1) * 235f, i < 3 ? 27f : -112f), 190f, () => MatchSetup.Level = chosen);
                 }
+                Choice("<", false, new Vector2(-430f, -42f), new Vector2(96f, 130f), 40, () => _levels = (_levels + pages - 1) % pages);
+                Choice(">", false, new Vector2(430f, -42f), new Vector2(96f, 130f), 40, () => _levels = (_levels + 1) % pages);
+                Label(_panel, $"{_levels + 1}/{pages}", 20, Color.white, new Vector2(430f, -130f), new Vector2(90f, 30f));
             }
             else if (MatchSetup.IsWar(mode))
                 Label(_panel, mode == Mode.Moba
@@ -97,11 +102,16 @@ namespace Redes.Views
             else if (mode == Mode.Escort)
                 Label(_panel, "Blue keeps next to the limo so it advances through the fields.\nRed stops it: destroy it or hold until time runs out.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 120f));
             else
-                for (int i = 0; i < MapDefs.Count; i++)
+            {
+                int pages = (MapDefs.Choices + 5) / 6;
+                _page = Mathf.Clamp(_page, 0, pages - 1);
+                for (int i = 0; i < 6 && _page * 6 + i < MapDefs.Choices; i++)
                 {
-                    int map = i;
-                    Thumb(MapDefs.Name(i), i, MapDefs.Selected == i, new Vector2((i % 3 - 1) * 235f, i < 3 ? 27f : -112f), 190f, () => MapDefs.Selected = map);
+                    int map = MapDefs.Choice(_page * 6 + i);
+                    Thumb(MapDefs.Name(map), map, MapDefs.Selected == map, new Vector2((i % 3 - 1) * 235f, i < 3 ? 27f : -112f), 190f, () => MapDefs.Selected = map);
                 }
+                Pager(pages);
+            }
 
             if (mode != Mode.Escort && !MatchSetup.IsWar(mode))
                 Label(_panel, Help.Goal(mode, MatchSetup.Level), 19, new Color(1f, 0.82f, 0.5f), new Vector2(0f, -197f), new Vector2(980f, 26f));
@@ -116,6 +126,15 @@ namespace Redes.Views
                 Close();
                 picked?.Invoke(MapDefs.Selected);
             });
+        }
+
+        private int _page, _levels = -1;
+
+        private void Pager(int pages)
+        {
+            Choice("<", false, new Vector2(-430f, -42f), new Vector2(96f, 130f), 40, () => _page = (_page + pages - 1) % pages);
+            Choice(">", false, new Vector2(430f, -42f), new Vector2(96f, 130f), 40, () => _page = (_page + 1) % pages);
+            Label(_panel, $"{_page + 1}/{pages}", 20, Color.white, new Vector2(430f, -130f), new Vector2(90f, 30f));
         }
 
         private void Choice(string text, bool chosen, Vector2 position, Vector2 size, int fontSize, Action onClick)
@@ -136,7 +155,7 @@ namespace Redes.Views
             var image = new GameObject("Thumb", typeof(RawImage)).GetComponent<RawImage>();
             image.transform.SetParent(card.transform, false);
             image.raycastTarget = false;
-            image.texture = Resources.Load<Texture2D>("Thumbs/map" + map);
+            image.texture = MapCatalog.Is(map) ? MapCatalog.Picture(map) : Resources.Load<Texture2D>("Thumbs/map" + map);
             image.rectTransform.sizeDelta = new Vector2(width - 12f, picture);
             image.rectTransform.anchoredPosition = new Vector2(0f, 11f);
             TextFit.OneLine(Label(card.transform, name, 17, Color.white, new Vector2(0f, -picture / 2f - 4f), new Vector2(width, 26f)), name, 17);

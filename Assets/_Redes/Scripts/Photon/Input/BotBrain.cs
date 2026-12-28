@@ -64,6 +64,7 @@ namespace Redes.Photon
 
             mind.Data.Move = new Vector2(mind.Heading.x, mind.Heading.z);
             mind.Data.AimDirection = new Vector2(at.x, at.z) + new Vector2(mind.Aim.x, mind.Aim.z) * AimDistance;
+            if (MatchSetup.Zombies) Survive(self, mind, shoot);
             mind.Data.Buttons.Set(InputButton.Trigger, shoot);
             mind.Data.Buttons.Set(InputButton.Fire, shoot && Mathf.Repeat(Time.time + self.Seat * 0.13f, FirePeriod) < FirePeriod * 0.5f);
             return mind.Data;
@@ -101,6 +102,16 @@ namespace Redes.Photon
             }
             wish.y = 0f;
             mind.Heading = Steer(at, wish.normalized, mind.Strafe);
+        }
+
+        /// <summary>La IA empuja si la rodean, se cura y tira lo que tenga.</summary>
+        private static void Survive(NetworkPlayer self, Mind mind, bool shoot)
+        {
+            bool pulse = Mathf.Repeat(Time.time + self.Seat * 0.31f, 1.5f) < 0.2f;
+            bool close = mind.HasTarget && mind.Distance < 2.6f;
+            mind.Data.Buttons.Set(InputButton.Shove, pulse && (close || self.HeldBy != 0));
+            mind.Data.Buttons.Set(InputButton.Use, pulse && self.Carried != 0 && self.Health.CurrentHealth < 55);
+            mind.Data.Buttons.Set(InputButton.Throw, pulse && shoot && self.Thrown != 0 && mind.Distance > 5f && Random.value < 0.02f);
         }
 
         private static Vector3 Flat(Vector3 v)
@@ -151,21 +162,7 @@ namespace Redes.Photon
                 goal = War.BotGoal(match, self, out near);
                 return true;
             }
-            if (MatchSetup.Active == Mode.Campaign)
-            {
-                float best = float.MaxValue;
-                for (int i = 0; i < 3; i++)
-                {
-                    Vector3 spot = match.MissionSpots[i];
-                    float d = Flat(spot - at).sqrMagnitude;
-                    if (spot != Vector3.zero && d < best) { best = d; goal = spot; }
-                }
-                if (best < float.MaxValue)
-                {
-                    near = Campaign.At(match.Level).Goal == Redes.Modes.Goal.Samples ? 0.6f : 9f;
-                    return true;
-                }
-            }
+            if (MatchSetup.Active == Mode.Campaign && CampaignGoal(self, match, at, out goal, out near)) return true;
             if (MatchSetup.Zombies)
             {
                 NetworkPlayer person = null;
@@ -180,6 +177,41 @@ namespace Redes.Photon
             return false;
         }
 
+        private static bool CampaignGoal(NetworkPlayer self, MatchNetworkController match, Vector3 at, out Vector3 goal, out float near)
+        {
+            goal = default;
+            near = 9f;
+            var kind = Campaign.At(match.Level).Goal;
+            switch (kind)
+            {
+                case Redes.Modes.Goal.Code: return false;   // el codigo lo resuelven las personas
+                case Redes.Modes.Goal.Plates:
+                    // Las personas van a la primera placa libre; cada IA toma una de las otras.
+                    goal = match.MissionSpots[1 + self.Seat % 2];
+                    if (goal == Vector3.zero) goal = match.MissionSpots[0];
+                    near = 0.6f;
+                    return goal != Vector3.zero;
+                case Redes.Modes.Goal.Carry:
+                    if (!self.Carrying) return false;
+                    goal = match.MissionSpots[3];
+                    near = 0.6f;
+                    return true;
+                case Redes.Modes.Goal.Escape:
+                    goal = match.MissionSpots[0];
+                    near = 2f;
+                    return goal != Vector3.zero;
+            }
+            float best = float.MaxValue;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 spot = match.MissionSpots[i];
+                float d = Flat(spot - at).sqrMagnitude;
+                if (spot != Vector3.zero && d < best) { best = d; goal = spot; }
+            }
+            if (kind == Redes.Modes.Goal.Samples) near = 0.6f;
+            return best < float.MaxValue;
+        }
+
         /// <summary>El enemigo mas cercano: soldado rival, zombie o (para los rojos en la escolta) la limusina.</summary>
         private static bool Enemy(NetworkPlayer self, MatchNetworkController match, Vector3 at, out Vector3 target)
         {
@@ -191,7 +223,7 @@ namespace Redes.Photon
                 {
                     if (match.ZombieKinds[i] == 0) continue;
                     float d = (match.ZombieSpots[i] - at).sqrMagnitude;
-                    if (match.ZombieKinds[i] == (int)ZombieKind.Nest) d *= 0.4f;
+                    if (match.ZombieKinds[i] == Enemies.Nest) d *= 0.4f;
                     if (d < best) { best = d; target = match.ZombieSpots[i]; }
                 }
                 return best < float.MaxValue;

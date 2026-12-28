@@ -8,7 +8,7 @@ namespace Redes.Core
     /// </summary>
     public static class MatchSetup
     {
-        public const int MaxSoldiers = 8, CampaignLevels = 6;
+        public const int MaxSoldiers = 8, CampaignLevels = 18;
         public const string ModeKey = "mode", SizeKey = "size", BotsKey = "bots";
 
         /// <summary>Elegido en el menu.</summary>

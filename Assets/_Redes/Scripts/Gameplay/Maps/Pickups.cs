@@ -6,7 +6,7 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 
 namespace Redes.Maps
 {
-    public enum PickupKind { None, Shotgun, MachineGun, Sniper, Rocket, Triple, Health, Speed, Damage, Teleport }
+    public enum PickupKind { None, Shotgun, MachineGun, Sniper, Rocket, Triple, Health, Speed, Damage, Teleport, Medkit, Pills, Adrenaline, Defib, FireBottle, Lure, Frag }
 
     public readonly struct Weapon
     {
@@ -53,6 +53,13 @@ namespace Redes.Maps
                 case PickupKind.Damage: return "DOUBLE DAMAGE";
                 case PickupKind.Teleport: return "TELEPORT!";
                 case PickupKind.None: return "";
+                case PickupKind.Medkit: return "MEDKIT";
+                case PickupKind.Pills: return "PILLS";
+                case PickupKind.Adrenaline: return "ADRENALINE";
+                case PickupKind.Defib: return "DEFIBRILLATOR";
+                case PickupKind.FireBottle: return "FIRE BOTTLE";
+                case PickupKind.Lure: return "PIPE LURE";
+                case PickupKind.Frag: return "FRAG";
                 default: return Weapon.All[(int)kind].Name;
             }
         }
@@ -65,6 +72,13 @@ namespace Redes.Maps
                 case PickupKind.Speed: return new Color(1f, 0.9f, 0.15f);
                 case PickupKind.Damage: return new Color(1f, 0.25f, 0.55f);
                 case PickupKind.Teleport: return new Color(0.2f, 0.95f, 1f);
+                case PickupKind.Medkit: return new Color(1f, 0.3f, 0.3f);
+                case PickupKind.Pills: return new Color(0.6f, 1f, 0.6f);
+                case PickupKind.Adrenaline: return new Color(1f, 0.75f, 0.2f);
+                case PickupKind.Defib: return new Color(0.4f, 0.6f, 1f);
+                case PickupKind.FireBottle: return new Color(1f, 0.45f, 0.1f);
+                case PickupKind.Lure: return new Color(0.8f, 0.4f, 1f);
+                case PickupKind.Frag: return new Color(0.45f, 0.55f, 0.3f);
                 default: return Weapon.All[(int)kind].Color;
             }
         }
@@ -130,7 +144,8 @@ namespace Redes.Maps
             _next = time + SpawnEvery;
             Born[free] = time;
             match.PickupSpots.Set(free, spot);
-            match.PickupKinds.Set(free, (int)Roll());
+            match.PickupKinds.Set(free, (int)(MatchSetup.Zombies ? SurvivorRoll() : Roll()));
+            if (MatchSetup.Zombies && match.Rule == (int)Modes.Rule.Scarce) _next = time + SpawnEvery * 2.5f;
         }
 
         private static PickupKind Roll()
@@ -143,6 +158,17 @@ namespace Redes.Maps
             return PickupKind.Teleport;
         }
 
+        private static PickupKind SurvivorRoll()
+        {
+            float r = Random.value;
+            if (r < 0.3f) return (PickupKind)Random.Range(1, 6);
+            if (r < 0.55f) return (PickupKind)Random.Range((int)PickupKind.FireBottle, (int)PickupKind.Frag + 1);
+            if (r < 0.7f) return PickupKind.Medkit;
+            if (r < 0.82f) return PickupKind.Pills;
+            if (r < 0.9f) return PickupKind.Adrenaline;
+            return PickupKind.Defib;
+        }
+
         private static void Give(MatchNetworkController match, NetworkPlayer p, PickupKind kind)
         {
             switch (kind)
@@ -153,6 +179,13 @@ namespace Redes.Maps
                 case PickupKind.Teleport:
                     if (TryFindSpot(match, out Vector3 to, p.transform.position)) p.Movement.Place(to);
                     break;
+                case PickupKind.Medkit: Modes.Survivor.Give(p, Modes.Item.Medkit); break;
+                case PickupKind.Pills: Modes.Survivor.Give(p, Modes.Item.Pills); break;
+                case PickupKind.Adrenaline: Modes.Survivor.Give(p, Modes.Item.Adrenaline); break;
+                case PickupKind.Defib: Modes.Survivor.Give(p, Modes.Item.Defib); break;
+                case PickupKind.FireBottle: Modes.Survivor.Give(p, Modes.Throwable.Fire); break;
+                case PickupKind.Lure: Modes.Survivor.Give(p, Modes.Throwable.Lure); break;
+                case PickupKind.Frag: Modes.Survivor.Give(p, Modes.Throwable.Frag); break;
                 default: p.Shooting.Equip((int)kind); break;
             }
             RedesLog.Info(RedesLog.TEST, $"pickup {kind} -> player {p.Object.InputAuthority}");

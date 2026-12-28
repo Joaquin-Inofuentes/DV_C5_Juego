@@ -5,6 +5,7 @@ mergeInto(LibraryManager.library, {
   TabletNavReady: function () { window.unityNav = true; },
   TabletOpenMenu: function () { if (window.openMenu) window.openMenu(); },
   TabletCommandBits: function () { return window.commandBits || 0; },
+  TabletLabels: function (s) { if (window.tabletLabels) window.tabletLabels(UTF8ToString(s)); },
   TabletShowCommands: function (v) { if (window.showCommands) window.showCommands(v); },
   TabletCommandState: function (g, a, o) { if (window.commandState) window.commandState(g, a, o); },
   TabletState: function (s) { window.gameState = UTF8ToString(s); }

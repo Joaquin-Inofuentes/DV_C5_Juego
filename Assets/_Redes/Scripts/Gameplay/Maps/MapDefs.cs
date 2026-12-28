@@ -15,18 +15,28 @@ namespace Redes.Maps
         private static readonly string[] Names = { "CITY", "TRAIN YARD", "FUEL DEPOT", "LAVA FORGE", "FROZEN LAKE", "LASER LAB", "COUNTRY ROAD" };
 
         /// <summary>El que eligio quien crea la sala (o quien juega en pantalla partida).</summary>
-        public static int Selected = int.TryParse(Redes.Core.RedesLog.ReadArgument("-mapa"), out int start) ? Mathf.Clamp(start, 0, Count - 1) : 0;
+        public static int Selected = int.TryParse(Redes.Core.RedesLog.ReadArgument("-mapa"), out int start) ? Mathf.Clamp(start, 0, MapCatalog.Last) : 0;
         /// <summary>El de la partida en curso, igual en todos los equipos.</summary>
         public static MapId Active;
 
-        public static string Name(int id) => Names[Mathf.Clamp(id, 0, Names.Length - 1)];
+        public static string Name(int id) => MapCatalog.Is(id) ? MapCatalog.Name(id) : Names[Mathf.Clamp(id, 0, Names.Length - 1)];
+
+        /// <summary>Los que se pueden elegir: los originales (menos la ruta, propia de la limusina) y los 48 armados.</summary>
+        public static int Choices => Count + MapCatalog.Total;
+        public static int Choice(int index) => index < Count ? index : MapCatalog.First + (index - Count);
 
         public static int Of(SessionInfo session)
         {
             return session != null && session.Properties != null && session.Properties.TryGetValue(SessionKey, out SessionProperty p) ? (int)p : 0;
         }
 
-        public static Vector3 Center(MapId id) => new Vector3(400f * (int)id, 0f, 0f);
+        public static Vector3 Center(MapId id)
+        {
+            int n = (int)id;
+            if (!MapCatalog.Is(n)) return new Vector3(400f * n, 0f, 0f);
+            int i = n - MapCatalog.First;
+            return new Vector3(400f * (i % 8), 0f, 400f * (1 + i / 8));
+        }
 
         private static readonly Vector2[] Spawns =
         {

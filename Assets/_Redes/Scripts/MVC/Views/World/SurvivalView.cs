@@ -1,0 +1,185 @@
+using System.Text;
+using Redes.Core;
+using Redes.Modes;
+using Redes.Photon;
+using Redes.Player;
+using UnityEngine;
+using UnityEngine.UI;
+using NetworkPlayer = Redes.Player.NetworkPlayer;
+
+namespace Redes.Views
+{
+    /// <summary>
+    /// Lo que solo ven los supervivientes: su equipo, las cartas, el orden del codigo, el aviso de que lo agarraron,
+    /// la ceguera y la oscuridad. Tambien pone el texto de los botones tactiles.
+    /// </summary>
+    public class SurvivalView : MonoBehaviour
+    {
+        private MatchNetworkController _match;
+        private Text _gear, _center, _code;
+        private Image _blind;
+        private RawImage _dark;
+        private float _next;
+        private readonly int[] _three = new int[3];
+        private readonly StringBuilder _text = new StringBuilder();
+        private static Texture2D _hole;
+        private static readonly string[] ColorNames = { "<color=#4a80ff>BLUE</color>", "<color=#ff4a3a>RED</color>", "<color=#40e060>GREEN</color>", "<color=#ffd030>YELLOW</color>" };
+
+        public void Bind(MatchNetworkController match)
+        {
+            _match = match;
+            var canvas = new GameObject("Survival HUD", typeof(Canvas), typeof(CanvasScaler)).GetComponent<Canvas>();
+            canvas.transform.SetParent(transform, false);
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 4;
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280f, 720f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            _dark = new GameObject("Dark", typeof(RawImage)).GetComponent<RawImage>();
+            _dark.transform.SetParent(canvas.transform, false);
+            _dark.texture = Hole();
+            _dark.raycastTarget = false;
+            _dark.enabled = false;
+
+            _blind = new GameObject("Blind", typeof(Image)).GetComponent<Image>();
+            _blind.transform.SetParent(canvas.transform, false);
+            _blind.rectTransform.anchorMin = Vector2.zero;
+            _blind.rectTransform.anchorMax = Vector2.one;
+            _blind.rectTransform.offsetMin = _blind.rectTransform.offsetMax = Vector2.zero;
+            _blind.color = new Color(0.45f, 0.55f, 0.15f, 0.82f);
+            _blind.raycastTarget = false;
+            _blind.enabled = false;
+
+            _gear = Label(canvas.transform, 22, new Vector2(0f, 1f), new Vector2(14f, -100f), new Vector2(520f, 110f), TextAnchor.UpperLeft);
+            _code = Label(canvas.transform, 28, new Vector2(0.5f, 1f), new Vector2(0f, -96f), new Vector2(760f, 80f), TextAnchor.UpperCenter);
+            _center = Label(canvas.transform, 26, new Vector2(0.5f, 0.5f), new Vector2(0f, -150f), new Vector2(1000f, 170f), TextAnchor.MiddleCenter);
+        }
+
+        private static Text Label(Transform parent, int size, Vector2 anchor, Vector2 position, Vector2 area, TextAnchor align)
+        {
+            var text = new GameObject("Text", typeof(Text), typeof(Outline)).GetComponent<Text>();
+            text.transform.SetParent(parent, false);
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = size;
+            text.fontStyle = FontStyle.Bold;
+            text.alignment = align;
+            text.raycastTarget = false;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.GetComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
+            var rect = text.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = area;
+            return text;
+        }
+
+        /// <summary>Negro con un agujero suave en el centro.</summary>
+        private static Texture2D Hole()
+        {
+            if (_hole != null) return _hole;
+            const int n = 128;
+            var pixels = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = new Vector2(x - n / 2f, y - n / 2f).magnitude / (n / 2f);
+                    pixels[y * n + x] = new Color32(0, 0, 4, (byte)(Mathf.Clamp01((d - 0.14f) / 0.2f) * 238f));
+                }
+            _hole = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            _hole.SetPixels32(pixels);
+            _hole.Apply();
+            return _hole;
+        }
+
+        private void LateUpdate()
+        {
+            if (_match == null || _match.Object == null || !_match.Object.IsValid) return;
+            NetworkPlayer me = PlayerRegistry.Local;
+            bool playing = _match.Phase == MatchPhase.Playing && me != null && me.Object != null && me.Object.IsValid;
+
+            bool dark = playing && _match.Rule == (int)Rule.Fog && !SplitScreen.Split && Camera.main != null;
+            _dark.enabled = dark;
+            if (dark)
+            {
+                var rect = _dark.rectTransform;
+                rect.anchorMin = rect.anchorMax = Camera.main.WorldToViewportPoint(me.transform.position + Vector3.up);
+                float side = Mathf.Max(((RectTransform)rect.parent).rect.width, ((RectTransform)rect.parent).rect.height) * 2.6f;
+                rect.sizeDelta = new Vector2(side, side);
+                rect.anchoredPosition = Vector2.zero;
+            }
+            _blind.enabled = playing && !SplitScreen.Split && me.Blinded;
+
+            if (Time.unscaledTime < _next) return;
+            _next = Time.unscaledTime + 0.15f;
+            if (!playing)
+            {
+                _gear.text = _center.text = _code.text = "";
+                return;
+            }
+            bool picking = me.PickedRound < _match.CardRound;
+            Gear(me);
+            Center(me, picking);
+            Code();
+            Buttons(me, picking);
+        }
+
+        private void Gear(NetworkPlayer me)
+        {
+            _text.Clear();
+            var item = (Item)me.Carried;
+            var thing = (Throwable)me.Thrown;
+            _text.Append("ITEM: ").Append(item == Item.None ? "-" : Survivor.Name(item));
+            _text.Append("\nTHROW: ").Append(thing == Throwable.None ? "-" : Survivor.Name(thing));
+            if (me.Downs > 0) _text.Append("\n<color=#ff8070>TRAUMA ").Append(me.Downs).Append("/3</color>");
+            if (_match.Rule > 0) _text.Append("\n<color=#d0a0ff>").Append(Zombies.RuleNames[_match.Rule]).Append("</color>");
+            _gear.text = _text.ToString();
+        }
+
+        private void Center(NetworkPlayer me, bool picking)
+        {
+            if (me.HeldBy != 0)
+                _center.text = "<color=#ff6050>GRABBED!</color>\n" + (TouchSticks.Active ? "Tap SHOVE to struggle — your team can free you" : "Press F to struggle — your team can free you");
+            else if (picking)
+            {
+                Survivor.Offer(_match.CardRound, me.Seat, _three);
+                _text.Clear().Append("CHOOSE A CARD").Append(TouchSticks.Active ? "" : "  (keys 1, 2, 3)");
+                for (int i = 0; i < 3; i++) _text.Append("\n").Append(i + 1).Append(" · ").Append(Survivor.Name((Card)_three[i]));
+                _center.text = _text.ToString();
+            }
+            else _center.text = me.Carrying ? "CARRYING FUEL — you cannot shoot" : "";
+        }
+
+        private void Code()
+        {
+            _code.text = "";
+            if (MatchSetup.Active != Mode.Campaign || Campaign.At(_match.Level).Goal != Goal.Code) return;
+            _text.Clear().Append("ORDER:");
+            for (int k = 0; k < 4; k++)
+                _text.Append(k < _match.PuzzleStep ? "  ✓" : "  " + ColorNames[Zombies.CodeColor(_match.PuzzleSeed, k)]);
+            _code.text = _text.ToString();
+        }
+
+        private void Buttons(NetworkPlayer me, bool picking)
+        {
+            if (picking)
+            {
+                Survivor.Offer(_match.CardRound, me.Seat, _three);
+                TouchSticks.Labels($"1:{Short(_three[0])}|2:{Short(_three[1])}|4:{Short(_three[2])}");
+                return;
+            }
+            var item = (Item)me.Carried;
+            var thing = (Throwable)me.Thrown;
+            TouchSticks.Labels((item == Item.None ? "" : $"8:{Survivor.Name(item)}|") + (thing == Throwable.None ? "" : $"16:{Survivor.Name(thing)}|") + "32:SHOVE|64:MARK");
+        }
+
+        private static string Short(int card)
+        {
+            string text = Survivor.Name((Card)card);
+            return text.Replace(": ", "\n");
+        }
+
+        private void OnDestroy() => TouchSticks.Labels("");
+    }
+}

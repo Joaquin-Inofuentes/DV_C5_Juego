@@ -24,7 +24,8 @@ namespace Redes.Maps
 
         public MapId Id { get; private set; }
         public MatchNetworkController Match => _match;
-        public bool Slippery => Id == MapId.FrozenLake;
+        public bool Slippery => Id == MapId.FrozenLake || MapCatalog.HazardOf((int)Id) == MapHazard.Ice;
+        private bool Windy => Id == MapId.FrozenLake || MapCatalog.HazardOf((int)Id) == MapHazard.Blizzard;
 
         private MatchNetworkController _match;
         private Vector3 _center;
@@ -56,6 +57,7 @@ namespace Redes.Maps
             go.AddComponent<MatchOverlayView>();
             go.AddComponent<ModeView>().Bind(match);
             go.AddComponent<WarView>().Bind(match);
+            if (MatchSetup.Zombies) go.AddComponent<SurvivalView>().Bind(match);
         }
 
         // ---------------------------------------------------------------- armado
@@ -93,6 +95,11 @@ namespace Redes.Maps
                 case MapId.FrozenLake: floor = Rgb(186, 214, 232); detail = Rgb(208, 232, 244); wall = Rgb(236, 244, 250); break;
                 default: floor = Rgb(42, 48, 66); detail = Rgb(60, 72, 98); wall = Rgb(96, 108, 140); break;
             }
+            if (MapCatalog.Is((int)Id))
+            {
+                MapTheme theme = MapCatalog.Theme((int)Id);
+                floor = theme.Floor; detail = theme.Detail; wall = theme.Wall;
+            }
 
             // Piso en baldosas de dos tonos (se nota el movimiento) y un borde que sigue hasta fuera de camara.
             kit.Box(At(0f, -0.6f, 0f), new Vector3(180f, 1f, 140f), Color.Lerp(wall, Color.black, 0.45f));
@@ -118,9 +125,67 @@ namespace Redes.Maps
                 case MapId.FrozenLake: BuildFrozenLake(kit); break;
                 case MapId.LaserLab: BuildLaserLab(kit); break;
                 case MapId.Fields: BuildFields(kit); break;
+                default: BuildCatalog(kit); break;
             }
             kit.Build("Scenery", transform);
             Physics.SyncTransforms();
+        }
+
+        private void BuildCatalog(MeshKit kit)
+        {
+            int id = (int)Id;
+            MapTheme theme = MapCatalog.Theme(id);
+            var blocks = MapCatalog.Blocks(id);
+            foreach (MapBlock b in blocks)
+            {
+                if (!b.Round) { Block(kit, b.X, b.Z, b.W, b.D, b.H, b.Color); continue; }
+                kit.Cylinder(At(b.X, 0f, b.Z), b.W / 2f, b.H, b.Color, 9);
+                kit.Cylinder(At(b.X, b.H, b.Z), b.W * 0.38f, 0.25f, Color.Lerp(b.Color, Color.white, 0.25f), 9);
+                Solid(b.X, b.Z, b.W * 0.85f, b.D * 0.85f, 2.5f);
+            }
+
+            var random = new System.Random(id * 31);
+            for (int i = 0; i < 40; i++)   // detalles del piso
+                kit.Box(At(random.Next(-200, 200) / 10f, 0.012f, random.Next(-150, 150) / 10f), new Vector3(0.3f + i % 3 * 0.4f, 0.02f, 0.12f), theme.Wall, i * 47 % 180);
+
+            bool Free(float x, float z, float r)
+            {
+                foreach (MapBlock b in blocks)
+                    if (Mathf.Abs(b.X - x) < b.W / 2f + r && Mathf.Abs(b.Z - z) < b.D / 2f + r) return false;
+                return true;
+            }
+
+            if (theme.Hazard == MapHazard.Lava || theme.Hazard == MapHazard.Acid)
+            {
+                var pool = new MeshKit();
+                for (int i = 0, made = 0; i < 40 && made < 3; i++)
+                {
+                    float x = random.Next(-12, 13), z = random.Next(-8, 9);
+                    if (!Free(x, z, 2.2f) || (Mathf.Abs(x) < 4f && Mathf.Abs(z) < 4f)) continue;
+                    var area = new Rect(x - 1.8f, z - 1.4f, 3.6f, 2.8f);
+                    _lava.Add(area);
+                    pool.Box(At(x, 0.04f, z), new Vector3(area.width, 0.06f, area.height), Color.white);
+                    made++;
+                }
+                if (_lava.Count > 0) pool.Build("Pools", transform, MeshKit.Glow(theme.Hazard == MapHazard.Lava ? Rgb(255, 110, 20) : Rgb(130, 220, 40)));
+            }
+            else if (theme.Hazard == MapHazard.Geysers)
+                for (int i = 0, made = 0; i < 40 && made < 4; i++)
+                {
+                    float x = random.Next(-13, 14), z = random.Next(-10, 11);
+                    if (!Free(x, z, 2.4f)) continue;
+                    AddGeyser(kit, new Vector2(x, z));
+                    made++;
+                }
+            else if (theme.Hazard == MapHazard.Barrels)
+                for (int i = 0, made = 0; i < 60 && made < 8; i++)
+                {
+                    float x = random.Next(-15, 16), z = random.Next(-11, 12);
+                    if (!Free(x, z, 1.2f)) continue;
+                    AddBarrel(new Vector2(x, z));
+                    made++;
+                }
+            else if (theme.Hazard == MapHazard.Blizzard) AddSnow();
         }
 
         private void BuildFields(MeshKit kit)
@@ -208,23 +273,25 @@ namespace Redes.Maps
                 new Vector2(8f, 11f), new Vector2(9.2f, 11f), new Vector2(-8f, -11f), new Vector2(-9.2f, -11f),
                 new Vector2(-16f, 6f), new Vector2(16f, -6f)
             };
-            foreach (Vector2 s in spots)
-            {
-                var body = new MeshKit()
-                    .Cylinder(Vector3.zero, 0.55f, 1.3f, Rgb(214, 46, 36), 10)
-                    .Cylinder(new Vector3(0f, 0.45f, 0f), 0.58f, 0.28f, Rgb(250, 210, 40), 10)
-                    .Cylinder(new Vector3(0f, 1.3f, 0f), 0.2f, 0.1f, Rgb(60, 60, 60), 6)
-                    .Build("Barrel", transform);
-                body.transform.position = At(s.x, 0f, s.y);
-                body.layer = 6;
-                var box = body.AddComponent<BoxCollider>();
-                box.center = new Vector3(0f, 0.9f, 0f);
-                box.size = new Vector3(1f, 1.8f, 1f);
-                var barrel = body.AddComponent<ExplosiveBarrel>();
-                barrel.Index = _barrels.Count;
-                _barrels.Add(barrel);
-                _barrelBack.Add(0f);
-            }
+            foreach (Vector2 s in spots) AddBarrel(s);
+        }
+
+        private void AddBarrel(Vector2 s)
+        {
+            var body = new MeshKit()
+                .Cylinder(Vector3.zero, 0.55f, 1.3f, Rgb(214, 46, 36), 10)
+                .Cylinder(new Vector3(0f, 0.45f, 0f), 0.58f, 0.28f, Rgb(250, 210, 40), 10)
+                .Cylinder(new Vector3(0f, 1.3f, 0f), 0.2f, 0.1f, Rgb(60, 60, 60), 6)
+                .Build("Barrel", transform);
+            body.transform.position = At(s.x, 0f, s.y);
+            body.layer = 6;
+            var box = body.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.9f, 0f);
+            box.size = new Vector3(1f, 1.8f, 1f);
+            var barrel = body.AddComponent<ExplosiveBarrel>();
+            barrel.Index = _barrels.Count;
+            _barrels.Add(barrel);
+            _barrelBack.Add(0f);
         }
 
         private void BuildLavaForge(MeshKit kit)
@@ -244,19 +311,22 @@ namespace Redes.Maps
             Block(kit, -10f, -8f, 2f, 4f, 1.8f, Rgb(80, 62, 60));
 
             foreach (var g in new[] { new Vector2(-8f, 9f), new Vector2(8f, -9f), new Vector2(-15f, -3f), new Vector2(15f, 3f), new Vector2(0f, 5f), new Vector2(0f, -5f) })
-            {
-                _geysers.Add(g);
-                var ring = new MeshKit().Cylinder(Vector3.zero, GeyserRadius, 0.08f, Color.white, 14).Build("GeyserRing", transform, MeshKit.Glow(Rgb(255, 190, 40)));
-                ring.transform.position = At(g.x, 0.03f, g.y);
-                var column = new MeshKit().Cylinder(Vector3.zero, GeyserRadius * 0.7f, 3.5f, Color.white, 8)
-                    .Build("GeyserColumn", transform, MeshKit.Glow(Rgb(255, 80, 10)));
-                column.transform.position = At(g.x, 0f, g.y);
-                ring.SetActive(false);
-                column.SetActive(false);
-                _geyserRings.Add(ring.transform);
-                _geyserColumns.Add(column.transform);
-                kit.Cylinder(At(g.x, 0f, g.y), 0.9f, 0.12f, Rgb(20, 12, 10), 10);
-            }
+                AddGeyser(kit, g);
+        }
+
+        private void AddGeyser(MeshKit kit, Vector2 g)
+        {
+            _geysers.Add(g);
+            var ring = new MeshKit().Cylinder(Vector3.zero, GeyserRadius, 0.08f, Color.white, 14).Build("GeyserRing", transform, MeshKit.Glow(Rgb(255, 190, 40)));
+            ring.transform.position = At(g.x, 0.03f, g.y);
+            var column = new MeshKit().Cylinder(Vector3.zero, GeyserRadius * 0.7f, 3.5f, Color.white, 8)
+                .Build("GeyserColumn", transform, MeshKit.Glow(Rgb(255, 80, 10)));
+            column.transform.position = At(g.x, 0f, g.y);
+            ring.SetActive(false);
+            column.SetActive(false);
+            _geyserRings.Add(ring.transform);
+            _geyserColumns.Add(column.transform);
+            kit.Cylinder(At(g.x, 0f, g.y), 0.9f, 0.12f, Rgb(20, 12, 10), 10);
         }
 
         private void BuildFrozenLake(MeshKit kit)
@@ -280,6 +350,11 @@ namespace Redes.Maps
             for (int i = 0; i < 26; i++)   // vetas en el hielo
                 kit.Box(At((i * 17 % 38) - 19f, 0.012f, (i * 23 % 30) - 15f), new Vector3(2.6f, 0.02f, 0.09f), snow, i * 47 % 180);
 
+            AddSnow();
+        }
+
+        private void AddSnow()
+        {
             var streaks = new MeshKit();
             for (int i = 0; i < 90; i++)
                 streaks.Box(new Vector3((i * 37 % 50) - 25f, 1f + i % 5 * 0.6f, (i * 53 % 40) - 20f), new Vector3(1.1f, 0.05f, 0.09f), Color.white);
@@ -335,7 +410,7 @@ namespace Redes.Maps
         /// <summary>Empuje del viento sobre los jugadores en este momento.</summary>
         public Vector3 Wind()
         {
-            if (Id != MapId.FrozenLake) return Vector3.zero;
+            if (!Windy) return Vector3.zero;
             float time = Elapsed;
             int gust = Mathf.FloorToInt(time / WindPeriod);
             if (time - gust * WindPeriod < WindPeriod - WindSeconds) return Vector3.zero;

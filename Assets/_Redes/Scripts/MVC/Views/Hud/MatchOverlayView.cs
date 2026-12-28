@@ -296,7 +296,7 @@ namespace Redes.Views
             if (MatchSetup.Active == Mode.Campaign && match != null)
             {
                 float best = float.MaxValue;
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < 4; i++)
                 {
                     Vector3 spot = match.MissionSpots[i];
                     if (spot == Vector3.zero) continue;
@@ -390,7 +390,11 @@ namespace Redes.Views
                         case Modes.Goal.Nests: return $"NESTS {match.MissionDone}/{chapter.Target}";
                         case Modes.Goal.Samples: return $"SAMPLES {match.MissionDone}/{chapter.Target}";
                         case Modes.Goal.Hunt: return $"BRUTES {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Boss: return match.MissionDone > 0 ? $"BOSS HP {match.MissionDone}%" : "PATIENT ZERO";
+                        case Modes.Goal.Boss: return match.MissionDone > 0 ? $"BOSS HP {match.MissionDone}%" : Modes.Enemies.All[chapter.Boss].Name;
+                        case Modes.Goal.Plates: return $"DOORS {match.MissionDone}/{chapter.Target} · PLATES {match.PuzzleStep}";
+                        case Modes.Goal.Code: return $"CODE {match.MissionDone}/{chapter.Target} · {match.PuzzleStep}/4";
+                        case Modes.Goal.Carry: return $"FUEL {match.MissionDone}/{chapter.Target}";
+                        case Modes.Goal.Escape: return match.ObjectiveSeconds > 0f ? $"HELICOPTER IN {Mathf.CeilToInt(match.ObjectiveSeconds)}s" : "GET TO THE ZONE!";
                         default: return $"ZOMBIES LEFT {match.ZombiesLeft}";
                     }
                 default:

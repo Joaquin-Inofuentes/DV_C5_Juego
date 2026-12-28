@@ -54,6 +54,31 @@ namespace Redes.Views
             Color dark = new Color(0.16f, 0.17f, 0.2f);
             switch (kind)
             {
+                case PickupKind.Medkit:
+                    icon.Box(Vector3.zero, new Vector3(1f, 0.7f, 0.5f), color).Box(new Vector3(0f, 0f, 0.27f), new Vector3(0.45f, 0.14f, 0.05f), Color.white)
+                        .Box(new Vector3(0f, 0f, 0.27f), new Vector3(0.14f, 0.45f, 0.05f), Color.white).Box(new Vector3(0f, 0.45f, 0f), new Vector3(0.4f, 0.14f, 0.14f), dark);
+                    break;
+                case PickupKind.Pills:
+                    icon.Cylinder(new Vector3(0f, -0.4f, 0f), 0.32f, 0.7f, color, 8).Cylinder(new Vector3(0f, 0.3f, 0f), 0.22f, 0.18f, Color.white, 8);
+                    break;
+                case PickupKind.Adrenaline:
+                    icon.Box(Vector3.zero, new Vector3(0.22f, 0.9f, 0.22f), color).Box(new Vector3(0f, -0.6f, 0f), new Vector3(0.06f, 0.35f, 0.06f), Color.white)
+                        .Box(new Vector3(0f, 0.55f, 0f), new Vector3(0.5f, 0.12f, 0.2f), dark);
+                    break;
+                case PickupKind.Defib:
+                    icon.Box(Vector3.zero, new Vector3(1f, 0.55f, 0.6f), color).Box(new Vector3(-0.3f, 0.4f, 0f), new Vector3(0.3f, 0.2f, 0.4f), Color.white)
+                        .Box(new Vector3(0.3f, 0.4f, 0f), new Vector3(0.3f, 0.2f, 0.4f), Color.white);
+                    break;
+                case PickupKind.FireBottle:
+                    icon.Cylinder(new Vector3(0f, -0.4f, 0f), 0.28f, 0.6f, color, 8).Cylinder(new Vector3(0f, 0.2f, 0f), 0.1f, 0.35f, color, 6)
+                        .Box(new Vector3(0f, 0.65f, 0f), new Vector3(0.18f, 0.25f, 0.18f), Color.white);
+                    break;
+                case PickupKind.Lure:
+                    icon.Cylinder(new Vector3(0f, -0.45f, 0f), 0.2f, 0.9f, color, 8).Box(new Vector3(0f, 0.55f, 0f), new Vector3(0.45f, 0.15f, 0.45f), dark);
+                    break;
+                case PickupKind.Frag:
+                    icon.Cylinder(new Vector3(0f, -0.35f, 0f), 0.38f, 0.65f, color, 8).Box(new Vector3(0f, 0.45f, 0f), new Vector3(0.16f, 0.28f, 0.16f), dark);
+                    break;
                 case PickupKind.Health:
                     icon.Box(Vector3.zero, new Vector3(1.1f, 0.7f, 1.1f), Color.white)
                         .Box(new Vector3(0f, 0.38f, 0f), new Vector3(0.8f, 0.1f, 0.28f), Color.red)
