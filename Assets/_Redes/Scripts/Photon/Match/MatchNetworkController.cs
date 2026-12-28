@@ -54,6 +54,8 @@ namespace Redes.Photon
         [Networked] public int Level { get; set; }
         [Networked] public NetworkBool StartRequested { get; set; }
         [Networked] private TickTimer AutoStart { get; set; }
+        [Networked] private int RoomSize { get; set; }
+        private int _humansSeen;
         private const float AutoStartSeconds = 10f;
 
         /// <summary>Segundos para que la sala arranque sola; 0 si no hay cuenta.</summary>
@@ -199,6 +201,7 @@ namespace Redes.Photon
         {
             MatchRules.Publish(Phase);
             if (!Object.HasStateAuthority) return;
+            RoomSize = MatchSetup.Size;
 
             // Si quien faltaba se desconecta, la revancha no queda esperando para siempre.
             if (Phase == MatchPhase.Finished) CheckRematch();
@@ -211,10 +214,11 @@ namespace Redes.Photon
                     if (!SplitScreen.Enabled && !StartRequested)
                     {
                         if (Humans < 2) AutoStart = default;
-                        else if (!AutoStart.IsRunning) AutoStart = TickTimer.CreateFromSeconds(Runner, AutoStartSeconds);
+                        else if (!AutoStart.IsRunning || Humans != _humansSeen) /* cada llegada reinicia la cuenta */ AutoStart = TickTimer.CreateFromSeconds(Runner, AutoStartSeconds);
                         else if (AutoStart.Expired(Runner)) StartRequested = true;
+                        _humansSeen = Humans;
                     }
-                    bool ready = SplitScreen.Enabled ? Redes.Player.PlayerRegistry.All.Count > 0 : StartRequested || Humans >= MatchSetup.Size;
+                    bool ready = SplitScreen.Enabled ? Redes.Player.PlayerRegistry.All.Count > 0 : StartRequested || Humans >= MatchSetup.MaxSize(MatchSetup.Active);
                     if (!ready || CinematicView.Busy) { _readySince = -1f; break; }
                     if (_readySince < 0f)
                     {
@@ -497,6 +501,7 @@ namespace Redes.Photon
 
         public override void Render()
         {
+            if (!Object.HasStateAuthority && RoomSize > 0) MatchSetup.Size = RoomSize;
             Snapshot();
             if (Beat != _heard)
             {

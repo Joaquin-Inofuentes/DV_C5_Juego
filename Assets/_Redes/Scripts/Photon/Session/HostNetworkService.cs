@@ -127,7 +127,8 @@ namespace Redes.Photon
             if (mode != GameMode.Client)
             {
                 MatchSetup.Apply(MatchSetup.Selected, MatchSetup.SelectedSize, MatchSetup.SelectedBots || (SplitScreen.Bot && !MatchSetup.IsZombies(MatchSetup.Selected)));
-                args.PlayerCount = Mathf.Max(2, MatchSetup.Size);
+                // En linea la sala admite el maximo: el tamaño crece si entra mas gente que la elegida.
+                args.PlayerCount = mode == GameMode.Host ? MatchSetup.MaxSize(MatchSetup.Active) : Mathf.Max(2, MatchSetup.Size);
                 args.SessionProperties = new Dictionary<string, SessionProperty>
                 {
                     { Maps.MapDefs.SessionKey, Maps.MapDefs.Selected }, { MatchSetup.ModeKey, (int)MatchSetup.Active },

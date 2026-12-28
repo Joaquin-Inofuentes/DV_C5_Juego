@@ -44,3 +44,28 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'capturas-modo-${{ matrix.modo }}', path: nettest-out, retention-days: 7 }
+  cantidad:
+    needs: modos
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1   # de a una sala: asi nadie entra en la de otra prueba
+      matrix:
+        include:
+          - { modo: 1, jugadores: 1 }
+          - { modo: 4, jugadores: 1 }
+          - { modo: 1, jugadores: 5 }
+          - { modo: 4, jugadores: 5 }
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install playwright@1 && npx playwright install --with-deps chromium
+      - run: unzip -q Entrega/ArenaDuel_web.zip -d web
+      - run: node Tools/nettest/online.js web ${{ matrix.modo }} ${{ matrix.jugadores }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'capturas-${{ matrix.modo }}-x${{ matrix.jugadores }}', path: nettest-out, retention-days: 7 }

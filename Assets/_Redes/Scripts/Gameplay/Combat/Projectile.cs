@@ -14,7 +14,7 @@ namespace Redes.Combat
     public class Projectile : NetworkBehaviour
     {
         private const float HIT_RADIUS = 0.3f;
-        private const int OBSTACLE_LAYER = 6;
+        internal const int OBSTACLE_LAYER = 6;
 
         [Header("Tuning")]
         [SerializeField] private float _speed = GameConstants.BULLET_SPEED;

@@ -49,8 +49,8 @@ namespace Redes.Core
         public static bool IsWar(Mode mode) => mode == Mode.Moba || mode == Mode.Rts;
         public static bool War => IsWar(Active);
 
-        /// <summary>Los modos de zombies son cooperativos: hasta 4; el resto hasta 8.</summary>
-        public static int MaxSize(Mode mode) => IsZombies(mode) ? 4 : MaxSoldiers;
+        /// <summary>Todos los modos admiten hasta 8.</summary>
+        public static int MaxSize(Mode mode) => MaxSoldiers;
         public static int MinSize(Mode mode) => IsZombies(mode) ? 1 : 2;
 
         public static void Apply(Mode mode, int size, bool bots)

@@ -34,6 +34,7 @@ namespace Redes.Photon
                     runner.Despawn(_seats[i]);
                     seat = i;
                 }
+            if (seat < 0 && MatchSetup.Size < MatchSetup.MaxSize(MatchSetup.Active)) seat = MatchSetup.Size++;
             if (seat < 0) return;
             _humans[player] = seat;
             var obj = Spawn(runner, prefab, player, seat, false);

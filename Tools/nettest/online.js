@@ -1,5 +1,5 @@
 // Prueba en linea con dos navegadores (anfitrion e invitado) contra Photon.
-// Uso: node Tools/nettest/online.js <carpeta del build WebGL> [modo 0..7]
+// Uso: node Tools/nettest/online.js <carpeta del build WebGL> [modo 0..7] [jugadores 1..5]
 // Sin modo corre los escenarios de salida y revancha; con modo, tres jugadores en ese modo.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = process.argv[2], out = 'nettest-out';
@@ -115,14 +115,14 @@ async function playAround(p) {
   }
 }
 
-async function threePlayers(mode) {
-  const name = MODES[mode];
+async function match(mode, players) {
+  const name = `${MODES[mode]} x${players}`;
   const host = await player('anfitrion', `&modo=${mode}&jug=4&bots=1&nivel=0`);
   await click(host, 640, 387, 8000);
   await click(host, 640, 527);
   check(`${name}: se crea la sala`, await until(host, /Phase -> WaitingForPlayers/, 45));
   const guests = [];
-  for (const n of [1, 2]) {
+  for (let n = 1; n < players; n++) {
     const guest = await player('invitado' + n);
     await click(guest, 640, 387, 10000);
     let joined = false;
@@ -150,11 +150,17 @@ async function threePlayers(mode) {
     const lost = p.log.filter(x => /Game Network Runner' shut down|Connection failed/.test(x));
     check(`${name}: ${p.name} sigue conectado`, lost.length === 0, lost[0]);
   }
-  await close(guests[1]);
+  const roster = (host.log.filter(x => x.includes('SNAP ')).at(-1) || '').split('roster=')[1] || '';
+  check(`${name}: hay un soldado por persona`, roster.split(',').length >= Math.max(players, 2), roster);
+  if (!guests.length) return;
+  await shot(guests[0], 'invitado_en_partida');
+  await close(guests[guests.length - 1]);
+  guests.pop();
   check(`${name}: se va un invitado y el anfitrion lo detecta`, await until(host, /Player .* left/, 40));
   await sleep(5000);
-  check(`${name}: el otro invitado sigue en la partida`, count(guests[0], /Game Network Runner' shut down/) === 0);
+  for (const g of guests) check(`${name}: ${g.name} sigue en la partida`, count(g, /Game Network Runner' shut down/) === 0);
   await close(host);
+  if (!guests.length) return;
   check(`${name}: cae el anfitrion y el invitado vuelve`, await until(guests[0], /Phase -> (Lobby|MainMenu)/, 60));
 }
 
@@ -162,7 +168,8 @@ async function threePlayers(mode) {
   await new Promise(r => server.listen(8123, r));
   if (process.argv[3] !== undefined) {
     const mode = Number(process.argv[3]);
-    await scenario(MODES[mode], () => threePlayers(mode));
+    const players = Number(process.argv[4] || 3);
+    await scenario(`${MODES[mode]}_x${players}`, () => match(mode, players));
     return finish();
   }
 
