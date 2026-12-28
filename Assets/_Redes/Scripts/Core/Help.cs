@@ -13,6 +13,7 @@ namespace Redes.Core
                 case Mode.Moba: return "Push with your creeps, break a tower and destroy the enemy base.";
                 case Mode.Rts: return "Stand on the circles to earn gold, then buy SOLDIERS and TANKS.";
                 case Mode.Escort: return "BLUE escorts the limo, RED stops it.";
+                case Mode.Versus: return "BLUE survives 4 minutes; RED plays the infected. Sides swap on rematch.";
                 case Mode.Survival: return "Survive the waves. Revive partners and free anyone who gets grabbed.";
                 default:
                     switch (Modes.Campaign.At(level).Goal)
@@ -34,7 +35,7 @@ namespace Redes.Core
         public static string Controls(bool touch, bool split)
         {
             if (!touch && !split && MatchSetup.Zombies)
-                return "WASD + mouse: move and shoot   ·   E: item   ·   Q: throw   ·   F: shove   ·   G: mark   ·   1-3: card";
+                return "WASD + mouse · E item · Q throw · F hit · G mark · 1-5 cards/shop";
             if (touch) return "Left stick: move   ·   Right stick: aim and shoot";
             return split ? "P1: WASD + SPACE to shoot   ·   P2: ARROWS + ENTER to shoot"
                 : "WASD: move   ·   Mouse: aim and shoot   ·   R: reload   ·   CTRL: crouch   ·   SPACE: teleport";

@@ -102,6 +102,11 @@ namespace Redes.Photon
         [Networked] public Vector3 PingSpot { get; set; }
         [Networked] public int PingCount { get; set; }
         [Networked] public int BlastCount { get; set; }
+        [Networked] public NetworkBool Refuge { get; set; }
+        [Networked] public Vector3 RefugeSpot { get; set; }
+        [Networked] public float RefugeLeft { get; set; }
+        [Networked] public int Sides { get; set; }
+        private static int _nextSides;
         private int _calls;
         public Zombies Horde => _zombies;
         private int _heard;
@@ -165,11 +170,13 @@ namespace Redes.Photon
             if (Object.HasStateAuthority && _restartAfterReload)
             {
                 _restartAfterReload = false;
-                StartRequested = MatchSetup.Bots || MatchSetup.Zombies || Humans >= 2;
+                StartRequested = MatchSetup.Bots || MatchSetup.Coop || Humans >= 2;
             }
             if (!Object.HasStateAuthority && !SplitScreen.Enabled) MatchSetup.Apply(ReadMode(), ReadSize(), ReadBots());
             if (Object.HasStateAuthority) Level = MatchSetup.Level;
             else MatchSetup.Level = Level;
+            if (Object.HasStateAuthority) Sides = _nextSides;
+            MatchSetup.Sides = Sides;
 
             int map = Object.HasStateAuthority ? Maps.MapDefs.Selected : Maps.MapDefs.Of(Runner.SessionInfo);
             if (MatchSetup.Active == Mode.Escort || MatchSetup.War) map = (int)Maps.MapId.Fields;
@@ -208,7 +215,7 @@ namespace Redes.Photon
         private int Humans => Runner.ActivePlayers.Count();
 
         /// <summary>El anfitrion puede arrancar sin llenar la sala: la IA completa, o ya hay gente en ambos lados.</summary>
-        public bool CanStartNow => Object.HasStateAuthority && Phase == MatchPhase.WaitingForPlayers && (MatchSetup.Bots || MatchSetup.Zombies || Humans >= 2);
+        public bool CanStartNow => Object.HasStateAuthority && Phase == MatchPhase.WaitingForPlayers && (MatchSetup.Bots || MatchSetup.Coop || Humans >= 2);
 
         public override void FixedUpdateNetwork()
         {
@@ -257,7 +264,12 @@ namespace Redes.Photon
                         Maps.MapDirector.Instance?.HostTick(Runner.DeltaTime);
                         Maps.Pickups.HostTick(this);
                         TakeOverAllies();
-                        if (MatchSetup.Zombies) { ReviveDowned(); _zombies.HostTick(); }
+                        if (MatchSetup.Zombies)
+                        {
+                            ReviveDowned();
+                            _zombies.HostTick();
+                            if (MatchSetup.Active == Mode.Versus) Versus.HostTick(this, _zombies);
+                        }
                         else
                         {
                             ReviveFallen();
@@ -292,7 +304,7 @@ namespace Redes.Photon
             for (int i = 0; i < all.Count; i++)
             {
                 NetworkPlayer down = all[i];
-                if (down == null || down.IsBot) continue;
+                if (down == null || down.IsBot || down.Infected > 0) continue;
                 if (down.Health.IsAlive) { _fallenFor[down.Seat] = 0f; continue; }
                 _fallenFor[down.Seat] += Runner.DeltaTime;
                 if (_fallenFor[down.Seat] < TakeOverSeconds) continue;
@@ -301,7 +313,7 @@ namespace Redes.Photon
                 float best = float.MaxValue;
                 for (int k = 0; k < all.Count; k++)
                 {
-                    if (all[k] == null || !all[k].IsBot || !all[k].Health.IsAlive || !NetworkPlayer.Allied(all[k], down)) continue;
+                    if (all[k] == null || !all[k].IsBot || all[k].Infected > 0 || !all[k].Health.IsAlive || !NetworkPlayer.Allied(all[k], down)) continue;
                     float d = (all[k].transform.position - down.transform.position).sqrMagnitude;
                     if (d < best) { best = d; bot = all[k]; }
                 }
@@ -331,12 +343,12 @@ namespace Redes.Photon
             for (int i = 0; i < all.Count; i++)
             {
                 NetworkPlayer down = all[i];
-                if (down == null) continue;
+                if (down == null || down.Infected > 0) continue;
                 if (down.Health.IsAlive) { down.Reviving = 0f; continue; }
                 bool helped = false;
                 for (int k = 0; k < all.Count; k++)
                 {
-                    if (all[k] == null || !all[k].Health.IsAlive) continue;
+                    if (all[k] == null || all[k].Infected > 0 || !all[k].Health.IsAlive) continue;
                     Vector3 to = all[k].transform.position - down.transform.position;
                     to.y = 0f;
                     helped |= to.magnitude < ReviveRadius;
@@ -359,7 +371,7 @@ namespace Redes.Photon
         /// <summary>Sin IA y en linea: si de un lado no queda nadie, no hay partida.</summary>
         private bool SideGone()
         {
-            if (SplitScreen.Enabled || MatchSetup.Bots || MatchSetup.Zombies) return false;
+            if (SplitScreen.Enabled || MatchSetup.Bots || MatchSetup.Coop) return false;
             var all = Redes.Player.PlayerRegistry.All;
             if (MatchSetup.Active == Mode.Solo) return all.Count < 2;
             bool blue = false, red = false;
@@ -379,12 +391,18 @@ namespace Redes.Photon
 
             if (MatchSetup.Zombies)
             {
+                if (victim.Infected > 0)
+                {
+                    victim.RespawnTimer = TickTimer.CreateFromSeconds(Runner, Versus.Respawn);
+                    if (attacker != null) attacker.Coins += 10;
+                    return;
+                }
                 _downs++;
                 victim.Downs = Mathf.Min(victim.Downs + 1, Survivor.MaxDowns);
                 victim.HeldBy = 0;
                 bool anyone = false;
                 var all = Redes.Player.PlayerRegistry.All;
-                for (int i = 0; i < all.Count; i++) anyone |= all[i] != null && all[i].Health.IsAlive;
+                for (int i = 0; i < all.Count; i++) anyone |= all[i] != null && all[i].Infected == 0 && all[i].Health.IsAlive;
                 if (!anyone) Finish(PlayerTeam.Red, -1, false);
                 return;
             }
@@ -408,6 +426,7 @@ namespace Redes.Photon
             {
                 case Mode.Escort: Finish(PlayerTeam.Red, -1, false); break;   // no llego a destino
                 case Mode.Survival:
+                case Mode.Versus:
                 case Mode.Campaign: Finish(PlayerTeam.Blue, -1, false); break;
                 case Mode.Moba:
                 case Mode.Rts:
@@ -440,12 +459,13 @@ namespace Redes.Photon
             EnterPhase(MatchPhase.Finished, 0f);
 
             bool won = winnerTeam == PlayerTeam.Blue;
+            if (MatchSetup.Active == Mode.Versus) _nextSides = 1 - Sides;
             if (MatchSetup.Active == Mode.Campaign && won) {
                 MatchSetup.Level = (Level + 1) % MatchSetup.CampaignLevels;
                 PlayerPrefs.SetInt("campaign", MatchSetup.Level);
                 PlayerPrefs.Save();
             }
-            string detail = MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? report : MatchSetup.War ? $"BASES  BLUE {War.CoreHealth(this, PlayerTeam.Blue)}%  -  {War.CoreHealth(this, PlayerTeam.Red)}% RED" : MatchSetup.Active == Mode.Solo ? $"FIRST TO {MatchSetup.ScoreToWin} KILLS" :
+            string detail = MatchSetup.Active == Mode.Versus ? (won ? "THE SURVIVORS HELD OUT" : "THE INFECTED TOOK THEM ALL") : MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? report : MatchSetup.War ? $"BASES  BLUE {War.CoreHealth(this, PlayerTeam.Blue)}%  -  {War.CoreHealth(this, PlayerTeam.Red)}% RED" : MatchSetup.Active == Mode.Solo ? $"FIRST TO {MatchSetup.ScoreToWin} KILLS" :
                 MatchSetup.Active == Mode.Escort ? (won ? "THE LIMO ARRIVED" : "THE LIMO WAS STOPPED") : $"BLUE {ScoreBlue}  -  {ScoreRed} RED";
             RedesLog.Warn(RedesLog.MATCH, $"Announcing result: team={winnerTeam} seat={winnerSeat} draw={draw} {detail}");
             RpcAnnounceResult(winnerTeam, winnerSeat, draw, Level, detail);
@@ -471,7 +491,7 @@ namespace Redes.Photon
             string Title(bool mine)
             {
                 if (draw) return "DRAW";
-                if (MatchSetup.Zombies)
+                if (MatchSetup.Coop)
                     return !mine ? "OVERRUN" : MatchSetup.Active == Mode.Survival ? "YOU SURVIVED!" :
                         level + 1 >= MatchSetup.CampaignLevels ? "CAMPAIGN COMPLETE!" : $"LEVEL {level + 1} COMPLETE!";
                 return mine ? "YOU WIN!" : "YOU LOSE";

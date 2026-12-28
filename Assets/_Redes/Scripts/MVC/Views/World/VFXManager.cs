@@ -9,6 +9,7 @@ namespace Redes.Views
     public class VFXManager : MonoBehaviour
     {
         public static VFXManager Instance { get; private set; }
+        public Material ParticleMaterial => _particleMaterial;
 
         [SerializeField] private ParticleSystem _hitVfxPrefab;
         [SerializeField] private ParticleSystem _muzzleFlashPrefab;

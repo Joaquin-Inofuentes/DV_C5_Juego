@@ -1,6 +1,6 @@
 namespace Redes.Core
 {
-    public enum Mode { Solo = 0, Teams = 1, Flags = 2, Escort = 3, Survival = 4, Campaign = 5, Moba = 6, Rts = 7 }
+    public enum Mode { Solo = 0, Teams = 1, Flags = 2, Escort = 3, Survival = 4, Campaign = 5, Moba = 6, Rts = 7, Versus = 8 }
 
     /// <summary>
     /// Que se juega y con cuantos. Lo elige quien arranca la partida; en linea viaja en las propiedades de la sala.
@@ -27,7 +27,7 @@ namespace Redes.Core
         /// <summary>Atajo de pruebas: -modo, -jug, -bots y -nivel (o ?modo=... en la pagina).</summary>
         private static int Arg(string name, int fallback) => int.TryParse(RedesLog.ReadArgument(name), out int value) ? value : fallback;
 
-        private static readonly string[] Names = { "SOLOS", "TEAMS", "CAPTURE THE FLAG", "PROTECT THE LIMO", "ZOMBIE SURVIVAL", "ZOMBIE CAMPAIGN", "MOBA LANES", "RTS COMMAND" };
+        private static readonly string[] Names = { "SOLOS", "TEAMS", "CAPTURE THE FLAG", "PROTECT THE LIMO", "ZOMBIE SURVIVAL", "ZOMBIE CAMPAIGN", "MOBA LANES", "RTS COMMAND", "VERSUS" };
 
         public static string Name(Mode mode) => Names[(int)mode];
 
@@ -44,14 +44,19 @@ namespace Redes.Core
             return result.Length > MaxNameLength ? result.Substring(0, MaxNameLength).Trim() : result;
         }
 
-        public static bool IsZombies(Mode mode) => mode == Mode.Survival || mode == Mode.Campaign;
+        public static bool IsZombies(Mode mode) => IsCoop(mode) || mode == Mode.Versus;
+        /// <summary>Todos del mismo lado contra la horda.</summary>
+        public static bool IsCoop(Mode mode) => mode == Mode.Survival || mode == Mode.Campaign;
+        public static bool Coop => IsCoop(Active);
+        /// <summary>Versus: se invierte en cada revancha quien sobrevive y quien es infectado.</summary>
+        public static int Sides;
         public static bool Zombies => IsZombies(Active);
         public static bool IsWar(Mode mode) => mode == Mode.Moba || mode == Mode.Rts;
         public static bool War => IsWar(Active);
 
         /// <summary>Todos los modos admiten hasta 8.</summary>
         public static int MaxSize(Mode mode) => MaxSoldiers;
-        public static int MinSize(Mode mode) => IsZombies(mode) ? 1 : 2;
+        public static int MinSize(Mode mode) => IsCoop(mode) ? 1 : 2;
 
         public static void Apply(Mode mode, int size, bool bots)
         {
@@ -64,6 +69,7 @@ namespace Redes.Core
         public static PlayerTeam TeamOf(int seat)
         {
             if (Active == Mode.Solo) return PlayerTeam.None;
+            if (Active == Mode.Versus) return (seat + Sides) % 2 == 0 ? PlayerTeam.Blue : PlayerTeam.Red;   // azul sobrevive, rojo es infectado
             if (Zombies) return PlayerTeam.Blue;
             return seat % 2 == 0 ? PlayerTeam.Blue : PlayerTeam.Red;
         }
@@ -71,11 +77,11 @@ namespace Redes.Core
         public static int ScoreToWin =>
             Active == Mode.Flags ? 3 : Active == Mode.Solo ? 10 : Active == Mode.Teams ? 5 * ((Size + 1) / 2) : 0;
 
-        public static float Seconds => Active == Mode.Flags ? 300f : Active == Mode.Escort ? 240f : Zombies ? 3600f : War ? 600f : 180f;
+        public static float Seconds => Active == Mode.Flags ? 300f : Active == Mode.Escort || Active == Mode.Versus ? 240f : Zombies ? 3600f : War ? 600f : 180f;
 
         public static string Summary(Mode mode, int size, bool bots)
         {
-            string people = mode == Mode.Solo ? size + " PLAYERS" : IsZombies(mode) ? size + " SURVIVORS" : (size + 1) / 2 + " VS " + size / 2;
+            string people = mode == Mode.Solo ? size + " PLAYERS" : IsCoop(mode) ? size + " SURVIVORS" : (size + 1) / 2 + " VS " + size / 2;
             return Name(mode) + "  " + people + (bots ? "  +AI" : "");
         }
     }

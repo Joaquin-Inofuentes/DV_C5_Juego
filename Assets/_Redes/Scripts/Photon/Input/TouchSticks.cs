@@ -50,6 +50,8 @@ namespace Redes.Photon
             data.Buttons.Set(InputButton.Use, (bits & 8) != 0 || Input.GetKey(KeyCode.E));
             data.Buttons.Set(InputButton.Throw, (bits & 16) != 0 || Input.GetKey(KeyCode.Q));
             data.Buttons.Set(InputButton.Shove, (bits & 32) != 0 || Input.GetKey(KeyCode.F) || Input.GetMouseButton(1));
+            data.Buttons.Set(InputButton.More, (bits & 128) != 0 || Input.GetKey(KeyCode.Alpha4));
+            data.Buttons.Set(InputButton.Ready, (bits & 256) != 0 || Input.GetKey(KeyCode.Alpha5));
             data.Buttons.Set(InputButton.Ping, (bits & 64) != 0 || Input.GetKey(KeyCode.G) || Input.GetMouseButton(2));
         }
 

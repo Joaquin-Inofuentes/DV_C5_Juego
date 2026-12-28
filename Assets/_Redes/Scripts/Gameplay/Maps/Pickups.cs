@@ -26,10 +26,10 @@ namespace Redes.Maps
         public static readonly Weapon[] All =
         {
             new Weapon("PISTOL", 0, 25, 1, 0.2f, 42f, 0f, 3f, 0f, false, Color.white),
-            new Weapon("SHOTGUN", 6, 14, 5, 0.65f, 38f, 8f, 0.32f, 0f, false, new Color(1f, 0.55f, 0.1f)),
+            new Weapon("SHOTGUN", 6, 14, 5, 0.45f, 38f, 8f, 0.32f, 0f, false, new Color(1f, 0.55f, 0.1f)),
             new Weapon("MACHINE GUN", 35, 11, 1, 0.11f, 46f, 0f, 1.2f, 0f, true, new Color(0.3f, 0.9f, 0.3f)),
-            new Weapon("SNIPER", 4, 70, 1, 1.1f, 90f, 0f, 1f, 0f, false, new Color(0.3f, 0.65f, 1f)),
-            new Weapon("ROCKET", 3, 45, 1, 1.1f, 22f, 0f, 2f, 3.2f, false, new Color(1f, 0.2f, 0.2f)),
+            new Weapon("SNIPER", 4, 70, 1, 0.5f, 90f, 0f, 1f, 0f, false, new Color(0.3f, 0.65f, 1f)),
+            new Weapon("ROCKET", 3, 45, 1, 0.5f, 22f, 0f, 2f, 3.2f, false, new Color(1f, 0.2f, 0.2f)),
             new Weapon("TRIPLE", 10, 20, 3, 0.35f, 40f, 12f, 1f, 0f, false, new Color(0.95f, 0.35f, 1f)),
         };
     }
@@ -124,7 +124,7 @@ namespace Redes.Maps
                 for (int k = 0; k < all.Count; k++)
                 {
                     NetworkPlayer p = all[k];
-                    if (p == null || p.Object == null || !p.Object.IsValid || !p.Health.IsAlive) continue;
+                    if (p == null || p.Object == null || !p.Object.IsValid || !p.Health.IsAlive || p.Infected > 0) continue;
                     Vector3 d = p.transform.position - at;
                     if (d.x * d.x + d.z * d.z > Reach * Reach) continue;
                     Give(match, p, (PickupKind)match.PickupKinds[i]);

@@ -42,6 +42,8 @@ namespace Redes.Photon
             var match = MatchNetworkController.Instance;
             if (match == null || Pickups.Demo) return mind.Data;
 
+            if (self.Infected > 0) return Stalk(self, mind, at);
+
             if (Time.time >= mind.Next)
             {
                 mind.Next = Time.time + ThinkEvery * Random.Range(0.8f, 1.2f);
@@ -104,11 +106,39 @@ namespace Redes.Photon
             mind.Heading = Steer(at, wish.normalized, mind.Strafe);
         }
 
+        /// <summary>Infectado de la IA: va derecho al sobreviviente mas cercano y usa su habilidad a distancia.</summary>
+        private static NetworkInputData Stalk(NetworkPlayer self, Mind mind, Vector3 at)
+        {
+            NetworkPlayer prey = null;
+            float best = float.MaxValue;
+            var all = PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i] == null || all[i].Infected > 0 || !all[i].Health.IsAlive) continue;
+                float d = Flat(all[i].transform.position - at).magnitude;
+                if (d < best) { best = d; prey = all[i]; }
+            }
+            if (prey == null) return mind.Data;
+            Vector3 to = Flat(prey.transform.position - at);
+            if (Time.time >= mind.Next)
+            {
+                mind.Next = Time.time + ThinkEvery;
+                mind.Heading = Steer(at, to.normalized, mind.Strafe);
+            }
+            float reach = self.Infected == 16 ? 3.5f : self.Infected == 7 || self.Infected == 12 ? 8f : 10f;
+            mind.Data.Move = best > 1.5f ? new Vector2(mind.Heading.x, mind.Heading.z) : Vector2.zero;
+            mind.Data.AimDirection = new Vector2(prey.transform.position.x, prey.transform.position.z);
+            bool use = best < reach && Mathf.Repeat(Time.time + self.Seat, 2f) < 0.3f;
+            mind.Data.Buttons.Set(InputButton.Trigger, use);
+            mind.Data.Buttons.Set(InputButton.Fire, use);
+            return mind.Data;
+        }
+
         /// <summary>La IA empuja si la rodean, se cura y tira lo que tenga.</summary>
         private static void Survive(NetworkPlayer self, Mind mind, bool shoot)
         {
             bool pulse = Mathf.Repeat(Time.time + self.Seat * 0.31f, 1.5f) < 0.2f;
-            bool close = mind.HasTarget && mind.Distance < 2.6f;
+            bool close = mind.HasTarget && mind.Distance < 2.8f;
             mind.Data.Buttons.Set(InputButton.Shove, pulse && (close || self.HeldBy != 0));
             mind.Data.Buttons.Set(InputButton.Use, pulse && self.Carried != 0 && self.Health.CurrentHealth < 55);
             mind.Data.Buttons.Set(InputButton.Throw, pulse && shoot && self.Thrown != 0 && mind.Distance > 5f && Random.value < 0.02f);
@@ -129,7 +159,7 @@ namespace Redes.Photon
             var all = PlayerRegistry.All;
             for (int i = 0; i < all.Count; i++)
             {
-                if (all[i] == null || all[i] == self || all[i].Health.IsAlive) continue;
+                if (all[i] == null || all[i] == self || all[i].Infected > 0 || all[i].Health.IsAlive) continue;
                 float d = Flat(all[i].transform.position - at).sqrMagnitude;
                 if (d < best) { best = d; spot = all[i].transform.position; }
             }
@@ -168,7 +198,7 @@ namespace Redes.Photon
                 NetworkPlayer person = null;
                 var all = PlayerRegistry.All;
                 for (int i = 0; i < all.Count; i++)
-                    if (all[i] != null && !all[i].IsBot && all[i].Health.IsAlive) person = all[i];
+                    if (all[i] != null && !all[i].IsBot && all[i].Infected == 0 && all[i].Health.IsAlive) person = all[i];
                 if (person == null) return false;
                 goal = person.transform.position;
                 near = 9f;
@@ -225,6 +255,13 @@ namespace Redes.Photon
                     float d = (match.ZombieSpots[i] - at).sqrMagnitude;
                     if (match.ZombieKinds[i] == Enemies.Nest) d *= 0.4f;
                     if (d < best) { best = d; target = match.ZombieSpots[i]; }
+                }
+                var soldiers = PlayerRegistry.All;
+                for (int i = 0; i < soldiers.Count; i++)
+                {
+                    if (soldiers[i] == null || soldiers[i].Infected == 0 || !soldiers[i].Health.IsAlive) continue;
+                    float d = (soldiers[i].transform.position - at).sqrMagnitude * 0.5f;
+                    if (d < best) { best = d; target = soldiers[i].transform.position; }
                 }
                 return best < float.MaxValue;
             }

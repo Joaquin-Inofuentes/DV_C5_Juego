@@ -44,6 +44,7 @@ namespace Redes.Combat
         public override void Spawned()
         {
             transform.localScale = _baseScale * (ShotBlast > 0f ? 2.4f : 1f);
+            Redes.Views.Fx.Tracer(gameObject, ShotBlast > 0f);
             if (Object.HasStateAuthority)
             {
                 Life = TickTimer.CreateFromSeconds(Runner, ShotLife > 0f ? ShotLife : _lifeTime);

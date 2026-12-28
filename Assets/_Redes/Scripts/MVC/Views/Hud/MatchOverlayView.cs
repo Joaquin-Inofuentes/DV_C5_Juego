@@ -275,7 +275,7 @@ namespace Redes.Views
             for (int i = used; i < view.Bars.Length; i++) Show(view.Bars[i].Root, false);
 
             var match = Photon.MatchNetworkController.Instance;
-            if (MatchSetup.Zombies && match != null)
+            if (MatchSetup.Zombies && match != null && me.Infected == 0)
                 for (int i = 0; i < Modes.Zombies.Slots; i++)
                 {
                     if (match.ZombieKinds[i] == 0) continue;
@@ -326,7 +326,7 @@ namespace Redes.Views
             if (bar.Paint.color != color) bar.Paint.color = color;
             if (health == bar.Health) return;
             bar.Health = health;
-            bar.Fill.anchorMax = new Vector2(Mathf.Clamp01((float)health / GameConstants.DEFAULT_MAX_HEALTH), 1f);
+            bar.Fill.anchorMax = new Vector2(Mathf.Clamp01((float)health / Mathf.Max(GameConstants.DEFAULT_MAX_HEALTH, p.Health.MaxHealth)), 1f);
         }
 
         /// <summary>Marcador del modo, junto al reloj (en pantalla partida, sobre la linea divisoria).</summary>
@@ -379,6 +379,14 @@ namespace Redes.Views
                     int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine), held = Modes.War.Held(match, mine);
                     Photon.TouchSticks.CommandState(gold, army, Modes.War.OrderOf(match, mine));
                     return $"GOLD {gold} +{6 + 2 * held}/s · POINTS <color=#6fc3ff>{Modes.War.Held(match, PlayerTeam.Blue)}</color> - <color=#ff6a55>{Modes.War.Held(match, PlayerTeam.Red)}</color>\nARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                case Mode.Campaign when match.Refuge:
+                case Mode.Survival when match.Refuge:
+                    return "<color=#50ff90>SAFE ROOM</color>";
+                case Mode.Versus:
+                    int up = 0, total = 0;
+                    foreach (NetworkPlayer p in PlayerRegistry.All)
+                        if (Valid(p) && p.Infected == 0) { total++; if (p.Health.IsAlive) up++; }
+                    return $"<color=#6fc3ff>SURVIVORS {up}/{total}</color>";
                 case Mode.Survival:
                     if (match.Wave == 0) return "FIRST WAVE COMING";
                     return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";

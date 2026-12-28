@@ -23,7 +23,7 @@ namespace Redes.Modes
     public class Zombies
     {
         public const int Slots = 24, Pools = 10;
-        public const float PlateSeconds = 3f;
+        public const float PlateSeconds = 3f, RefugeRadius = 5f;
         private const float SpawnEvery = 0.9f, BreakSeconds = 4f, SampleSeconds = 4.5f, CardSeconds = 15f;
 
         public static float PoolRadius(PoolKind kind) => kind == PoolKind.Frag ? 4f : kind == PoolKind.Warning || kind == PoolKind.Flames ? 3f : kind == PoolKind.Lure ? 1f : 2.2f;
@@ -42,7 +42,9 @@ namespace Redes.Modes
             new Line("SOFÍA", "¡Bien! ¡Uno menos!"),
             new Line("CENTRAL", "Están muy solos ahí abajo."),
             new Line("MORA", "El helicóptero llegó. ¡Todos a la zona!"),
-            new Line("SARGENTO VEGA", "Elijan su carta. Rápido.")
+            new Line("SARGENTO VEGA", "Elijan su carta. Rápido."),
+            new Line("MORA", "Refugio asegurado. Compren y prepárense."),
+            new Line("SARGENTO VEGA", "Se abre la puerta. ¡Vamos!")
         };
 
         private static Zombies _instance;
@@ -61,6 +63,11 @@ namespace Redes.Modes
         private float _nextSpawn, _breakUntil, _nextSpecial, _nextHorde, _stress, _cardDeadline, _plates;
         private int _queue, _bosses, _lastHealth;
         private bool _started, _halfCards, _evacuation;
+        private float _refugeUntil, _safeTime, _nextRest;
+        private int _shopped;
+        private static bool Versus => MatchSetup.Active == Mode.Versus;
+        /// <summary>Lo que cada puesto se lleva al capitulo siguiente.</summary>
+        private static readonly Dictionary<int, Vector3Int> Carry = new Dictionary<int, Vector3Int>();
         private Chapter _chapter;
         private readonly Queue<int> _extra = new Queue<int>();
         private readonly List<Vector4> _births = new List<Vector4>();
@@ -95,7 +102,7 @@ namespace Redes.Modes
         public void HostTick()
         {
             if (!_started) Begin();
-            float time = _match.Elapsed;
+            float time = _match.Elapsed - _safeTime;   // en el refugio no corre el objetivo
             int alive = 0, nests = 0, specials = 0;
             for (int i = 0; i < Slots; i++)
             {
@@ -108,13 +115,23 @@ namespace Redes.Modes
                 }
             }
 
+            foreach (Vector4 birth in _births) Place((int)birth.w, birth);
+            _births.Clear();
+
+            if (_match.Refuge) { Rest(); return; }
+            if (Versus)
+            {
+                if (alive < 1 + Size / 2 && time >= _nextSpawn && Spawn(99)) _nextSpawn = time + 3f;
+                if (alive < 1 + Size / 2) _queue = Mathf.Max(_queue, 1);
+                if ((_queue > 0 || _extra.Count > 0) && alive < Cap && time >= _nextSpawn && Spawn(99)) _nextSpawn = time + 1.5f;
+                TickPools(_match.Elapsed);
+                Move(_match.Elapsed);
+                return;
+            }
             Direct(time, alive);
 
             // Goteo sin fin en los objetivos que no son "matar a todos".
             if (_chapter != null && _chapter.Goal != Goal.Purge && _chapter.Goal != Goal.Boss && alive < 2 + Size) _queue = Mathf.Max(_queue, 1);
-
-            foreach (Vector4 birth in _births) Place((int)birth.w, birth);
-            _births.Clear();
 
             if ((_queue > 0 || _bosses > 0 || _extra.Count > 0) && alive < Cap && alive + nests < Slots && time >= _nextSpawn && Spawn(specials))
             {
@@ -127,16 +144,20 @@ namespace Redes.Modes
                 if (_queue <= 0 && _bosses <= 0 && _extra.Count == 0 && alive == 0)
                 {
                     if (_breakUntil <= 0f) _breakUntil = time + BreakSeconds;
-                    else if (time >= _breakUntil) NextWave();
+                    else if (time >= _breakUntil)
+                    {
+                        if (_match.Wave % 3 == 0 && _match.Wave > 0 && _shopped != _match.Wave) { _shopped = _match.Wave; StartRefuge(20f); }
+                        else NextWave();
+                    }
                 }
                 _match.ZombiesLeft = Mathf.Max(0, _queue) + _bosses + _extra.Count + alive;
             }
             else Mission(time, alive, nests);
 
             if (_match.Phase != MatchPhase.Playing) return;
-            Cards(time);
-            TickPools(time);
-            Move(time);
+            Cards(_match.Elapsed);
+            TickPools(_match.Elapsed);
+            Move(_match.Elapsed);
             Carrying();
         }
 
@@ -188,6 +209,54 @@ namespace Redes.Modes
                 if (p.IsBot || time > _cardDeadline) Survivor.Pick(_match, p, Random.Range(0, 3));
             }
         }
+
+        // ---------------------------------------------------------------- refugio y tienda
+
+        /// <summary>Respiro entre rondas: zona a la que no entran, cura y tienda. Se sale cuando todos estan listos.</summary>
+        private void StartRefuge(float seconds)
+        {
+            _refugeUntil = _match.Elapsed + seconds;
+            _match.Refuge = true;
+            _match.RefugeSpot = Free(MapDefs.Center(MapDefs.Active));
+            _match.RefugeLeft = seconds;
+            for (int i = 0; i < Slots; i++)
+            {
+                int kind = _match.ZombieKinds[i];
+                if (kind == 0 || kind == Enemies.Nest || Enemies.All[kind].Boss) continue;
+                Release(i, 0f);
+                _match.ZombieKinds.Set(i, 0);
+            }
+            for (int i = 0; i < Pools; i++) _match.PoolKinds.Set(i, 0);
+            var all = PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null) all[i].Ready = false;
+            Say(10);
+        }
+
+        private void Rest()
+        {
+            _safeTime += _match.Runner.DeltaTime;
+            _match.RefugeLeft = Mathf.Max(0f, _refugeUntil - _match.Elapsed);
+            bool beat = _match.Elapsed >= _nextRest;
+            if (beat) _nextRest = _match.Elapsed + 0.5f;
+            var all = PlayerRegistry.All;
+            int people = 0, ready = 0;
+            for (int i = 0; i < all.Count; i++)
+            {
+                NetworkPlayer p = all[i];
+                if (p == null) continue;
+                if (!p.IsBot) { people++; if (p.Ready) ready++; }
+                if (beat && p.Health.IsAlive && Flat(p.transform.position - _match.RefugeSpot).magnitude < RefugeRadius) p.Health.Heal(8);
+            }
+            Cards(_match.Elapsed);
+            if (_match.RefugeLeft > 0f && (people == 0 || ready < people)) return;
+            _match.Refuge = false;
+            _breakUntil = 0f;
+            _nextHorde = 0f;
+            Say(11);
+        }
+
+        public void Summon(int count) => Reinforce(Enemies.Walker, count);
 
         // ---------------------------------------------------------------- objetivos
 
@@ -261,7 +330,7 @@ namespace Redes.Modes
             }
 
             _progress = Mathf.Max(_progress, progress);
-            if (!_halfCards && _progress >= 0.5f) { _halfCards = true; NewRound(); Say(9); }
+            if (!_halfCards && _progress >= 0.5f) { _halfCards = true; NewRound(); StartRefuge(18f); }
             if (time >= _nextMedic)
             {
                 _nextMedic = time + 2f;
@@ -274,7 +343,14 @@ namespace Redes.Modes
                 _nextReport = time + 30f;
                 RedesLog.Warn(RedesLog.MATCH, $"[BAL] level {_match.Level + 1} t={time:0}s progress={_progress:0.00}");
             }
-            if (won) { _match.Finish(PlayerTeam.Blue, -1, false); return; }
+            if (won)
+            {
+                var team = PlayerRegistry.All;
+                for (int i = 0; i < team.Count; i++)
+                    if (team[i] != null) Carry[team[i].Seat] = new Vector3Int(team[i].Coins + 40, team[i].Melee, team[i].CardBits);
+                _match.Finish(PlayerTeam.Blue, -1, false);
+                return;
+            }
 
             if (_beat < _chapter.Beats.Length && _progress >= _chapter.Beats[_beat].At)
             {
@@ -314,7 +390,7 @@ namespace Redes.Modes
             var all = PlayerRegistry.All;
             for (int i = 0; i < all.Count; i++)
             {
-                if (all[i] == null || !all[i].Health.IsAlive || (humansOnly && all[i].IsBot)) continue;
+                if (all[i] == null || all[i].Infected > 0 || !all[i].Health.IsAlive || (humansOnly && all[i].IsBot)) continue;
                 Vector3 to = all[i].transform.position - spot;
                 to.y = 0f;
                 if (to.magnitude < radius) return all[i];
@@ -329,7 +405,7 @@ namespace Redes.Modes
                 int n = 0;
                 var all = PlayerRegistry.All;
                 for (int i = 0; i < all.Count; i++)
-                    if (all[i] != null && all[i].Health.IsAlive) n++;
+                    if (all[i] != null && all[i].Infected == 0 && all[i].Health.IsAlive) n++;
                 return n;
             }
         }
@@ -499,8 +575,16 @@ namespace Redes.Modes
             for (int i = 0; i < 4; i++) _match.MissionSpots.Set(i, Vector3.zero);
             for (int i = 0; i < Pools; i++) _match.PoolKinds.Set(i, 0);
             var all = PlayerRegistry.All;
+            if (_match.Level == 0 || MatchSetup.Active != Mode.Campaign) Carry.Clear();
+            if (Versus) { Modes.Versus.Reset(); _nextSpawn = _match.Elapsed + 8f; }
             for (int i = 0; i < all.Count; i++)
-                if (all[i] != null) all[i].ResetSurvivor();
+            {
+                if (all[i] == null) continue;
+                all[i].ResetSurvivor();
+                if (Carry.TryGetValue(all[i].Seat, out Vector3Int kept)) { all[i].Coins = kept.x; all[i].Melee = kept.y; all[i].CardBits = kept.z; }
+                if (Versus && all[i].Team == PlayerTeam.Red) Modes.Versus.Become(all[i]);
+                else if (Versus) { Survivor.Give(all[i], Item.Medkit); all[i].Health.Revive(); }
+            }
             _match.Wave = 0;
             _match.MissionDone = 0;
             _match.Beat = 0;
@@ -508,9 +592,12 @@ namespace Redes.Modes
             _match.PuzzleStep = 0;
             _match.PuzzleSeed = Random.Range(1, 1000000);
             _round = 0;
-            if (_chapter == null) { NextWave(); return; }
+            _match.Refuge = false;
+            if (Versus) return;
+            if (_chapter == null) { StartRefuge(12f); return; }
 
             NewRound();
+            StartRefuge(15f);
             switch (_chapter.Goal)
             {
                 case Goal.Purge: _queue = Count(_chapter.Target); _total = _queue; break;
@@ -619,6 +706,9 @@ namespace Redes.Modes
             if (_bosses > 0) Say(2);
             // Entre oleadas vuelven los caidos y el resto recupera algo de vida.
             HealSquad(25);
+            var squad = PlayerRegistry.All;
+            for (int i = 0; i < squad.Count; i++)
+                if (squad[i] != null && _match.Wave > 1) squad[i].Coins += 15 + _match.Wave * 2;
             NewRound();
         }
 
@@ -628,6 +718,7 @@ namespace Redes.Modes
         {
             int tier = Tier;
             float r = Random.value;
+            if (Versus) return r > 0.75f ? Enemies.Runner : Enemies.Walker;
             bool allowSpecial = tier >= 2 && _match.Elapsed >= _nextSpecial && specialsAlive < 1 + Size / 2 && _stress < 60f;
             if (allowSpecial && r < Mathf.Min(0.12f + tier * 0.04f, 0.5f))
             {
@@ -690,7 +781,7 @@ namespace Redes.Modes
         }
 
         /// <summary>Entran por los bordes, lejos de los soldados.</summary>
-        private bool TryEntrance(out Vector3 spot)
+        public bool TryEntrance(out Vector3 spot)
         {
             Vector3 center = MapDefs.Center(MapDefs.Active);
             var spawner = Object.FindAnyObjectByType<PlayerSpawner>();
@@ -724,7 +815,7 @@ namespace Redes.Modes
             var all = PlayerRegistry.All;
             for (int i = 0; i < all.Count; i++)
             {
-                if (all[i] == null || !all[i].Health.IsAlive) continue;
+                if (all[i] == null || all[i].Infected > 0 || !all[i].Health.IsAlive) continue;
                 Vector3 to = all[i].transform.position - from;
                 to.y = 0f;
                 if (to.magnitude < distance) { distance = to.magnitude; best = all[i]; }
@@ -770,7 +861,7 @@ namespace Redes.Modes
                 for (int k = 0; k < all.Count; k++)
                 {
                     NetworkPlayer p = all[k];
-                    if (p == null || !p.Health.IsAlive) continue;
+                    if (p == null || p.Infected > 0 || !p.Health.IsAlive) continue;
                     if (Flat(p.transform.position - at).magnitude > radius) continue;
                     if (kind == PoolKind.Web) p.Slow(0.3f);
                     else if ((kind == PoolKind.Acid || kind == PoolKind.Fire) && beat) Hurt(p, 4, Vector3.up);
@@ -1069,31 +1160,33 @@ namespace Redes.Modes
             _stun[i] = _match.Elapsed + 1.2f;
         }
 
-        /// <summary>Empujon: aparta lo que hay adelante y libera al companero agarrado. Los jefes ni se enteran.</summary>
-        public void Shove(NetworkPlayer p)
+        /// <summary>Golpe cuerpo a cuerpo: dana y aparta lo que hay en el arco y libera al companero agarrado.</summary>
+        public void Strike(NetworkPlayer p, MeleeWeapon weapon)
         {
             bool bruiser = Survivor.Has(p, Card.Bruiser);
+            Vector3 forward = p.transform.forward;
             for (int i = 0; i < Slots; i++)
             {
                 int kind = _match.ZombieKinds[i];
-                if (kind == 0 || kind == Enemies.Nest) continue;
+                if (kind == 0 || _victim[i] == p) continue;
                 Vector3 away = Flat(_match.ZombieSpots[i] - p.transform.position);
-                bool holdingFriend = _victim[i] != null && _victim[i] != p && Flat(_victim[i].transform.position - p.transform.position).magnitude < Survivor.ShoveRange;
-                if (away.magnitude > Survivor.ShoveRange + Enemies.All[kind].Radius && !holdingFriend) continue;
-                if (_victim[i] == p) continue;
+                bool holdingFriend = _victim[i] != null && Flat(_victim[i].transform.position - p.transform.position).magnitude < weapon.Range;
+                if (!holdingFriend && !MeleeWeapons.Within(p.transform.position, forward, _match.ZombieSpots[i], weapon, Enemies.All[kind].Radius)) continue;
                 if (holdingFriend) Release(i, 2f);
-                if (Enemies.All[kind].Boss) continue;
-                Vector3 to = _match.ZombieSpots[i] + away.normalized * 2f;
-                if (!Wall(_match.ZombieSpots[i], away.normalized, 2f)) _match.ZombieSpots.Set(i, to);
-                _rush[i] = 0f;
-                _stun[i] = _match.Elapsed + 1f;
-                if (bruiser) Damage(i, 30, p.Seat, false);
+                if (!Enemies.All[kind].Boss && kind != Enemies.Nest)
+                {
+                    if (!Wall(_match.ZombieSpots[i], away.normalized, weapon.Knock)) _match.ZombieSpots.Set(i, _match.ZombieSpots[i] + away.normalized * weapon.Knock);
+                    _rush[i] = 0f;
+                    _stun[i] = _match.Elapsed + (p.Melee == 0 ? 1f : 0.5f);
+                }
+                Damage(i, bruiser ? weapon.Damage * 2 : weapon.Damage, p.Seat, false);
             }
         }
 
         /// <summary>Agarrado y solo: apretar empujar varias veces tambien zafa.</summary>
         public void Struggle(NetworkPlayer p)
         {
+            if (p.HeldBy < 0) return;   // lo tiene otro jugador: hay que golpearlo
             int i = p.HeldBy - 1;
             if (i < 0 || i >= Slots || _victim[i] != p) { p.HeldBy = 0; return; }
             _heldFor[i] += 0.8f;
@@ -1128,6 +1221,7 @@ namespace Redes.Modes
             if (shooter != null)
             {
                 shooter.Kills++;
+                shooter.Coins += e.Boss ? 100 : 2 + e.Health / 25;
                 if (Survivor.Has(shooter, Card.Leech)) shooter.Health.Heal(3);
                 if (Survivor.Has(shooter, Card.Sprinter)) shooter.Movement.Boost(1.5f);
             }

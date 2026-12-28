@@ -12,8 +12,7 @@ namespace Redes.Player
     {
         [Header("Tuning")]
         [SerializeField] private int _magazineSize = GameConstants.DEFAULT_MAGAZINE_SIZE;
-        [SerializeField] private float _reloadTime = GameConstants.DEFAULT_RELOAD_TIME;
-        [SerializeField] private GameEventBus _eventBus;
+                [SerializeField] private GameEventBus _eventBus;
 
         [Networked, OnChangedRender(nameof(OnAmmoChangedRender))] public int CurrentAmmo { get; set; }
         [Networked] public NetworkBool IsReloading { get; set; }
@@ -27,11 +26,13 @@ namespace Redes.Player
             {
                 if (!IsReloading) return 1f;
                 float remaining = ReloadTimer.RemainingTime(Runner) ?? 0f;
-                return Mathf.Clamp01(1f - (remaining / _reloadTime));
+                return Mathf.Clamp01(1f - (remaining / ReloadSeconds));
             }
         }
 
         public bool HasAmmo => CurrentAmmo > 0;
+        /// <summary>Recarga corta: se lee en la animacion y no corta el ritmo.</summary>
+        public const float ReloadSeconds = 0.45f;
 
         public event System.Action<int> OnAmmoChanged;
 
@@ -77,7 +78,7 @@ namespace Redes.Player
             if (Object.HasStateAuthority)
             {
                 IsReloading = true;
-                ReloadTimer = TickTimer.CreateFromSeconds(Runner, _reloadTime);
+                ReloadTimer = TickTimer.CreateFromSeconds(Runner, ReloadSeconds);
             }
         }
 

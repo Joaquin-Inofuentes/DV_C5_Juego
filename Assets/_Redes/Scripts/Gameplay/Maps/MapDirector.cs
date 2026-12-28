@@ -57,6 +57,7 @@ namespace Redes.Maps
             go.AddComponent<MatchOverlayView>();
             go.AddComponent<ModeView>().Bind(match);
             go.AddComponent<WarView>().Bind(match);
+            go.AddComponent<FxDirector>().Bind(match);
             if (MatchSetup.Zombies) go.AddComponent<SurvivalView>().Bind(match);
         }
 
@@ -481,8 +482,7 @@ namespace Redes.Maps
         /// <summary>Efecto de una explosion (barriles y cohetes).</summary>
         public static void Explode(Vector3 position, float radius)
         {
-            VFXManager.Instance?.PlayShockwave(position, radius);
-            VFXManager.Instance?.PlayDebris(position);
+            Fx.Explosion(position, radius);
             CameraShake.Trigger(0.35f, 0.25f);
             if (_boom == null)
             {

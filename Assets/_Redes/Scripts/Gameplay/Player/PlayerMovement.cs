@@ -113,6 +113,7 @@ namespace Redes.Player
                 if (MatchSetup.Zombies)
                 {
                     if (_self.HeldBy != 0) moveVelocity = _self.Pull;   // lo tienen agarrado: va adonde lo llevan
+                    else if (_self.Infected > 0) moveVelocity = _self.DashTimer.ExpiredOrNotRunning(Runner) ? moveVelocity * Modes.Versus.Speed(_self.Infected) : _self.Dash;
                     else
                     {
                         if (Modes.Survivor.Has(_self, Modes.Card.Swift)) moveVelocity *= 1.12f;

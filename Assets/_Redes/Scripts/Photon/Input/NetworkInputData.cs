@@ -28,6 +28,9 @@ namespace Redes.Photon
         Use = 8,
         Throw = 9,
         Shove = 10,
-        Ping = 11
+        Ping = 11,
+        /// <summary>Tienda del refugio: otra pagina y listo para salir.</summary>
+        More = 12,
+        Ready = 13
     }
 }

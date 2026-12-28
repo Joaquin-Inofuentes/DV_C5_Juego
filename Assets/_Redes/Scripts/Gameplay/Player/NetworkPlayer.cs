@@ -15,7 +15,7 @@ namespace Redes.Player
     public class NetworkPlayer : NetworkBehaviour, Models.IEntityDisplayModel
     {
         public Vector3 WorldPosition => transform.position;
-        public float HealthProgress => _health != null && Object != null && Object.IsValid ? (float)_health.CurrentHealth / GameConstants.DEFAULT_MAX_HEALTH : 1f;
+        public float HealthProgress => _health != null && Object != null && Object.IsValid ? (float)_health.CurrentHealth / Mathf.Max(GameConstants.DEFAULT_MAX_HEALTH, _health.MaxHealth) : 1f;
         public bool IsActive => Object != null && Object.IsValid && _health != null && _health.IsAlive;
         public float ReloadProgress => _ammo != null ? _ammo.ReloadProgress : 1f;
         public bool IsReloading => _ammo != null && _ammo.IsReloading;
@@ -69,7 +69,18 @@ namespace Redes.Player
         [Networked] public Vector3 Pull { get; set; }
         [Networked] public TickTimer SlowTimer { get; set; }
         [Networked] public TickTimer BlindTimer { get; set; }
-        [Networked] private TickTimer ShoveTimer { get; set; }
+        [Networked] private TickTimer MeleeTimer { get; set; }
+        /// <summary>Arma cuerpo a cuerpo (indice en MeleeWeapons) y cuantos golpes dio, para animarlos.</summary>
+        [Networked] public int Melee { get; set; }
+        [Networked] public int MeleeCount { get; set; }
+        [Networked] public int Coins { get; set; }
+        [Networked] public int ShopPage { get; set; }
+        [Networked] public NetworkBool Ready { get; set; }
+        /// <summary>Versus: que infectado maneja (0 = sobreviviente).</summary>
+        [Networked] public int Infected { get; set; }
+        [Networked] public TickTimer AbilityTimer { get; set; }
+        [Networked] public TickTimer DashTimer { get; set; }
+        [Networked] public Vector3 Dash { get; set; }
         [Networked] public int Carried { get; set; }
         [Networked] public int Thrown { get; set; }
         [Networked] public int CardBits { get; set; }
@@ -84,7 +95,10 @@ namespace Redes.Player
 
         public void ResetSurvivor()
         {
-            HeldBy = CardBits = PickedRound = Downs = 0;
+            HeldBy = CardBits = PickedRound = Downs = Infected = ShopPage = 0;
+            Coins = Modes.Shop.StartCoins;
+            Melee = Modes.MeleeWeapons.Start;
+            Ready = false;
             Carried = (int)Modes.Item.Pills;
             Thrown = 0;
             Carrying = false;
@@ -173,7 +187,11 @@ namespace Redes.Player
                 RpcSetNickname(GameFlowController.LocalUsername);
             }
 
-            if (Object.HasStateAuthority) Team = MatchSetup.TeamOf(Seat);
+            if (Object.HasStateAuthority)
+            {
+                Team = MatchSetup.TeamOf(Seat);
+                if (Melee == 0) Melee = Modes.MeleeWeapons.Start;
+            }
             ReportTeam();
 
             if (Object.HasInputAuthority)
@@ -196,21 +214,19 @@ namespace Redes.Player
                 else if (pressed.IsSet(InputButton.BuyTank)) Modes.Survivor.Pick(match, this, 1);
                 else if (pressed.IsSet(InputButton.Order)) Modes.Survivor.Pick(match, this, 2);
             }
-            var aim = new Vector3(data.AimDirection.x, 0f, data.AimDirection.y);
-            if (pressed.IsSet(InputButton.Ping)) Modes.Survivor.Ping(match, aim);
-            if (HeldBy != 0)
+            else if (match.Refuge && Vector3.Distance(transform.position, match.RefugeSpot) < Modes.Zombies.RefugeRadius + 1f)
             {
-                if (pressed.IsSet(InputButton.Shove)) match.Horde?.Struggle(this);
-                return false;
+                if (pressed.IsSet(InputButton.BuySoldier)) Modes.Shop.Buy(this, Modes.Shop.At(ShopPage, 0));
+                else if (pressed.IsSet(InputButton.BuyTank)) Modes.Shop.Buy(this, Modes.Shop.At(ShopPage, 1));
+                else if (pressed.IsSet(InputButton.Order)) Modes.Shop.Buy(this, Modes.Shop.At(ShopPage, 2));
+                if (pressed.IsSet(InputButton.More)) ShopPage = (ShopPage + 1) % Modes.Shop.Pages;
             }
-            if (pressed.IsSet(InputButton.Shove) && ShoveTimer.ExpiredOrNotRunning(Runner))
-            {
-                ShoveTimer = TickTimer.CreateFromSeconds(Runner, 1.2f);
-                match.Horde?.Shove(this);
-            }
+            if (match.Refuge && pressed.IsSet(InputButton.Ready)) Ready = !Ready;
+            if (pressed.IsSet(InputButton.Ping)) Modes.Survivor.Ping(match, new Vector3(data.AimDirection.x, 0f, data.AimDirection.y));
+            if (HeldBy != 0) return false;
             if (pressed.IsSet(InputButton.Use)) Modes.Survivor.Use(this);
             if (Carrying) return false;
-            if (pressed.IsSet(InputButton.Throw)) Modes.Survivor.Throw(match.Horde, this, aim);
+            if (pressed.IsSet(InputButton.Throw)) Modes.Survivor.Throw(match.Horde, this, new Vector3(data.AimDirection.x, 0f, data.AimDirection.y));
             return true;
         }
 
@@ -258,6 +274,23 @@ namespace Redes.Player
                 // Caido se sigue mandando tropas, pero no se dispara ni se recarga.
                 if (!_health.IsAlive) return;
 
+                var aim = new Vector3(data.AimDirection.x, 0f, data.AimDirection.y);
+                if (Infected > 0)
+                {
+                    if (Object.HasStateAuthority && (pressed.IsSet(InputButton.Fire) || data.Buttons.IsSet(InputButton.Trigger)))
+                        Modes.Versus.Use(this, MatchNetworkController.Instance?.Horde, aim);
+                    return;
+                }
+                // El golpe cuerpo a cuerpo vale en todos los modos.
+                if (pressed.IsSet(InputButton.Shove) && Object.HasStateAuthority && MatchNetworkController.Instance != null)
+                {
+                    if (HeldBy != 0) MatchNetworkController.Instance.Horde?.Struggle(this);
+                    else if (MeleeTimer.ExpiredOrNotRunning(Runner))
+                    {
+                        MeleeTimer = TickTimer.CreateFromSeconds(Runner, Modes.MeleeWeapons.Of(this).Cooldown);
+                        Modes.MeleeWeapons.Swing(this, MatchNetworkController.Instance.Horde);
+                    }
+                }
                 if (MatchSetup.Zombies && !Survive(data, pressed)) return;
 
                 // La ametralladora dispara mientras se mantiene; las demas, por pulsacion.

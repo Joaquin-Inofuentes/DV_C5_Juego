@@ -30,6 +30,8 @@ namespace Redes.Views
                 Horde();
                 Downed();
                 Ground();
+                Refuge();
+                if (MatchSetup.Active == Mode.Versus) Infected();
                 if (MatchSetup.Active == Mode.Campaign)
                 {
                     Goal goal = Campaign.At(_match.Level).Goal;
@@ -105,7 +107,7 @@ namespace Redes.Views
             for (int seat = 0; seat < MatchSetup.MaxSoldiers; seat++)
             {
                 var p = Redes.Player.PlayerRegistry.BySeat(seat);
-                bool down = p != null && !p.Health.IsAlive;
+                bool down = p != null && p.Object != null && p.Object.IsValid && p.Infected == 0 && !p.Health.IsAlive;
                 if (_rings[seat] == null)
                 {
                     if (!down) continue;
@@ -248,6 +250,65 @@ namespace Redes.Views
                 case Gear.Lantern:
                     Box(kit, -0.8f, shoulder - 0.9f, 0.7f, 0.36f, 0.5f, 0.36f, new Color(1f, 0.9f, 0.4f));
                     break;
+            }
+        }
+
+        // ---------------------------------------------------------------- refugio e infectados
+
+        private Transform _refuge;
+
+        private void Refuge()
+        {
+            bool open = _match.Refuge;
+            if (_refuge == null)
+            {
+                if (!open) return;
+                Color floor = new Color(0.12f, 0.5f, 0.3f), post = new Color(0.55f, 0.6f, 0.65f), lamp = new Color(0.3f, 1f, 0.55f);
+                var kit = new MeshKit().Cylinder(Vector3.zero, Zombies.RefugeRadius, 0.06f, floor, 24)
+                    .Box(new Vector3(0f, 0.6f, 0f), new Vector3(2.2f, 1.2f, 0.9f), new Color(0.45f, 0.3f, 0.18f))
+                    .Box(new Vector3(0f, 1.35f, 0f), new Vector3(2.4f, 0.14f, 1.1f), new Color(1f, 0.8f, 0.2f));
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = i * Mathf.PI / 4f;
+                    var at = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * Zombies.RefugeRadius;
+                    kit.Box(at + Vector3.up * 0.9f, new Vector3(0.3f, 1.8f, 0.3f), post).Box(at + Vector3.up * 1.95f, new Vector3(0.45f, 0.3f, 0.45f), lamp);
+                }
+                _refuge = kit.Build("Refuge", transform).transform;
+            }
+            _refuge.gameObject.SetActive(open);
+            if (open) _refuge.position = _match.RefugeSpot;
+        }
+
+        private readonly Transform[] _bodies = new Transform[MatchSetup.MaxSoldiers];
+        private readonly int[] _bodyKinds = new int[MatchSetup.MaxSoldiers];
+        private readonly Redes.Player.NetworkPlayer[] _bodyOwners = new Redes.Player.NetworkPlayer[MatchSetup.MaxSoldiers];
+
+        /// <summary>Al que juega de infectado se le esconde el soldado y se le pone el cuerpo del monstruo.</summary>
+        private void Infected()
+        {
+            for (int seat = 0; seat < MatchSetup.MaxSoldiers; seat++)
+            {
+                var p = Redes.Player.PlayerRegistry.BySeat(seat);
+                if (p == null || p.Object == null || !p.Object.IsValid) continue;
+                int kind = p.Infected;
+                if (_bodyOwners[seat] == p && _bodyKinds[seat] == kind)
+                {
+                    if (_bodies[seat] != null) _bodies[seat].gameObject.SetActive(p.Health.IsAlive);
+                    continue;
+                }
+                _bodyOwners[seat] = p;
+                _bodyKinds[seat] = kind;
+                if (_bodies[seat] != null) Destroy(_bodies[seat].gameObject);
+                var animator = p.GetComponentInChildren<Animator>();
+                if (animator != null)
+                    foreach (var r in animator.GetComponentsInChildren<Renderer>(true)) r.enabled = kind == 0;
+                if (kind == 0) continue;
+                var go = new GameObject("Infected body");
+                go.transform.SetParent(p.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = ZombieMesh(kind);
+                go.AddComponent<MeshRenderer>().sharedMaterial = MeshKit.Solid;
+                go.transform.localScale = Vector3.one * Enemies.All[kind].Size;
+                _bodies[seat] = go.transform;
             }
         }
 

@@ -21,7 +21,7 @@ namespace Redes.Views
         private RawImage _dark;
         private float _next;
         private readonly int[] _three = new int[3];
-        private readonly StringBuilder _text = new StringBuilder();
+        private readonly StringBuilder _text = new StringBuilder(), _labels = new StringBuilder();
         private static Texture2D _hole;
         private static readonly string[] ColorNames = { "<color=#4a80ff>BLUE</color>", "<color=#ff4a3a>RED</color>", "<color=#40e060>GREEN</color>", "<color=#ffd030>YELLOW</color>" };
 
@@ -118,6 +118,15 @@ namespace Redes.Views
                 _gear.text = _center.text = _code.text = "";
                 return;
             }
+            if (me.Infected > 0)
+            {
+                bool ready = me.AbilityTimer.ExpiredOrNotRunning(me.Runner);
+                _gear.text = "<color=#ff7060>INFECTED: " + Enemies.All[me.Infected].Name + "</color>\n" + (ready ? Versus.Ability(me.Infected) + " READY" : Versus.Ability(me.Infected) + "...");
+                _center.text = me.Health.IsAlive ? "" : "You will return as another infected";
+                _code.text = TouchSticks.Active ? "Right stick: " + Versus.Ability(me.Infected) : "Mouse click: " + Versus.Ability(me.Infected) + "  ·  claws are automatic";
+                TouchSticks.Labels("");
+                return;
+            }
             bool picking = me.PickedRound < _match.CardRound;
             Gear(me);
             Center(me, picking);
@@ -130,7 +139,7 @@ namespace Redes.Views
             _text.Clear();
             var item = (Item)me.Carried;
             var thing = (Throwable)me.Thrown;
-            _text.Append("ITEM: ").Append(item == Item.None ? "-" : Survivor.Name(item));
+            _text.Append("<color=#ffd040>$ ").Append(me.Coins).Append("</color>   ").Append(MeleeWeapons.Of(me).Name).Append("\nITEM: ").Append(item == Item.None ? "-" : Survivor.Name(item));
             _text.Append("\nTHROW: ").Append(thing == Throwable.None ? "-" : Survivor.Name(thing));
             if (me.Downs > 0) _text.Append("\n<color=#ff8070>TRAUMA ").Append(me.Downs).Append("/3</color>");
             if (_match.Rule > 0) _text.Append("\n<color=#d0a0ff>").Append(Zombies.RuleNames[_match.Rule]).Append("</color>");
@@ -148,7 +157,25 @@ namespace Redes.Views
                 for (int i = 0; i < 3; i++) _text.Append("\n").Append(i + 1).Append(" · ").Append(Survivor.Name((Card)_three[i]));
                 _center.text = _text.ToString();
             }
+            else if (_match.Refuge) Store(me);
             else _center.text = me.Carrying ? "CARRYING FUEL — you cannot shoot" : "";
+        }
+
+        private bool Inside(NetworkPlayer me) => _match.Refuge && Vector3.Distance(me.transform.position, _match.RefugeSpot) < Zombies.RefugeRadius + 1f;
+
+        private void Store(NetworkPlayer me)
+        {
+            _text.Clear().Append("<color=#50ff90>SAFE ROOM  ").Append(Mathf.CeilToInt(_match.RefugeLeft)).Append("s</color>");
+            if (!Inside(me)) _text.Append("\nGo to the green zone to shop and heal");
+            else
+                for (int i = 0; i < Shop.PageSize; i++)
+                {
+                    Good good = Shop.At(me.ShopPage, i);
+                    int price = Shop.Price(good, me);
+                    _text.Append("\n").Append(i + 1).Append(" · ").Append(Shop.Name(good, me)).Append(price < 0 ? "  (owned)" : "  $" + price);
+                }
+            _text.Append("\n").Append(TouchSticks.Active ? (me.Ready ? "Waiting for the team…" : "Tap READY to leave") : "4: more items · 5: " + (me.Ready ? "waiting for the team…" : "ready"));
+            _center.text = _text.ToString();
         }
 
         private void Code()
@@ -169,9 +196,22 @@ namespace Redes.Views
                 TouchSticks.Labels($"1:{Short(_three[0])}|2:{Short(_three[1])}|4:{Short(_three[2])}");
                 return;
             }
+            if (Inside(me))
+            {
+                _labels.Clear();
+                for (int i = 0; i < Shop.PageSize; i++)
+                {
+                    Good good = Shop.At(me.ShopPage, i);
+                    int price = Shop.Price(good, me);
+                    _labels.Append(1 << i).Append(':').Append(Shop.Name(good, me)).Append(price < 0 ? "" : "\n$" + price).Append('|');
+                }
+                TouchSticks.Labels(_labels.Append("128:MORE|256:READY").ToString());
+                return;
+            }
             var item = (Item)me.Carried;
             var thing = (Throwable)me.Thrown;
-            TouchSticks.Labels((item == Item.None ? "" : $"8:{Survivor.Name(item)}|") + (thing == Throwable.None ? "" : $"16:{Survivor.Name(thing)}|") + "32:SHOVE|64:MARK");
+            TouchSticks.Labels((item == Item.None ? "" : $"8:{Survivor.Name(item)}|") + (thing == Throwable.None ? "" : $"16:{Survivor.Name(thing)}|") +
+                "32:" + MeleeWeapons.Of(me).Name + "|64:MARK" + (_match.Refuge ? "|256:READY" : ""));
         }
 
         private static string Short(int card)

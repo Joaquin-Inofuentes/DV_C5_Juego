@@ -66,18 +66,18 @@ namespace Redes.Views
             MatchSetup.SelectedSize = Mathf.Clamp(MatchSetup.SelectedSize, MatchSetup.MinSize(mode), MatchSetup.MaxSize(mode));
             int size = MatchSetup.SelectedSize;
 
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 9; i++)
             {
                 Mode option = (Mode)i;
-                Choice(MatchSetup.Name(option), mode == option, new Vector2(-246f + (i % 4) * 212f, i < 4 ? 263f : 198f), new Vector2(204f, 62f), 19,
+                Choice(MatchSetup.Name(option), mode == option, new Vector2(-340f + (i % 5) * 170f, i < 5 ? 263f : 198f), new Vector2(164f, 62f), 15,
                     () => MatchSetup.Selected = option);
             }
 
             Choice("-", false, new Vector2(-420f, 128f), new Vector2(84f, 64f), 36, () => MatchSetup.SelectedSize--);
-            string people = mode == Mode.Solo ? size + " PLAYERS" : MatchSetup.IsZombies(mode) ? size + (size == 1 ? " SURVIVOR" : " SURVIVORS") : (size + 1) / 2 + " VS " + size / 2;
+            string people = mode == Mode.Solo ? size + " PLAYERS" : MatchSetup.IsCoop(mode) ? size + (size == 1 ? " SURVIVOR" : " SURVIVORS") : (size + 1) / 2 + " VS " + size / 2;
             Label(_panel, people, 28, Color.white, new Vector2(-267f, 128f), new Vector2(230f, 50f));
             Choice("+", false, new Vector2(-115f, 128f), new Vector2(84f, 64f), 36, () => MatchSetup.SelectedSize++);
-            string who = mode == Mode.Solo ? "AI RIVALS" : MatchSetup.IsZombies(mode) ? "AI ALLIES" : "AI ALLIES & RIVALS";
+            string who = mode == Mode.Solo ? "AI RIVALS" : MatchSetup.IsCoop(mode) ? "AI ALLIES" : "AI ALLIES & RIVALS";
             Choice(who + (MatchSetup.SelectedBots ? ": ON" : ": OFF"), MatchSetup.SelectedBots, new Vector2(225f, 128f), new Vector2(470f, 64f), 22,
                 () => MatchSetup.SelectedBots = !MatchSetup.SelectedBots);
 
