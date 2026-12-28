@@ -117,21 +117,23 @@ async function playAround(p) {
 
 async function match(mode, players) {
   const name = `${MODES[mode]} x${players}`;
+  // Todos cargan y abren el lobby antes de crear la sala: si no, los ultimos llegan con la partida terminada.
   const host = await player('anfitrion', `&modo=${mode}&jug=4&bots=1&nivel=0`);
+  const guests = [];
+  for (let n = 1; n < players; n++) guests.push(await player('invitado' + n));
+  for (const g of guests) await click(g, 640, 387, 500);
   await click(host, 640, 387, 8000);
   await click(host, 640, 527);
   check(`${name}: se crea la sala`, await until(host, /Phase -> WaitingForPlayers/, 45));
-  const guests = [];
+  await sleep(4000);
+  const JOINED = /Player \[Player:\d+\] joined \(server=True/;
   for (let n = 1; n < players; n++) {
-    const guest = await player('invitado' + n);
-    await click(guest, 640, 387, 10000);
     let joined = false;
     for (const y of [400, 430, 375]) {
-      await click(guest, 640, y);
-      if (await until(host, /Player .* joined/, 25, n + 1)) { joined = true; break; }
+      await click(guests[n - 1], 640, y, 300);
+      if (await until(host, JOINED, 8, n + 1)) { joined = true; break; }
     }
     check(`${name}: entra el invitado ${n}`, joined);
-    guests.push(guest);
   }
   const all = [host, ...guests];
   if (mode === 5) await Promise.all(all.map(skipIntro));
