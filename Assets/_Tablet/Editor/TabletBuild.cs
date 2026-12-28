@@ -56,7 +56,7 @@ public static class TabletBuild
         var batching = typeof(PlayerSettings).GetMethod("SetBatchingForPlatform", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
         batching?.Invoke(null, new object[] { BuildTarget.WebGL, 0, 0 });   // sin batching de Unity: la ciudad la une CityMeshMerger
         PlayerSettings.SetManagedStrippingLevel(NamedBuildTargetWebGL, ManagedStrippingLevel.Low); // Fusion usa reflexion
-        PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTargetWebGL, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSpeed);
+        PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTargetWebGL, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
         PlayerSettings.SetScriptingDefineSymbols(NamedBuildTargetWebGL,
             string.Join(";", PlayerSettings.GetScriptingDefineSymbols(NamedBuildTargetWebGL).Split(';')
                 .Where(d => d != "REDES_AUTOTEST").Concat(bot ? new[] { "REDES_AUTOTEST" } : Array.Empty<string>())));
