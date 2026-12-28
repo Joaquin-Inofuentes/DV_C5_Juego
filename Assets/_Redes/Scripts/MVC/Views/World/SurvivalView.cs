@@ -162,7 +162,7 @@ namespace Redes.Views
                 for (int i = 0; i < 3 && !TouchSticks.Active; i++) _text.Append("\n").Append(i + 1).Append(" · ").Append(Survivor.Name((Card)_three[i]));
                 _center.text = _text.ToString();
             }
-            else if (_match.Refuge) Store(me);
+            else if (_match.Refuge && !(TouchSticks.Active && _match.Elapsed < 6f)) Store(me);   /* en telefono, despues de la ayuda inicial */
             else _center.text = me.Carrying ? "CARRYING FUEL — you cannot shoot" : "";
         }
 

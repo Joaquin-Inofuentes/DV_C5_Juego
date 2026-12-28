@@ -13,8 +13,9 @@ namespace Redes.Modes
     /// </summary>
     public static class Versus
     {
-        public static float Respawn = 10f, Hurt = 1f;
-        public static int Bonus = 80;
+        /* Medido con partidas de solo IA: los sobrevivientes ganan 5 de 12. */
+        public const float Respawn = 14f, Hurt = 0.52f;
+        public const int Bonus = 100;
         /// <summary>Cuantos sobreviven y cuantos son infectados (con numero impar cambia al invertir los bandos).</summary>
         public static int Living => (MatchSetup.Size + 1 - MatchSetup.Sides) / 2;
         public static int Monsters => MatchSetup.Size - Living;
