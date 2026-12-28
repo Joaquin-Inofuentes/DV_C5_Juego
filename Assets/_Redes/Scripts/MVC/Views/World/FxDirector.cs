@@ -230,7 +230,7 @@ namespace Redes.Views
                 {
                     s.ReloadStart = Time.time;
                     Fx.Chips(at + Vector3.up * 1.2f + p.transform.forward * 0.5f, new Color(0.2f, 0.22f, 0.26f), 2);
-                    Fx.Text(at + Vector3.up * 3.3f, "RELOAD", new Color(1f, 0.85f, 0.3f), local ? 1.8f : 1.1f, AmmoSystem.ReloadSeconds + 0.15f);
+                    Fx.Text(at + Vector3.up * 3.3f, "RELOAD", new Color(1f, 0.85f, 0.3f), local ? 1.8f : 1.1f, p.Ammo.Duration + 0.15f);
                 }
                 else if (p.Health.IsAlive)
                 {
@@ -251,7 +251,7 @@ namespace Redes.Views
             }
             s.Ring.enabled = show;
             if (!show) return;
-            float progress = reloading ? Mathf.Clamp01((Time.time - s.ReloadStart) / AmmoSystem.ReloadSeconds) : Mathf.Clamp01(pump);
+            float progress = reloading ? Mathf.Clamp01((Time.time - s.ReloadStart) / p.Ammo.Duration) : Mathf.Clamp01(pump);
             int points = 2 + Mathf.RoundToInt(progress * 22f);
             s.Ring.positionCount = points;
             s.Ring.widthMultiplier = reloading ? 0.22f : 0.1f;

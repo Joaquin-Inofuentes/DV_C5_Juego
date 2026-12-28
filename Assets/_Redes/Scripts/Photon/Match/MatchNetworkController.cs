@@ -345,15 +345,17 @@ namespace Redes.Photon
                 NetworkPlayer down = all[i];
                 if (down == null || down.Infected > 0) continue;
                 if (down.Health.IsAlive) { down.Reviving = 0f; continue; }
-                bool helped = false;
+                bool helped = false, lifeline = false;
                 for (int k = 0; k < all.Count; k++)
                 {
                     if (all[k] == null || all[k].Infected > 0 || !all[k].Health.IsAlive) continue;
                     Vector3 to = all[k].transform.position - down.transform.position;
                     to.y = 0f;
-                    helped |= to.magnitude < ReviveRadius;
+                    if (to.magnitude >= ReviveRadius) continue;
+                    helped = true;
+                    lifeline |= Survivor.Has(all[k], Card.Lifeline);
                 }
-                down.Reviving = Mathf.Clamp01(down.Reviving + Runner.DeltaTime / ReviveSeconds * (helped ? 1f : -0.5f));
+                down.Reviving = Mathf.Clamp01(down.Reviving + Runner.DeltaTime / ReviveSeconds * (helped ? (lifeline ? 2f : 1f) : -0.5f));
                 if (down.Reviving < 1f) continue;
                 down.Reviving = 0f;
                 down.Health.Revive(0.5f);
@@ -465,6 +467,7 @@ namespace Redes.Photon
                 _nextSides = 1 - Sides;
                 RedesLog.Warn(RedesLog.MATCH, $"[BAL] versus winner={(won ? "SURVIVORS" : "INFECTED")} t={played:0} size={MatchSetup.Size} survivors={Versus.Living}");
             }
+            if (MatchSetup.Active == Mode.Campaign) RedesLog.Warn(RedesLog.MATCH, $"[BAL] campaign level={Level + 1} {(won ? "WON" : "LOST")} t={played:0}");
             if (MatchSetup.Active == Mode.Campaign && won) {
                 MatchSetup.Level = (Level + 1) % MatchSetup.CampaignLevels;
                 PlayerPrefs.SetInt("campaign", MatchSetup.Level);

@@ -4,19 +4,20 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 
 namespace Redes.Modes
 {
-    public enum Good { Medkit, Adrenaline, Melee, Frag, FireBottle, Armor, Gun, Defib, Lure, Hunter }
+    public enum Good { Medkit, Adrenaline, Melee, Frag, FireBottle, Armor, Gun, Defib, Lure, Hunter, Extended, Quick, Hollow, Pierce, Rapid }
 
     /// <summary>La tienda del refugio. Las monedas salen de matar y de sobrevivir cada ronda.</summary>
     public static class Shop
     {
         public const int PageSize = 3, StartCoins = 60;
-        private const int Count = 10;
+        private const int Count = 15;
         public static int Pages => (Count + PageSize - 1) / PageSize;
 
         public static Good At(int page, int option) => (Good)((page % Pages * PageSize + option) % Count);
 
         public static int Price(Good good, NetworkPlayer p)
         {
+            if (good >= Good.Extended) return Mods.Has(p, (Mod)(good - Good.Extended)) ? -1 : Mods.Prices[good - Good.Extended];
             switch (good)
             {
                 case Good.Medkit: return 30;
@@ -34,6 +35,7 @@ namespace Redes.Modes
 
         public static string Name(Good good, NetworkPlayer p)
         {
+            if (good >= Good.Extended) return Mods.Name((Mod)(good - Good.Extended));
             switch (good)
             {
                 case Good.Medkit: return "MEDKIT";
@@ -55,6 +57,7 @@ namespace Redes.Modes
             int price = Price(good, p);
             if (price < 0 || p.Coins < price) return false;
             p.Coins -= price;
+            if (good >= Good.Extended) { p.ModBits |= 1 << (good - Good.Extended); return true; }
             switch (good)
             {
                 case Good.Medkit: Survivor.Give(p, Item.Medkit); break;

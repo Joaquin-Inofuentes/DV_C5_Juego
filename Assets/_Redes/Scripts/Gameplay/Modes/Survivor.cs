@@ -8,7 +8,7 @@ namespace Redes.Modes
 {
     public enum Item { None, Medkit, Pills, Adrenaline, Defib }
     public enum Throwable { None, Fire, Lure, Frag }
-    public enum Card { Tough, Hunter, Swift, Medic, Scavenger, Leech, Bruiser, Thick, Escape, Sprinter }
+    public enum Card { Tough, Hunter, Swift, Medic, Scavenger, Leech, Bruiser, Thick, Escape, Sprinter, Banker, SecondWind, Slugger, Lifeline }
 
     /// <summary>
     /// Lo que un sobreviviente sabe hacer ademas de disparar: curarse y curar, tirar cosas, empujar, marcar y
@@ -17,13 +17,14 @@ namespace Redes.Modes
     public static class Survivor
     {
         public const float Reach = 3f, ShoveRange = 2.8f;
-        public const int MaxDowns = 3, TraumaPerDown = 15, Cards = 10;
+        public const int MaxDowns = 3, TraumaPerDown = 15, Cards = 14, DeckSize = 8, DeckMin = 3;
 
         private static readonly string[] CardText =
         {
             "TOUGH: +25 max health", "HUNTER: +25% damage", "SWIFT: +12% speed", "MEDIC: heal and revive faster",
             "SCAVENGER: a throwable every round", "LEECH: kills heal you", "BRUISER: shove hits and kills",
-            "THICK SKIN: -25% damage taken", "ESCAPE ARTIST: break free alone", "ADRENALINE JUNKIE: fast after a kill"
+            "THICK SKIN: -25% damage taken", "ESCAPE ARTIST: break free alone", "ADRENALINE JUNKIE: fast after a kill",
+            "BANKER: +50% coins from kills", "SECOND WIND: recover when nearly down", "SLUGGER: +60% melee damage", "LIFELINE: revive teammates twice as fast"
         };
         private static readonly string[] ItemText = { "", "MEDKIT", "PILLS", "ADRENALINE", "DEFIB" };
         private static readonly string[] ThrowText = { "", "FIRE BOTTLE", "PIPE LURE", "FRAG" };
@@ -40,16 +41,37 @@ namespace Redes.Modes
             return basic + (Core.MatchSetup.Active == Core.Mode.Versus ? Versus.Bonus : 0) + (Has(p, Card.Tough) ? 25 : 0) - TraumaPerDown * Mathf.Min(p.Downs, MaxDowns);
         }
 
-        /// <summary>Las tres cartas que le tocan a un puesto en una ronda: iguales en el host y en su pantalla.</summary>
-        public static void Offer(int round, int seat, int[] three)
+        /// <summary>El mazo que la persona armo en el menu (bits de Card; 0 = todas).</summary>
+        public static int SavedDeck
         {
-            var random = new System.Random(round * 397 + seat * 31 + 5);
-            for (int i = 0; i < 3; i++)
+            get => UnityEngine.PlayerPrefs.GetInt("deck", 0);
+            set => UnityEngine.PlayerPrefs.SetInt("deck", value);
+        }
+
+        /// <summary>
+        /// Las tres cartas que le tocan a un jugador en una ronda: salen de su mazo, sin las que ya tiene. Da lo
+        /// mismo en el host y en su pantalla porque solo depende del estado replicado.
+        /// </summary>
+        public static void Offer(int round, NetworkPlayer p, int[] three)
+        {
+            var random = new System.Random(round * 397 + p.Seat * 31 + 5);
+            var pool = new System.Collections.Generic.List<int>();
+            int found = 0;
+            // Primero el mazo; si ya casi no le queda, el resto; y si tiene todo, cualquiera.
+            for (int pass = 0; pass < 3 && found < 3; pass++)
             {
-                int card;
-                do card = random.Next(Cards);
-                while ((i > 0 && card == three[0]) || (i > 1 && card == three[1]));
-                three[i] = card;
+                pool.Clear();
+                for (int card = 0; card < Cards; card++)
+                {
+                    bool inDeck = p.Deck == 0 || (p.Deck & (1 << card)) != 0, owned = (p.CardBits & (1 << card)) != 0;
+                    if (pass == 0 ? inDeck && !owned : pass == 1 ? !inDeck && !owned : owned) pool.Add(card);
+                }
+                while (found < 3 && pool.Count > 0)
+                {
+                    int pick = random.Next(pool.Count);
+                    three[found++] = pool[pick];
+                    pool.RemoveAt(pick);
+                }
             }
         }
 
@@ -58,7 +80,7 @@ namespace Redes.Modes
         public static void Pick(MatchNetworkController match, NetworkPlayer p, int option)
         {
             if (p.PickedRound >= match.CardRound) return;
-            Offer(match.CardRound, p.Seat, Three);
+            Offer(match.CardRound, p, Three);
             p.PickedRound = match.CardRound;
             p.CardBits |= 1 << Three[option];
             if (Three[option] == (int)Card.Tough && p.Health.IsAlive) p.Health.Heal(25);

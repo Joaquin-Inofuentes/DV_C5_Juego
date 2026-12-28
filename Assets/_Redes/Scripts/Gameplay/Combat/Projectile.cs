@@ -34,6 +34,11 @@ namespace Redes.Combat
         [Networked] public float ShotBlast { get; set; }
 
         private Vector3 _baseScale;
+        private int _pierce;   // solo el host
+        private IDamageable _passed;
+
+        /// <summary>Host: cuantos enemigos de la horda atraviesa. Se llama al disparar (las balas se reciclan).</summary>
+        public void Arm(int pierce) { _pierce = pierce; _passed = null; }
         private static MatchNetworkController _matchNet;
 
         private void Awake() => _baseScale = transform.localScale;
@@ -95,6 +100,7 @@ namespace Redes.Combat
                 if (hit == null || hit.isTrigger) continue;
 
                 var damageable = hit.GetComponentInParent<IDamageable>();
+                if (damageable != null && damageable == _passed) continue;
                 if (damageable != null && damageable.IsAlive)
                 {
                     // Tambien pasan por las tropas y torres propias.
@@ -106,6 +112,12 @@ namespace Redes.Combat
 
                     if (ShotBlast <= 0f || (netPlayer == null && unit == null)) ApplyDamage(damageable);   // al jugador lo dana la explosion
                     PlaySparkAt(hit);
+                    if (_pierce > 0 && ShotBlast <= 0f && damageable is Redes.Modes.ZombieTarget)
+                    {
+                        _pierce--;
+                        _passed = damageable;
+                        continue;
+                    }
                     Finish();
                     return true;
                 }

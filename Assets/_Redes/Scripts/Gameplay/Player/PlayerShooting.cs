@@ -36,6 +36,7 @@ namespace Redes.Player
         {
             WeaponIndex = index;
             WeaponAmmo = Maps.Weapon.All[index].Ammo;
+            if (Modes.Mods.Has(_self, Modes.Mod.Extended)) WeaponAmmo = WeaponAmmo * 3 / 2;
         }
 
         public bool IsShooting => !ShootTimer.ExpiredOrNotRunning(Runner);
@@ -94,7 +95,7 @@ namespace Redes.Player
             }
 
             ShootCount++;
-            ShootTimer = TickTimer.CreateFromSeconds(Runner, WeaponIndex == 0 ? FIRE_COOLDOWN_SECONDS : Weapon.Cooldown);
+            ShootTimer = TickTimer.CreateFromSeconds(Runner, (WeaponIndex == 0 ? FIRE_COOLDOWN_SECONDS : Weapon.Cooldown) * (Modes.Mods.Has(_self, Modes.Mod.Rapid) ? 0.8f : 1f));
             if (WeaponIndex != 0 && --WeaponAmmo <= 0) WeaponIndex = 0;
 
             if (_eventBus != null) _eventBus.TriggerPlayerShooting(Object.InputAuthority);
@@ -158,6 +159,8 @@ namespace Redes.Player
         private void SpawnProjectile(Maps.Weapon weapon, Quaternion aim, float angle)
         {
             int damage = Modes.War.Boost(_self.Team, weapon.Damage * (IsBoosted ? 2 : 1));
+            if (Modes.Mods.Has(_self, Modes.Mod.Hollow)) damage = damage * 5 / 4;
+            int pierce = Modes.Mods.Has(_self, Modes.Mod.Pierce) ? 1 : 0;
             int owner = _self.Seat;
             var bullet = Runner.Spawn(_projectilePrefab, _muzzle.position, Quaternion.Euler(0f, angle, 0f) * aim, PlayerRef.None, (runner, obj) =>
             {
@@ -169,6 +172,7 @@ namespace Redes.Player
                     projectile.ShotSpeed = weapon.Speed;
                     projectile.ShotLife = weapon.Life;
                     projectile.ShotBlast = weapon.Blast;
+                    projectile.Arm(pierce);
                 }
             });
 

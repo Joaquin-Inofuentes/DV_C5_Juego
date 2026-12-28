@@ -74,6 +74,9 @@ namespace Redes.Player
         [Networked] public int Melee { get; set; }
         [Networked] public int MeleeCount { get; set; }
         [Networked] public int Coins { get; set; }
+        /// <summary>Accesorios del arma (bits de Mod) y cartas que puso en su mazo (0 = todas).</summary>
+        [Networked] public int ModBits { get; set; }
+        [Networked] public int Deck { get; set; }
         [Networked] public int ShopPage { get; set; }
         [Networked] public NetworkBool Ready { get; set; }
         /// <summary>Versus: que infectado maneja (0 = sobreviviente).</summary>
@@ -97,6 +100,7 @@ namespace Redes.Player
         {
             HeldBy = CardBits = PickedRound = Downs = Infected = ShopPage = 0;
             Coins = Modes.Shop.StartCoins;
+            ModBits = 0;
             Melee = Modes.MeleeWeapons.Start;
             Ready = false;
             Carried = (int)Modes.Item.Pills;
@@ -120,6 +124,9 @@ namespace Redes.Player
             GetComponent<TeamVisual>()?.Apply(Team, Seat);
             RedesLog.Info(RedesLog.SYNC, $"team of player#{Object.InputAuthority.PlayerId} = {Team} (seen on {RedesLog.Peer})");
         }
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RpcSetDeck(int deck) => Deck = deck;
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
         private void RpcSetNickname(string nickname)
@@ -185,12 +192,14 @@ namespace Redes.Player
             {
                 RedesLog.Info(RedesLog.PLAYER, $"Sending nickname '{GameFlowController.LocalUsername}' for player {Object.InputAuthority} to the host");
                 RpcSetNickname(GameFlowController.LocalUsername);
+                RpcSetDeck(Modes.Survivor.SavedDeck);
             }
 
             if (Object.HasStateAuthority)
             {
                 Team = MatchSetup.TeamOf(Seat);
                 if (Melee == 0) Melee = Modes.MeleeWeapons.Start;
+                if (!IsBot && SplitScreen.Enabled) Deck = Modes.Survivor.SavedDeck;
             }
             ReportTeam();
 

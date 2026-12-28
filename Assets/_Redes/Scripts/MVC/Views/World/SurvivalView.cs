@@ -146,6 +146,7 @@ namespace Redes.Views
             var thing = (Throwable)me.Thrown;
             _text.Append("<color=#ffd040>$ ").Append(me.Coins).Append("</color>   ").Append(MeleeWeapons.Of(me).Name).Append("\nITEM: ").Append(item == Item.None ? "-" : Survivor.Name(item));
             _text.Append("\nTHROW: ").Append(thing == Throwable.None ? "-" : Survivor.Name(thing));
+            if (me.ModBits != 0) _text.Append("\n<color=#80d0ff>").Append(Mods.List(me)).Append("</color>");
             if (me.Downs > 0) _text.Append("\n<color=#ff8070>TRAUMA ").Append(me.Downs).Append("/3</color>");
             if (_match.Rule > 0) _text.Append("\n<color=#d0a0ff>").Append(Zombies.RuleNames[_match.Rule]).Append("</color>");
             _gear.text = _text.ToString();
@@ -157,7 +158,7 @@ namespace Redes.Views
                 _center.text = "<color=#ff6050>GRABBED!</color>\n" + (TouchSticks.Active ? "Tap " + MeleeWeapons.Of(me).Name + " to struggle — your team can free you" : "Press F to struggle — your team can free you");
             else if (picking)
             {
-                Survivor.Offer(_match.CardRound, me.Seat, _three);
+                Survivor.Offer(_match.CardRound, me, _three);
                 _text.Clear().Append("CHOOSE A CARD").Append(TouchSticks.Active ? "" : "  (keys 1, 2, 3)");
                 for (int i = 0; i < 3 && !TouchSticks.Active; i++) _text.Append("\n").Append(i + 1).Append(" · ").Append(Survivor.Name((Card)_three[i]));
                 _center.text = _text.ToString();
@@ -197,7 +198,7 @@ namespace Redes.Views
         {
             if (picking)
             {
-                Survivor.Offer(_match.CardRound, me.Seat, _three);
+                Survivor.Offer(_match.CardRound, me, _three);
                 TouchSticks.Labels($"1:{Short(_three[0])}|2:{Short(_three[1])}|4:{Short(_three[2])}");
                 return;
             }

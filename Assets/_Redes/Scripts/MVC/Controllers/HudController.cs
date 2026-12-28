@@ -26,7 +26,7 @@ namespace Redes.Controllers
             _model = new PlayerModel();
 
             _model.OnHealthChanged += health => { if (_hudView != null) _hudView.ShowHealth(health); };
-            _model.OnAmmoChanged += ammo => { if (_hudView != null) _hudView.ShowAmmo(ammo, GameConstants.DEFAULT_MAGAZINE_SIZE); };
+            _model.OnAmmoChanged += ammo => { if (_hudView != null) _hudView.ShowAmmo(ammo, Redes.Player.PlayerRegistry.Local != null && Redes.Player.PlayerRegistry.Local.Ammo != null ? Redes.Player.PlayerRegistry.Local.Ammo.Capacity : GameConstants.DEFAULT_MAGAZINE_SIZE); };
 
             if (player.Health != null)
             {

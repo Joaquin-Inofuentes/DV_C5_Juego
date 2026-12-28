@@ -20,13 +20,18 @@ namespace Redes.Player
 
         private PlayerEventBus _playerEventBus;
 
+        private NetworkPlayer _holder;
+        private NetworkPlayer Holder => _holder != null || TryGetComponent(out _holder) ? _holder : null;
+        public int Capacity => Modes.Mods.Has(Holder, Modes.Mod.Extended) ? _magazineSize * 3 / 2 : _magazineSize;
+        public float Duration => Modes.Mods.Has(Holder, Modes.Mod.Quick) ? 0.25f : ReloadSeconds;
+
         public float ReloadProgress
         {
             get
             {
                 if (!IsReloading) return 1f;
                 float remaining = ReloadTimer.RemainingTime(Runner) ?? 0f;
-                return Mathf.Clamp01(1f - (remaining / ReloadSeconds));
+                return Mathf.Clamp01(1f - (remaining / Duration));
             }
         }
 
@@ -65,7 +70,7 @@ namespace Redes.Player
 
         public void StartReload()
         {
-            if (IsReloading || CurrentAmmo == _magazineSize) return;
+            if (IsReloading || CurrentAmmo >= Capacity) return;
 
             // El invitado vuelve a simular ticks ya vistos: los avisos (sonido, animacion) van una sola vez.
             if (Runner.IsForward)
@@ -78,7 +83,7 @@ namespace Redes.Player
             if (Object.HasStateAuthority)
             {
                 IsReloading = true;
-                ReloadTimer = TickTimer.CreateFromSeconds(Runner, ReloadSeconds);
+                ReloadTimer = TickTimer.CreateFromSeconds(Runner, Duration);
             }
         }
 
@@ -86,7 +91,7 @@ namespace Redes.Player
         {
             if (Object.HasStateAuthority && IsReloading && ReloadTimer.Expired(Runner))
             {
-                CurrentAmmo = _magazineSize;
+                CurrentAmmo = Capacity;
                 IsReloading = false;
                 RedesLog.Info(RedesLog.AMMO, $"Player {Object.InputAuthority} finished reloading");
             }

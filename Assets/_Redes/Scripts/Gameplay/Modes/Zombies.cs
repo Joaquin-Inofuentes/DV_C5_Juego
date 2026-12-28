@@ -67,7 +67,7 @@ namespace Redes.Modes
         private int _shopped;
         private static bool Versus => MatchSetup.Active == Mode.Versus;
         /// <summary>Lo que cada puesto se lleva al capitulo siguiente.</summary>
-        private static readonly Dictionary<int, Vector3Int> Carry = new Dictionary<int, Vector3Int>();
+        private static readonly Dictionary<int, (int coins, int melee, int cards, int mods)> Carry = new Dictionary<int, (int, int, int, int)>();
         private Chapter _chapter;
         private readonly Queue<int> _extra = new Queue<int>();
         private readonly List<Vector4> _births = new List<Vector4>();
@@ -155,6 +155,7 @@ namespace Redes.Modes
             else Mission(time, alive, nests);
 
             if (_match.Phase != MatchPhase.Playing) return;
+            Winds();
             Cards(_match.Elapsed);
             TickPools(_match.Elapsed);
             Move(_match.Elapsed);
@@ -347,7 +348,7 @@ namespace Redes.Modes
             {
                 var team = PlayerRegistry.All;
                 for (int i = 0; i < team.Count; i++)
-                    if (team[i] != null) Carry[team[i].Seat] = new Vector3Int(team[i].Coins + 40, team[i].Melee, team[i].CardBits);
+                    if (team[i] != null) Carry[team[i].Seat] = (team[i].Coins + 40, team[i].Melee, team[i].CardBits, team[i].ModBits);
                 _match.Finish(PlayerTeam.Blue, -1, false);
                 return;
             }
@@ -565,6 +566,21 @@ namespace Redes.Modes
             return standing > 0 && inside == standing;
         }
 
+        private float _nextWind;
+
+        /// <summary>SECOND WIND: quien esta casi caido se recupera de a poco hasta un tercio de la vida.</summary>
+        private void Winds()
+        {
+            if (_match.Elapsed < _nextWind) return;
+            _nextWind = _match.Elapsed + 1f;
+            var all = PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                NetworkPlayer p = all[i];
+                if (p != null && p.Infected == 0 && p.Health.IsAlive && Survivor.Has(p, Card.SecondWind) && p.Health.CurrentHealth * 3 < p.Health.MaxHealth) p.Health.Heal(3);
+            }
+        }
+
         // ---------------------------------------------------------------- arranque y rondas
 
         private void Begin()
@@ -581,7 +597,7 @@ namespace Redes.Modes
             {
                 if (all[i] == null) continue;
                 all[i].ResetSurvivor();
-                if (Carry.TryGetValue(all[i].Seat, out Vector3Int kept)) { all[i].Coins = kept.x; all[i].Melee = kept.y; all[i].CardBits = kept.z; }
+                if (Carry.TryGetValue(all[i].Seat, out var kept)) { all[i].Coins = kept.coins; all[i].Melee = kept.melee; all[i].CardBits = kept.cards; all[i].ModBits = kept.mods; }
                 if (Versus && all[i].Team == PlayerTeam.Red) Modes.Versus.Become(all[i]);
                 else if (Versus) { Survivor.Give(all[i], Item.Medkit); all[i].Health.Revive(); }
             }
@@ -1180,7 +1196,9 @@ namespace Redes.Modes
                     _rush[i] = 0f;
                     _stun[i] = _match.Elapsed + (p.Melee == 0 ? 1f : 0.5f);
                 }
-                Damage(i, bruiser ? weapon.Damage * 2 : weapon.Damage, p.Seat, false);
+                int blow = bruiser ? weapon.Damage * 2 : weapon.Damage;
+                if (Survivor.Has(p, Card.Slugger)) blow = blow * 8 / 5;
+                Damage(i, blow, p.Seat, false);
             }
         }
 
@@ -1222,7 +1240,7 @@ namespace Redes.Modes
             if (shooter != null)
             {
                 shooter.Kills++;
-                shooter.Coins += e.Boss ? 100 : 2 + e.Health / 25;
+                shooter.Coins += (e.Boss ? 100 : 2 + e.Health / 25) * (Survivor.Has(shooter, Card.Banker) ? 3 : 2) / 2;
                 if (Survivor.Has(shooter, Card.Leech)) shooter.Health.Heal(3);
                 if (Survivor.Has(shooter, Card.Sprinter)) shooter.Movement.Boost(1.5f);
             }
