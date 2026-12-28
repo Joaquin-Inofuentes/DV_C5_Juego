@@ -1,5 +1,5 @@
 // Prueba en linea con dos navegadores (anfitrion e invitado) contra Photon.
-// Uso: node Tools/nettest/online.js <carpeta del build WebGL> [modo 0..7] [jugadores 1..5]
+// Uso: node Tools/nettest/online.js <carpeta del build WebGL> [modo 0..8] [jugadores 1..5]
 // Sin modo corre los escenarios de salida y revancha; con modo, tres jugadores en ese modo.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = process.argv[2], out = 'nettest-out';
@@ -101,7 +101,7 @@ async function scenario(name, run) {
   }
 }
 
-const MODES = ['solos', 'equipos', 'banderas', 'limusina', 'supervivencia', 'campana', 'moba', 'rts'];
+const MODES = ['solos', 'equipos', 'banderas', 'limusina', 'supervivencia', 'campana', 'moba', 'rts', 'versus'];
 
 // La cinematica de la campana tapa la sala: se pasa tocando el centro.
 async function skipIntro(p) { for (let i = 0; i < 16; i++) await click(p, 640, 360, 400); }
