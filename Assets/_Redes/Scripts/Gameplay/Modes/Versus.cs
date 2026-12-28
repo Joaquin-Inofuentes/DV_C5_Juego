@@ -13,7 +13,12 @@ namespace Redes.Modes
     /// </summary>
     public static class Versus
     {
-        public const float Respawn = 10f;
+        public static float Respawn = 10f, Hurt = 1f;
+        public static int Bonus = 80;
+        /// <summary>Cuantos sobreviven y cuantos son infectados (con numero impar cambia al invertir los bandos).</summary>
+        public static int Living => (MatchSetup.Size + 1 - MatchSetup.Sides) / 2;
+        public static int Monsters => MatchSetup.Size - Living;
+        public static int Commons => 1 + MatchSetup.Size / 2;
         private static readonly int[] Cycle = { 7, 14, 12, 9, 16, 20 };   // LEAPER, SPITTER, RAM, LASHER, BLOATER, COLOSSUS
 
         private static readonly float[] _nextClaw = new float[MatchSetup.MaxSoldiers], _heldFor = new float[MatchSetup.MaxSoldiers];
@@ -39,6 +44,8 @@ namespace Redes.Modes
             p.AbilityTimer = Fusion.TickTimer.CreateFromSeconds(p.Runner, 1.5f);
             p.Health.Revive();
         }
+
+        private static int Blow(int damage) => Mathf.Max(1, Mathf.RoundToInt(damage * Hurt));
 
         private static bool Survivors(NetworkPlayer p) => p != null && p.Infected == 0 && p.Health.IsAlive;
 
@@ -145,7 +152,7 @@ namespace Redes.Modes
                     Vector3 to = p.transform.position - held.transform.position;
                     to.y = 0f;
                     held.Pull = p.Infected == 9 && to.magnitude > 1.8f ? to.normalized * 3f : Vector3.zero;
-                    if (time >= _nextClaw[p.Seat]) { _nextClaw[p.Seat] = time + 1f; held.Health.TakeHazard(4, Vector3.up); }
+                    if (time >= _nextClaw[p.Seat]) { _nextClaw[p.Seat] = time + 1f; held.Health.TakeHazard(Blow(4), Vector3.up); }
                     continue;
                 }
 
@@ -156,7 +163,7 @@ namespace Redes.Modes
                     if (p.Infected == 7) Grab(p, near);
                     else
                     {
-                        near.Health.TakeHazard(22, p.Dash.normalized);
+                        near.Health.TakeHazard(Blow(22), p.Dash.normalized);
                         Vector3 pushed = near.transform.position + p.Dash.normalized * 4f;
                         if (MapDirector.Instance != null) pushed = MapDirector.Instance.Inside(pushed);
                         if (near.Health.IsAlive && !Physics.CheckSphere(pushed + Vector3.up * 1.2f, 0.5f, ~0, QueryTriggerInteraction.Ignore)) near.Movement.Place(pushed);
@@ -166,7 +173,7 @@ namespace Redes.Modes
                 else if (time >= _nextClaw[p.Seat])
                 {
                     _nextClaw[p.Seat] = time + 1.4f;
-                    near.Health.TakeHazard(p.Infected == 20 ? 16 : p.Infected == 12 ? 8 : 5, (near.transform.position - p.transform.position).normalized);
+                    near.Health.TakeHazard(Blow(p.Infected == 20 ? 16 : p.Infected == 12 ? 8 : 5), (near.transform.position - p.transform.position).normalized);
                     p.MeleeCount++;
                 }
             }

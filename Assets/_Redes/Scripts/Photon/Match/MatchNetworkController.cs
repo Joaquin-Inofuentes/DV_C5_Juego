@@ -459,7 +459,11 @@ namespace Redes.Photon
             EnterPhase(MatchPhase.Finished, 0f);
 
             bool won = winnerTeam == PlayerTeam.Blue;
-            if (MatchSetup.Active == Mode.Versus) _nextSides = 1 - Sides;
+            if (MatchSetup.Active == Mode.Versus)
+            {
+                _nextSides = 1 - Sides;
+                RedesLog.Warn(RedesLog.MATCH, $"[BAL] versus winner={(won ? "SURVIVORS" : "INFECTED")} t={Elapsed:0} size={MatchSetup.Size} survivors={Versus.Living}");
+            }
             if (MatchSetup.Active == Mode.Campaign && won) {
                 MatchSetup.Level = (Level + 1) % MatchSetup.CampaignLevels;
                 PlayerPrefs.SetInt("campaign", MatchSetup.Level);

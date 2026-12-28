@@ -111,6 +111,11 @@ namespace Redes.Views
             }
             _blind.enabled = playing && !SplitScreen.Split && me.Blinded;
 
+            bool touch = TouchSticks.Active;
+            _gear.rectTransform.anchoredPosition = new Vector2(14f, touch ? -175f : -100f);
+            _gear.fontSize = touch ? 30 : 22;
+            _center.rectTransform.anchoredPosition = new Vector2(0f, touch ? 140f : -150f);
+            _center.fontSize = touch ? 32 : 26;
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 0.15f;
             if (!playing)
@@ -149,12 +154,12 @@ namespace Redes.Views
         private void Center(NetworkPlayer me, bool picking)
         {
             if (me.HeldBy != 0)
-                _center.text = "<color=#ff6050>GRABBED!</color>\n" + (TouchSticks.Active ? "Tap SHOVE to struggle — your team can free you" : "Press F to struggle — your team can free you");
+                _center.text = "<color=#ff6050>GRABBED!</color>\n" + (TouchSticks.Active ? "Tap " + MeleeWeapons.Of(me).Name + " to struggle — your team can free you" : "Press F to struggle — your team can free you");
             else if (picking)
             {
                 Survivor.Offer(_match.CardRound, me.Seat, _three);
                 _text.Clear().Append("CHOOSE A CARD").Append(TouchSticks.Active ? "" : "  (keys 1, 2, 3)");
-                for (int i = 0; i < 3; i++) _text.Append("\n").Append(i + 1).Append(" · ").Append(Survivor.Name((Card)_three[i]));
+                for (int i = 0; i < 3 && !TouchSticks.Active; i++) _text.Append("\n").Append(i + 1).Append(" · ").Append(Survivor.Name((Card)_three[i]));
                 _center.text = _text.ToString();
             }
             else if (_match.Refuge) Store(me);
@@ -168,7 +173,7 @@ namespace Redes.Views
             _text.Clear().Append("<color=#50ff90>SAFE ROOM  ").Append(Mathf.CeilToInt(_match.RefugeLeft)).Append("s</color>");
             if (!Inside(me)) _text.Append("\nGo to the green zone to shop and heal");
             else
-                for (int i = 0; i < Shop.PageSize; i++)
+                for (int i = 0; i < Shop.PageSize && !TouchSticks.Active; i++)
                 {
                     Good good = Shop.At(me.ShopPage, i);
                     int price = Shop.Price(good, me);

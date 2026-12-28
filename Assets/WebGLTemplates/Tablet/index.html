@@ -38,6 +38,9 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 #rot{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;background:#10151f;color:#fff;font:700 22px sans-serif;text-align:center;padding-top:40vh}
 @media (orientation:portrait) and (max-width:600px){.touch #rot{display:block}}
 #cmd button:active{background:#e86a17}
+/* En telefonos los botones van entre los dos sticks, en dos filas si hace falta. */
+@media (max-width:900px){.touch #cmd{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 356px);min-width:216px;gap:6px}
+.touch #cmd button{width:68px;min-height:44px;font-size:11px}}
 </style></head><body>
 <div id="rot" onclick="this.remove()">&#8635; ROTATE YOUR PHONE<br><small>Tap to continue anyway</small></div>
 <div id="cmd"><button data-bit="1">SOLDIER&#10;50</button><button data-bit="2">TANK&#10;140</button><button data-bit="4">ORDER&#10;CAPTURE</button></div>

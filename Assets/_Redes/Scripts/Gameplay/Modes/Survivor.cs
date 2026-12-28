@@ -37,7 +37,7 @@ namespace Redes.Modes
         public static int MaxHealth(NetworkPlayer p, int basic)
         {
             if (!Core.MatchSetup.Zombies) return basic;
-            return basic + (Core.MatchSetup.Active == Core.Mode.Versus ? 80 : 0) + (Has(p, Card.Tough) ? 25 : 0) - TraumaPerDown * Mathf.Min(p.Downs, MaxDowns);
+            return basic + (Core.MatchSetup.Active == Core.Mode.Versus ? Versus.Bonus : 0) + (Has(p, Card.Tough) ? 25 : 0) - TraumaPerDown * Mathf.Min(p.Downs, MaxDowns);
         }
 
         /// <summary>Las tres cartas que le tocan a un puesto en una ronda: iguales en el host y en su pantalla.</summary>

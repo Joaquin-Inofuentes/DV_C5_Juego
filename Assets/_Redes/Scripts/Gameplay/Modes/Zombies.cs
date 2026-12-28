@@ -121,8 +121,8 @@ namespace Redes.Modes
             if (_match.Refuge) { Rest(); return; }
             if (Versus)
             {
-                if (alive < 1 + Size / 2 && time >= _nextSpawn && Spawn(99)) _nextSpawn = time + 3f;
-                if (alive < 1 + Size / 2) _queue = Mathf.Max(_queue, 1);
+                if (alive < Modes.Versus.Commons && time >= _nextSpawn && Spawn(99)) _nextSpawn = time + 3f;
+                if (alive < Modes.Versus.Commons) _queue = Mathf.Max(_queue, 1);
                 if ((_queue > 0 || _extra.Count > 0) && alive < Cap && time >= _nextSpawn && Spawn(99)) _nextSpawn = time + 1.5f;
                 TickPools(_match.Elapsed);
                 Move(_match.Elapsed);
