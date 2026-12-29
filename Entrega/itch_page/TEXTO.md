@@ -4,7 +4,7 @@
 Arena Duel
 
 ## Short description or tagline
-Shooter multijugador en el navegador: 9 modos, hasta 8 jugadores, zombies y campaña. PC y celular.
+Shooter gratis en el navegador: zombies, 9 modos y hasta 8 jugadores. PC, tablet y celular.
 
 ## Description
 **Arena Duel** es un shooter visto desde arriba que se juega gratis en el navegador, en PC, tablet o celular.
@@ -36,6 +36,7 @@ shooter, multiplayer, zombies, top-down, browser, mobile, co-op, arena, webgl, s
 
 ## Imágenes
 - Cover image: `portada_630x500.png`
+- Póster (redes o para imprimir): `poster_2000x3000.jpg`
 - Screenshots: `captura_*.png`
 - Edit theme > Background: `fondo_1920x1080.jpg`
 - Gameplay video or trailer: subir `ArenaDuel_trailer_PC.mp4` a YouTube y pegar el enlace (itch no acepta el archivo)
