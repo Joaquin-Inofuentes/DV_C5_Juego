@@ -41,13 +41,15 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 #cmd button.off{opacity:.4}
 #cmd button{width:96px;padding:4px;font-size:13px;line-height:1.2;white-space:pre-line}
 #rot{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;background:#10151f;color:#fff;font:700 22px sans-serif;text-align:center;padding-top:40vh}
-@media (orientation:portrait) and (max-width:600px){.touch #rot{display:block}}
+@media (orientation:portrait){.touch #rot{display:block}}
+/* Pantallas bajas: atras y opciones en columna para no tapar los botones del juego. */
+@media (orientation:landscape) and (max-height:500px){#nav{flex-direction:column;gap:6px}#nav button{width:42px;height:42px}}
 #cmd button:active{background:#e86a17}
 /* En telefonos los botones van entre los dos sticks, en dos filas si hace falta. */
 @media (max-width:900px){.touch #cmd{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 356px);min-width:216px;gap:6px}
 .touch #cmd button{width:68px;min-height:44px;font-size:11px}}
 </style></head><body>
-<div id="rot" onclick="this.remove()">&#8635; ROTATE YOUR PHONE<br><small>Tap to continue anyway</small></div>
+<div id="rot" onclick="this.remove()">&#8635; ROTATE YOUR DEVICE<br><small>Tap to continue anyway</small></div>
 <div id="cmd"><button data-bit="1">SOLDIER&#10;50</button><button data-bit="2">TANK&#10;140</button><button data-bit="4">ORDER&#10;CAPTURE</button><button data-bit="128">GRENADIER&#10;80</button><button data-bit="256">MEDIC&#10;70</button><button data-bit="32">KNIFE</button><button data-bit="512">TELEPORT</button></div>
 <div id="nav"><button id="back" aria-label="Back">&#8592;</button><button id="opts" aria-label="Options">&#9881;</button></div>
 <div id="credits" role="dialog" aria-label="Credits"><div>Creador Joaquin Inofuentes</div>
@@ -65,7 +67,9 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 <script>
 var q = location.search;
 // iPadOS se presenta como Mac: se lo reconoce por la pantalla tactil.
-var touch = /Android|iPhone|iPad/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || /[?&]touch=1/.test(q);
+var touch = /Android|iPhone|iPad/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || /[?&]touch=1/.test(q) ||
+  // Las tablets Samsung (y otras) piden la version de escritorio: se las reconoce porque su puntero es el dedo.
+  (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches);
 if (touch) document.body.classList.add('touch');
 window.tabletInput = { touch: touch, a: [0, 0, 0, 0, 0, 0, 0, 0] };
 
@@ -254,6 +258,15 @@ function size() {
   canvas.width = Math.round(innerWidth * k); canvas.height = Math.round(innerHeight * k);
 }
 size(); addEventListener('resize', size);
+// Algunas tablets avisan el giro o la pantalla completa antes de tener las medidas nuevas (o no avisan): la imagen
+// quedaba estirada. Se vuelve a medir hasta que coincida.
+(function () {
+  var seen = innerWidth + 'x' + innerHeight;
+  setInterval(function () {
+    var now = innerWidth + 'x' + innerHeight;
+    if (now !== seen) { seen = now; dispatchEvent(new Event('resize')); }
+  }, 400);
+})();
 // Con la pestaña oculta el navegador no pide cuadros: el anfitrion se congelaba y la sala no arrancaba.
 // Un Worker (sus temporizadores no se frenan) sigue dando cuadros hasta que la pestaña vuelve.
 (function () {

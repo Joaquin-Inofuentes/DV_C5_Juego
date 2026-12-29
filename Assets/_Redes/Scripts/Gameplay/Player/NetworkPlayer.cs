@@ -303,9 +303,14 @@ namespace Redes.Player
             return true;
         }
 
+        private static float _baseView;
+
         private void UpdateCamera()
         {
             if (Camera.main == null) return;
+            // En vertical (o casi cuadrada) entra muy poco a lo ancho: se aleja la camara, hasta el doble.
+            if (_baseView <= 0f) _baseView = Camera.main.orthographicSize;
+            Camera.main.orthographicSize = _baseView * Mathf.Clamp(1.33f / Camera.main.aspect, 1f, 2f);
             Vector3 at = transform.position;
             if (MatchSetup.War && Maps.MapDirector.Instance != null)
             {
