@@ -128,7 +128,9 @@ namespace Redes.Player
         [Networked] public int ShopPage { get; set; }
         [Networked] public NetworkBool Ready { get; set; }
         /// <summary>Versus: que infectado maneja (0 = sobreviviente).</summary>
-        [Networked] public int Infected { get; set; }
+        [Networked] private int NetInfected { get; set; }
+        /// <summary>Qué infectado es (0: soldado). Leer a quien ya se fue devuelve 0 en vez de lanzar un error.</summary>
+        public int Infected { get => IsSpawned ? NetInfected : 0; set => NetInfected = value; }
         [Networked] public TickTimer AbilityTimer { get; set; }
         [Networked] public TickTimer DashTimer { get; set; }
         [Networked] public Vector3 Dash { get; set; }

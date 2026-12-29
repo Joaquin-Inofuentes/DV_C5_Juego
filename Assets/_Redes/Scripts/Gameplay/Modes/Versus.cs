@@ -48,7 +48,7 @@ namespace Redes.Modes
 
         private static int Blow(int damage) => Mathf.Max(1, Mathf.RoundToInt(damage * Hurt));
 
-        private static bool Survivors(NetworkPlayer p) => p != null && p.Infected == 0 && p.Health.IsAlive;
+        private static bool Survivors(NetworkPlayer p) => p != null && p.IsSpawned && p.Infected == 0 && p.Health.IsAlive;
 
         private static NetworkPlayer Nearest(Vector3 from, Vector3 forward, float range, float cone)
         {
@@ -80,7 +80,7 @@ namespace Redes.Modes
         {
             NetworkPlayer victim = _victim[p.Seat];
             _victim[p.Seat] = null;
-            if (victim != null && victim.Object != null && victim.Object.IsValid && victim.HeldBy == -(p.Seat + 1)) { victim.HeldBy = 0; victim.Pull = Vector3.zero; }
+            if (victim != null && victim.IsSpawned && victim.HeldBy == -(p.Seat + 1)) { victim.HeldBy = 0; victim.Pull = Vector3.zero; }
         }
 
         /// <summary>Un golpe cuerpo a cuerpo le corta el agarre y la embestida.</summary>
@@ -144,6 +144,7 @@ namespace Redes.Modes
                 }
 
                 NetworkPlayer held = _victim[p.Seat];
+                if (held != null && !held.IsSpawned) { _victim[p.Seat] = null; held = null; }   // se fue mientras lo tenia agarrado
                 if (held != null)
                 {
                     _heldFor[p.Seat] += p.Runner.DeltaTime;

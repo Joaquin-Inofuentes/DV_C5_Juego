@@ -939,7 +939,7 @@ namespace Redes.Modes
         {
             NetworkPlayer p = _victim[i];
             _victim[i] = null;
-            if (p != null && p.Object != null && p.Object.IsValid && p.HeldBy == i + 1) { p.HeldBy = 0; p.Pull = Vector3.zero; }
+            if (p != null && p.IsSpawned && p.HeldBy == i + 1) { p.HeldBy = 0; p.Pull = Vector3.zero; }
             _stun[i] = _match.Elapsed + stun;
             _ready[i] = _match.Elapsed + stun + 4f;
         }
@@ -947,7 +947,7 @@ namespace Redes.Modes
         private void Holding(int i, Enemy e, float time, Vector3 at)
         {
             NetworkPlayer p = _victim[i];
-            if (p == null || p.Object == null || !p.Object.IsValid || !p.Health.IsAlive || p.HeldBy != i + 1) { Release(i, 1f); return; }
+            if (p == null || !p.IsSpawned || !p.Health.IsAlive || p.HeldBy != i + 1) { Release(i, 1f); return; }
             _heldFor[i] += _match.Runner.DeltaTime;
             // Solo (o con la carta) se suelta despues de un rato; si no, hace falta un companero.
             bool alone = Standing <= 1;
@@ -983,6 +983,7 @@ namespace Redes.Modes
                 if (kind == 0 || kind == Enemies.Nest) continue;
                 Enemy e = Enemies.All[kind];
                 Vector3 at = _match.ZombieSpots[i];
+                if (_victim[i] != null && !_victim[i].IsSpawned) _victim[i] = null;   // se fue de la partida
                 if (_victim[i] != null) { Holding(i, e, time, at); continue; }
                 if (time < _stun[i]) continue;
 

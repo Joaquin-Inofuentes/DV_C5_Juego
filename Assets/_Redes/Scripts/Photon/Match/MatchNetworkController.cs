@@ -186,6 +186,8 @@ namespace Redes.Photon
             }
             else if (Object.HasStateAuthority) Level = MatchSetup.Level;
             else MatchSetup.Level = Level;
+            // En las pruebas, los errores salen con la linea donde ocurrieron.
+            if (RedesLog.HasArgument("-verbose")) Application.SetStackTraceLogType(UnityEngine.LogType.Exception, StackTraceLogType.ScriptOnly);
             if (Object.HasStateAuthority) Sides = _nextSides;
             MatchSetup.Sides = Sides;
 
