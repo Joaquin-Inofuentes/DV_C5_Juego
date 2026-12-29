@@ -1,5 +1,5 @@
 // Graba partidas reales del juego con reloj virtual (cada cuadro dura 1/30 s aunque dibujarlo tarde mas)
-// y con la camara de cine del juego (-cine=1..5). Saca tomas horizontales, verticales y fotos sueltas.
+// y con la camara de cine del juego (-cine=1..7). Saca tomas horizontales, verticales y fotos sueltas.
 // node Tools/grabar.js <carpetaBuildWebGL> <carpetaSalida> [clip1,clip2]
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright')
 const ROOT = path.resolve(process.argv[2]), OUT = path.resolve(process.argv[3]), PORT = 8298, ONLY = process.argv[4] && process.argv[4].split(',')
@@ -22,7 +22,7 @@ const CLIPS = [
   ['solo', 'modo=0&jug=8&cine=1', 10, 3], ['zombie', 'modo=4&jug=4&mapa=7&cine=6', 24, 14], ['aerea', 'modo=1&jug=8', 12, 5]
 ]
 // Fotos sueltas: retratos para el poster.
-const STILLS = [['heroe0', 'modo=4&jug=4&cine=5&color=0', 30], ['heroe1', 'modo=1&jug=8&cine=5&color=1', 14], ['heroe2', 'modo=4&jug=4&cine=5&color=2', 45], ['heroe4', 'modo=4&jug=4&cine=4&color=4&mapa=48', 35],
+const STILLS = [['heroe0', 'modo=4&jug=4&cine=5&color=0', 30], ['heroe1', 'modo=1&jug=8&cine=5&color=1', 14], ['heroe2', 'modo=1&jug=8&cine=7&color=2', 14], ['heroe4', 'modo=4&jug=4&cine=4&color=4&mapa=48', 35],
   // Capturas del juego tal como se ve al jugar.
   ['juego_equipos', 'modo=1&jug=8', 14, 'l'], ['juego_horda', 'modo=4&jug=4&mapa=7', 22, 'l'], ['juego_bandera', 'modo=2&jug=8', 16, 'l'],
   ['juego_rts', 'modo=7&nivel=7&jug=4', 50, 'l'], ['juego_moba', 'modo=6&jug=6', 35, 'l']]

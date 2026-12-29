@@ -8,9 +8,9 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 namespace Redes.Views
 {
     /// <summary>
-    /// Camara de cine para grabar el trailer y el poster (argumento -cine=1..6): sin HUD y en perspectiva.
+    /// Camara de cine para grabar el trailer y el poster (argumento -cine=1..7): sin HUD y en perspectiva.
     /// 1 persecucion baja, 2 orbita alrededor del heroe, 3 barrido alto, 4 primer plano, 5 retrato de heroe,
-    /// 6 un zombie de frente yendo hacia el heroe.
+    /// 6 un zombie de frente yendo hacia el heroe, 7 retrato de un soldado rojo.
     /// Sin el argumento no existe.
     /// </summary>
     [DefaultExecutionOrder(10000)]
@@ -20,6 +20,7 @@ namespace Redes.Views
         private float _start = -1f, _nextSweep;
         private Vector3 _focus, _way = Vector3.forward;
         private bool _placed;
+        private NetworkPlayer _rival;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
@@ -102,6 +103,15 @@ namespace Redes.Views
                     look = zombie + Vector3.up * 1.2f;
                     fov = 45f;
                     break;
+                case 7:
+                    if (_rival == null || !_rival.IsSpawned || !_rival.Health.IsAlive)
+                        _rival = PlayerRegistry.All.FirstOrDefault(p => p != null && p.IsSpawned && p.Team == PlayerTeam.Red && p.Health.IsAlive);
+                    if (_rival == null) goto case 2;
+                    Vector3 foe = _rival.transform.position;
+                    eye = foe + Quaternion.Euler(0f, 18f, 0f) * new Vector3(_rival.transform.forward.x, 0f, _rival.transform.forward.z).normalized * 7.2f + Vector3.up * 1.6f;
+                    look = foe + Vector3.up * 1.35f;
+                    fov = 40f;
+                    break;
                 default:   // retrato: de frente y desde abajo
                     eye = at + Quaternion.Euler(0f, 18f, 0f) * new Vector3(hero.transform.forward.x, 0f, hero.transform.forward.z).normalized * 7.2f + Vector3.up * 1.6f;
                     look = at + Vector3.up * 1.35f;
@@ -109,7 +119,7 @@ namespace Redes.Views
                     break;
             }
             // En vertical entra menos a lo ancho: la camara se aleja.
-            if (camera.aspect < 1f && _shot < 5) eye = look + (eye - look) * 1.45f;
+            if (camera.aspect < 1f && _shot < 5 && _shot != 7) eye = look + (eye - look) * 1.45f;
             // Que una pared no tape la toma.
             Vector3 from = look, to = eye - from;
             if (Physics.Raycast(from, to.normalized, out RaycastHit hit, to.magnitude, ~0, QueryTriggerInteraction.Ignore) && hit.distance > 1.5f && hit.collider.GetComponentInParent<NetworkPlayer>() == null)
