@@ -496,6 +496,7 @@ namespace Redes.Photon
                 PlayerPrefs.Save();
             }
             StoryChapter story = MatchSetup.Active == Mode.Rts ? Story.At(Level) : null;
+            if (story != null) RedesLog.Warn(RedesLog.MATCH, $"[BAL] rts chapter={Level} {(won ? "WON" : "LOST")} t={played:0}");
             if (story != null && won)
             {
                 MatchSetup.RtsLevel = Mathf.Min(Level + 1, Story.Chapters);
