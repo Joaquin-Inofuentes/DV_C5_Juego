@@ -7,8 +7,8 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 namespace Redes.Views
 {
     /// <summary>
-    /// Como se ve un soldado: cuerpo del color del equipo, anillo en el suelo, brazos y cabeza de su color propio,
-    /// el nombre debajo, el titileo al recibir dano y la vibracion cuando esta en racha.
+    /// Como se ve un soldado: entero rojo o azul segun su bando; el color que eligio la persona va solo en el
+    /// anillo del suelo. Ademas el nombre debajo, el titileo al recibir dano y la vibracion cuando esta en racha.
     /// </summary>
     public class TeamVisual : MonoBehaviour
     {
@@ -51,9 +51,13 @@ namespace Redes.Views
 
         public void Apply(PlayerTeam team, int seat)
         {
-            _color = team == PlayerTeam.None ? Hues.Of(seat) : ColorOf(team);
+            // En todos contra todos no hay bandos: cada uno se ve azul y ve rojos a los rivales, como las barras de vida.
+            // En pantalla dividida el segundo jugador es el rojo, para distinguirlos.
+            bool mine = TryGetComponent(out NetworkPlayer me) && !me.IsBot && me.Object.HasInputAuthority && (!SplitScreen.Enabled || seat == 0);
+            _color = ColorOf(team != PlayerTeam.None ? team : mine ? PlayerTeam.Blue : PlayerTeam.Red);
             Split();
-            Tint(Color.Lerp(Color.white, _color, 0.95f), Color.black);
+            Tint(Color.Lerp(Color.white, _color, 0.95f), _color * Glow());
+            _hue = -1;   // LateUpdate vuelve a pintar el anillo con el color elegido
             ShowRing(_color);
         }
 
@@ -105,6 +109,9 @@ namespace Redes.Views
             }
         }
 
+        // Sin luz propia el uniforme oscuro se ve casi negro, sobre todo en rojo.
+        private float Glow() => _color.r > _color.b ? 0.5f : 0.22f;
+
         private void Tint(Color tint, Color glow)
         {
             _block ??= new MaterialPropertyBlock();
@@ -120,7 +127,7 @@ namespace Redes.Views
                 _block.SetColor(EmissionId, glow);
                 renderer.SetPropertyBlock(_block);
             }
-            PaintLimbs(_flashing ? tint : _own * 0.55f, _flashing ? glow : _own * 0.6f);
+            PaintLimbs(_flashing ? tint : _color * 0.55f, _flashing ? glow : _color * 0.6f);
         }
 
         private void PaintLimbs(Color color, Color glow)
@@ -149,10 +156,11 @@ namespace Redes.Views
                 _hue = hue;
                 _frenzy = frenzy;
                 _own = Hues.Of(hue);
-                PaintLimbs(_own * 0.55f, _own * 0.6f);
+                PaintLimbs(_color * 0.55f, _color * 0.6f);
+                ShowRing(_own);
                 if (!frenzy)
                 {
-                    Tint(Color.Lerp(Color.white, _color, 0.95f), Color.black);
+                    Tint(Color.Lerp(Color.white, _color, 0.95f), _color * Glow());
                     if (_model != null) _model.localPosition = _modelAt;
                 }
             }
@@ -170,7 +178,7 @@ namespace Redes.Views
             else if (_flashing)
             {
                 _flashing = false;
-                Tint(Color.Lerp(Color.white, _color, 0.95f), Color.black);
+                Tint(Color.Lerp(Color.white, _color, 0.95f), _color * Glow());
             }
 
             if (frenzy)
@@ -201,7 +209,7 @@ namespace Redes.Views
             if (!show) return;
             string text = _player.Nickname;
             if (_name.text != text) { _name.text = text; _shadow.text = text; }
-            _name.color = _own;
+            _name.color = Color.white;
             Camera view = Camera.main;
             Quaternion facing = view != null ? view.transform.rotation : Quaternion.Euler(60f, 0f, 0f);
             Vector3 at = transform.position + new Vector3(0f, 0.3f, -1.9f);

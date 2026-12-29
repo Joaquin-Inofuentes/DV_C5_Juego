@@ -30,7 +30,7 @@ namespace Redes.Views
             var shade = Box(transform, new Color(0.05f, 0.07f, 0.12f, 1f), Vector2.zero, Vector2.zero);
             shade.rectTransform.anchorMin = Vector2.zero;
             shade.rectTransform.anchorMax = Vector2.one;
-            Label(transform, "PICK YOUR COLOR", 44, Color.white, new Vector2(0f, 200f), new Vector2(900f, 60f));
+            Label(transform, "PICK YOUR RING COLOR", 44, Color.white, new Vector2(0f, 200f), new Vector2(900f, 60f));
             int last = Hues.Saved;
             for (int i = 0; i < Hues.Count; i++)
             {
