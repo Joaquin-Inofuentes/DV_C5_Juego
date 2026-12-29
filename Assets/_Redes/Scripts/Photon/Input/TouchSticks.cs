@@ -17,6 +17,7 @@ namespace Redes.Photon
         [DllImport("__Internal")] private static extern float TabletStick(int axis);
         [DllImport("__Internal")] private static extern void TabletShowSticks(int mode);
         [DllImport("__Internal")] private static extern int TabletCommandBits();
+        [DllImport("__Internal")] private static extern void TabletCredits();
         [DllImport("__Internal")] private static extern void TabletShowCommands(int visible);
         [DllImport("__Internal")] private static extern void TabletLabels(string spec);
         [DllImport("__Internal")] private static extern void TabletCommandState(int gold, int army, int order);
@@ -25,6 +26,7 @@ namespace Redes.Photon
         private static float TabletStick(int axis) => 0f;
         private static void TabletShowSticks(int mode) { }
         private static int TabletCommandBits() => 0;
+        private static void TabletCredits() => Application.OpenURL("https://wa.me/541123504349");
         private static void TabletShowCommands(int visible) { }
         private static void TabletLabels(string spec) { }
         private static void TabletCommandState(int gold, int army, int order) { }
@@ -52,8 +54,13 @@ namespace Redes.Photon
             data.Buttons.Set(InputButton.Shove, (bits & 32) != 0 || Input.GetKey(KeyCode.F) || Input.GetMouseButton(1));
             data.Buttons.Set(InputButton.More, (bits & 128) != 0 || Input.GetKey(KeyCode.Alpha4));
             data.Buttons.Set(InputButton.Ready, (bits & 256) != 0 || Input.GetKey(KeyCode.Alpha5));
+            // El teletransporte del teclado (Espacio) lo pone LocalInputReader: aqui solo se suma el boton tactil.
+            if ((bits & 512) != 0) data.Buttons.Set(InputButton.Teleport, true);
             data.Buttons.Set(InputButton.Ping, (bits & 64) != 0 || Input.GetKey(KeyCode.G) || Input.GetMouseButton(2));
         }
+
+        /// <summary>Creditos: se muestran en la pagina para que el enlace de WhatsApp abra sin ser bloqueado.</summary>
+        public static void Credits() => TabletCredits();
 
         public static void ShowCommands(bool visible) => TabletShowCommands(visible ? 1 : 0);
 

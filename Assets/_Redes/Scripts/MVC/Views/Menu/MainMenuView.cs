@@ -40,6 +40,16 @@ namespace Redes.Views
             var map = Instantiate(_quitButton, playRect.parent);
             map.name = "MapButton";
 
+            var credits = Instantiate(_quitButton, playRect.parent);
+            credits.name = "CreditsButton";
+            Slot(credits, "CREDITS", 0f, 0f, 250f);
+            var corner = (RectTransform)credits.transform;
+            corner.anchorMin = corner.anchorMax = corner.pivot = Vector2.one;
+            corner.anchoredPosition = new Vector2(-24f, -24f);
+            corner.sizeDelta = new Vector2(250f, 84f);
+            credits.gameObject.SetActive(true);
+            credits.onClick.AddListener(Redes.Photon.TouchSticks.Credits);
+
             Slot(_playButton, "PLAY ONLINE", 0f, -40f, 720f);
             Slot(bot, "VS AI", 0f, -168f, 720f);
             Slot(split, "SPLIT SCREEN", 0f, -296f, 720f);

@@ -83,7 +83,7 @@ namespace Redes.Player
         private NetworkPlayer _owner;
         /// <summary>En los modos de zombies las cartas suben el tope y cada caida lo baja.</summary>
         public int MaxHealth => Cap;
-        private int Cap => _owner != null || TryGetComponent(out _owner) ? (_owner.Infected > 0 ? Modes.Versus.Health(_owner.Infected) : Modes.Survivor.MaxHealth(_owner, _maxHealth)) : _maxHealth;
+        private int Cap => (_owner != null || TryGetComponent(out _owner)) && _owner.IsSpawned ? (_owner.Infected > 0 ? Modes.Versus.Health(_owner.Infected) : Modes.Survivor.MaxHealth(_owner, _maxHealth)) : _maxHealth;
 
         public override void Spawned()
         {

@@ -199,7 +199,7 @@ namespace Redes.Views
             if (picking)
             {
                 Survivor.Offer(_match.CardRound, me, _three);
-                TouchSticks.Labels($"1:{Short(_three[0])}|2:{Short(_three[1])}|4:{Short(_three[2])}");
+                TouchSticks.Labels($"1:{Short(_three[0])}|2:{Short(_three[1])}|4:{Short(_three[2])}|32:{MeleeWeapons.Of(me).Name}|512:TELEPORT");
                 return;
             }
             if (Inside(me))
@@ -211,13 +211,13 @@ namespace Redes.Views
                     int price = Shop.Price(good, me);
                     _labels.Append(1 << i).Append(':').Append(Shop.Name(good, me)).Append(price < 0 ? "" : "\n$" + price).Append('|');
                 }
-                TouchSticks.Labels(_labels.Append("128:MORE|256:READY").ToString());
+                TouchSticks.Labels(_labels.Append("128:MORE|256:READY|32:" + MeleeWeapons.Of(me).Name + "|512:TELEPORT").ToString());
                 return;
             }
             var item = (Item)me.Carried;
             var thing = (Throwable)me.Thrown;
             TouchSticks.Labels((item == Item.None ? "" : $"8:{Survivor.Name(item)}|") + (thing == Throwable.None ? "" : $"16:{Survivor.Name(thing)}|") +
-                "32:" + MeleeWeapons.Of(me).Name + "|64:MARK" + (_match.Refuge ? "|256:READY" : ""));
+                "32:" + MeleeWeapons.Of(me).Name + "|512:TELEPORT|64:MARK" + (_match.Refuge ? "|256:READY" : ""));
         }
 
         private static string Short(int card)

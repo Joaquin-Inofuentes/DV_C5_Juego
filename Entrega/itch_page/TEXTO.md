@@ -1,0 +1,39 @@
+# Para pegar en itch.io (Edit game)
+
+## Title
+Arena Duel
+
+## Short description or tagline
+Shooter multijugador en el navegador: 9 modos, hasta 8 jugadores, zombies y campaña. PC y celular.
+
+## Description
+**Arena Duel** es un shooter visto desde arriba que se juega gratis en el navegador, en PC, tablet o celular.
+
+**9 modos:** todos contra todos, equipos, captura la bandera, escolta, supervivencia zombie, campaña de 18 capítulos, MOBA, estrategia en tiempo real y versus (jugá de infectado).
+
+- En línea hasta 8 jugadores, contra la IA o en pantalla partida
+- Elegí tu color: nadie más lo usa
+- Más de 40 mapas y más de 40 tipos de enemigos
+- Rachas, logros y modo furia
+- Ranking público (botón TOP antes de empezar)
+
+### Controles
+| Acción | PC | Celular |
+|---|---|---|
+| Moverse | WASD | stick izquierdo |
+| Apuntar y disparar | mouse y click | stick derecho |
+| Cuchillo | F o click derecho | botón KNIFE |
+| Teletransporte | Espacio | botón TELEPORT |
+| Recargar | R | automático |
+| Objeto / lanzar / marcar | E / Q / G | botones |
+
+El juego está en inglés. Creado por **Joaquin Inofuentes**.
+
+## Tags
+shooter, multiplayer, zombies, top-down, browser, mobile, co-op, arena, webgl, survival
+
+## Imágenes
+- Cover image: `portada_630x500.png`
+- Screenshots: `captura_*.png`
+- Edit theme > Background: `fondo_1920x1080.jpg`
+- Gameplay video or trailer: subir `ArenaDuel_trailer_PC.mp4` a YouTube y pegar el enlace (itch no acepta el archivo)

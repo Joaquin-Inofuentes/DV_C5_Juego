@@ -125,7 +125,7 @@ namespace Redes.Views
             if (!MatchSetup.Zombies && MatchSetup.Active != Mode.Rts && Time.time >= _labelAt)
             {
                 _labelAt = Time.time + 0.25f;
-                TouchSticks.Labels(_match.Phase == MatchPhase.Playing ? "32:HIT" : "");
+                TouchSticks.Labels(_match.Phase == MatchPhase.Playing ? "32:KNIFE|512:TELEPORT" : "");
             }
         }
 

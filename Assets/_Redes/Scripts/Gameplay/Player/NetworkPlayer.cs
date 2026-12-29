@@ -220,10 +220,18 @@ namespace Redes.Player
             }
         }
 
-        public override void Despawned(NetworkRunner runner, bool hasState) => PlayerRegistry.Remove(this);
+        /// <summary>Falso mientras Fusion no termino de crearlo (o ya lo quito): sus datos de red no se pueden leer.</summary>
+        public bool IsSpawned { get; private set; }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            IsSpawned = false;
+            PlayerRegistry.Remove(this);
+        }
 
         public override void Spawned()
         {
+            IsSpawned = true;
             PlayerRegistry.Add(this);
 
             // Equipos lentos (tactil): el cliente no predice ni resimula, solo interpola lo que manda el host.
@@ -319,6 +327,8 @@ namespace Redes.Player
 
         public override void FixedUpdateNetwork()
         {
+            // La racha vuelve a 0 en cuanto pasa la ventana sin matar.
+            if (Object.HasStateAuthority && Streak > 0 && StreakTimer.ExpiredOrNotRunning(Runner)) Streak = 0;
             // Block movement and shooting until both players are connected.
             if (Runner == null || !Runner.IsRunning || !MatchRules.IsPlaying)
             {

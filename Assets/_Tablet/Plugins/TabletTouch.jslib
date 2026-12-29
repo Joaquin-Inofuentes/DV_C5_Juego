@@ -8,5 +8,6 @@ mergeInto(LibraryManager.library, {
   TabletLabels: function (s) { if (window.tabletLabels) window.tabletLabels(UTF8ToString(s)); },
   TabletShowCommands: function (v) { if (window.showCommands) window.showCommands(v); },
   TabletCommandState: function (g, a, o) { if (window.commandState) window.commandState(g, a, o); },
+  TabletCredits: function () { if (window.openCredits) window.openCredits(); },
   TabletState: function (s) { window.gameState = UTF8ToString(s); }
 });
