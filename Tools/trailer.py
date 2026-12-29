@@ -385,7 +385,7 @@ def hero(name, frame, width, height, drop):
     return ImageEnhance.Brightness(art).enhance(1.3) if name.startswith('zombie') else art
 
 
-def panels(size, drop, heroes=(('heroe1', 3), ('heroe2', 1), ('zombie_v', 314))):
+def panels(size, drop, heroes=(('heroe1', 1), ('heroe2', 7), ('zombie_v', 210))):
     """Tres heroes en franjas inclinadas; el del medio, mas ancho."""
     w, h = size
     page = Image.new('RGB', size, BG)
@@ -450,8 +450,8 @@ def page_images():
     cover.resize((630, 500), Image.LANCZOS).save(os.path.join(folder, 'portada_630x500.png'))
     back = cover_crop(shot('bandera', 40), (1920, 1080), 1.05).filter(ImageFilter.GaussianBlur(3))
     ImageEnhance.Brightness(grade(back, 0.5)).enhance(0.7).save(os.path.join(folder, 'fondo_1920x1080.jpg'), quality=90)
-    picks = [('juego_equipos', 3, 'equipos'), ('horda', 312, 'supervivencia'), ('juego_bandera', 3, 'bandera'), ('juego_rts', 4, 'historia_rts'),
-             ('juego_moba', 3, 'moba'), ('cerca', 20, 'accion'), ('horda', 4, 'horda'), ('general', 25, 'jefe')]
+    picks = [('juego_equipos', 3, 'equipos'), ('horda', 252, 'supervivencia'), ('juego_bandera', 3, 'bandera'), ('juego_rts', 4, 'historia_rts'),
+             ('juego_moba', 3, 'moba'), ('cerca', 85, 'accion'), ('horda', 4, 'horda'), ('general', 25, 'jefe')]
     for old in glob.glob(os.path.join(folder, 'captura_*.png')):
         os.remove(old)
     for n, (name, at, title) in enumerate(picks):
@@ -463,7 +463,7 @@ def page_images():
 def title_art(size, title_y, big, sub=None, sub_size=0):
     """Los tres heroes con el nombre encima."""
     w, h = size
-    art = panels(size, int(h * 0.07), (('heroe1', 3), ('heroe2', 1), ('zombie_cuerpo', 314)))
+    art = panels(size, int(h * 0.07), (('heroe1', 1), ('heroe2', 7), ('zombie_cuerpo', 210)))
     fade_band(art, int(h * 0.48), int(h * 0.74), 0, 220)
     fade_band(art, int(h * 0.74), h, 220, 250)
     stamp(art, label('ARENA DUEL', big, ORANGE, int(w * 0.92)), w / 2, h * title_y)
@@ -520,7 +520,7 @@ def promo():
 def theme():
     """Imagenes del tema de la pagina: Banner, Background y Embed BG."""
     folder = os.path.join(OUT, 'itch_page')
-    trio = (('heroe1', 3), ('heroe2', 1), ('zombie_cuerpo', 314))
+    trio = (('heroe1', 1), ('heroe2', 7), ('zombie_cuerpo', 210))
 
     def veil(im, color, alpha):
         return Image.blend(im, Image.new('RGB', im.size, color), alpha)

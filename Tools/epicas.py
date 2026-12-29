@@ -10,14 +10,14 @@ FONT = os.path.join(ROOT, 'Assets/_Redes/Art/Fonts/ScienceGothic-ExtraBold.ttf')
 W, H = 1920, 1080
 # toma, cuadro, centro de la accion (x, y), acercamiento, titulo, bajada, colores, arriba
 SHOTS = [
-    ('horda', 54, .505, .62, 1.7, '¡FUEGO!', 'QUE LA HORDA NO SE ACERQUE', ((255, 240, 90), (255, 90, 0)), False),
-    ('rts', 45, .46, .50, 1.55, 'JEFE FINAL', 'EL GENERAL DE HIERRO NO PERDONA', ((255, 120, 90), (190, 0, 20)), False),
-    ('bandera', 39, .53, .43, 1.55, '¡ROBA LA BANDERA!', '4 VS 4 SOBRE LAVA', ((255, 245, 130), (255, 130, 0)), True),
-    ('versus', 19, .56, .50, 1.7, 'CAOS TOTAL', 'SOBREVIVIENTES CONTRA INFECTADOS', ((200, 255, 90), (20, 160, 40)), False),
-    ('escolta', 10, .40, .45, 1.7, '¡DEFIENDE AL VIP!', 'TODOS DISPARAN A LA LIMUSINA', ((150, 230, 255), (20, 100, 255)), True),
-    ('ventisca', 36, .59, .52, 1.6, 'FRÍO MORTAL', 'LA HORDA NO SE CONGELA', ((235, 250, 255), (60, 160, 255)), True),
-    ('horda2', 70, .505, .53, 1.65, 'INFIERNO ZOMBIE', 'OLEADA 4 Y SIGUEN LLEGANDO', ((255, 200, 80), (230, 30, 0)), False),
-    ('moba', 28, .60, .50, 1.5, '¡A LA CARGA!', 'MOBA: DERRIBA SU BASE', ((240, 170, 255), (130, 30, 230)), False),
+    ('horda', 21, 0.36, 0.48, 1.7, '¡FUEGO!', 'QUE LA HORDA NO SE ACERQUE', ((255, 240, 90), (255, 90, 0)), False),
+    ('rts', 52, 0.6, 0.45, 1.55, 'JEFE FINAL', 'EL GENERAL DE HIERRO NO PERDONA', ((255, 120, 90), (190, 0, 20)), False),
+    ('bandera', 4, 0.52, 0.46, 1.55, '¡ROBA LA BANDERA!', '4 VS 4 SOBRE LAVA', ((255, 245, 130), (255, 130, 0)), True),
+    ('versus', 46, 0.34, 0.45, 1.7, 'CAOS TOTAL', 'SOBREVIVIENTES CONTRA INFECTADOS', ((200, 255, 90), (20, 160, 40)), False),
+    ('escolta', 21, 0.47, 0.47, 1.7, '¡DEFIENDE AL VIP!', 'TODOS DISPARAN A LA LIMUSINA', ((150, 230, 255), (20, 100, 255)), True),
+    ('ventisca', 12, 0.56, 0.44, 1.6, 'FRÍO MORTAL', 'LA HORDA NO SE CONGELA', ((235, 250, 255), (60, 160, 255)), True),
+    ('horda2', 66, 0.47, 0.47, 1.65, 'INFIERNO ZOMBIE', 'OLEADA 4 Y SIGUEN LLEGANDO', ((255, 200, 80), (230, 30, 0)), False),
+    ('moba', 70, 0.53, 0.46, 1.5, '¡A LA CARGA!', 'MOBA: DERRIBA SU BASE', ((240, 170, 255), (130, 30, 230)), False),
 ]
 
 
