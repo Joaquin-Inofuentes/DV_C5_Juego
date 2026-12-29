@@ -46,7 +46,9 @@ namespace Redes.Views
                 bool next = MatchSetup.Active == Mode.Campaign && result == MatchResult.Win && title != "CAMPAIGN COMPLETE!";
                 if (label != null)
                 {
-                    label.text = next ? "NEXT LEVEL" : "RETRY";
+                    // En la historia del RTS el nivel ya avanzo al ganar: el titulo del ultimo capitulo lo dice.
+                bool chapter = MatchSetup.Active == Mode.Rts && result == MatchResult.Win && Modes.Story.At(MatchSetup.RtsLevel) != null && !detail.Contains("THE WAR IS OVER");
+                    label.text = next ? "NEXT LEVEL" : chapter ? "NEXT CHAPTER" : "RETRY";
                     UiFxInstaller.StabilizeText(label);
                 }
             }

@@ -45,6 +45,7 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 /* Pantallas bajas: atras y opciones en columna para no tapar los botones del juego. */
 @media (orientation:landscape) and (max-height:500px){#nav{flex-direction:column;gap:6px}#nav button{width:42px;height:42px}}
 #cmd button:active{background:#e86a17}
+@media (max-width:760px){#cmd{flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw;gap:6px}#cmd button{width:78px}}
 /* En telefonos los botones van entre los dos sticks, en dos filas si hace falta. */
 @media (max-width:900px){.touch #cmd{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 356px);min-width:216px;gap:6px}
 .touch #cmd button{width:68px;min-height:44px;font-size:11px}}
