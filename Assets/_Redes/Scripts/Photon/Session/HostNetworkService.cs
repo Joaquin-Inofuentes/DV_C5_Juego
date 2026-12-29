@@ -36,7 +36,15 @@ namespace Redes.Photon
         public static HostNetworkService Instance { get; private set; }
 
         // Las pruebas automaticas usan ?sala=xxx: ven una lista de salas aparte y no entran en partidas de personas.
-        private static readonly string TestLobby = LobbyFromUrl();
+        // Se lee al usarlo: Unity no deja pedir la direccion mientras carga la escena.
+        private static string TestLobby => _testLobbyRead ? _testLobby : ReadTestLobby();
+        private static string _testLobby;
+        private static bool _testLobbyRead;
+        private static string ReadTestLobby()
+        {
+            _testLobbyRead = true;
+            return _testLobby = LobbyFromUrl();
+        }
 
         private static string LobbyFromUrl()
         {

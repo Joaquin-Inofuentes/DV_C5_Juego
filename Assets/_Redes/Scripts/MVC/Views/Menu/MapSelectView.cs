@@ -64,6 +64,7 @@ namespace Redes.Views
             foreach (Transform child in _panel) Destroy(child.gameObject);
             Mode mode = MatchSetup.Selected;
             if (_deck) { Deck(); return; }
+            if (_top) { Top(); return; }
             MatchSetup.SelectedSize = Mathf.Clamp(MatchSetup.SelectedSize, MatchSetup.MinSize(mode), MatchSetup.MaxSize(mode));
             int size = MatchSetup.SelectedSize;
 
@@ -117,6 +118,7 @@ namespace Redes.Views
             if (mode != Mode.Escort && !MatchSetup.IsWar(mode))
                 Label(_panel, Help.Goal(mode, MatchSetup.Level), 19, new Color(1f, 0.82f, 0.5f), new Vector2(0f, -197f), new Vector2(980f, 26f));
             bool touch = Redes.Photon.TouchSticks.Active;
+            Choice("TOP", false, new Vector2(-450f, touch ? -252f : -241f), new Vector2(110f, touch ? 64f : 50f), 24, () => _top = true);
             if (MatchSetup.IsZombies(mode)) Choice("DECK", false, new Vector2(450f, touch ? -252f : -241f), new Vector2(110f, touch ? 64f : 50f), 24, () => _deck = true);
             string keys = "1 player: " + Help.Controls(false, false) + "\nSplit screen: " + Help.Controls(false, true);
             if (!touch) Label(_panel, keys, 15, new Color(0.75f, 0.8f, 0.9f), new Vector2(0f, -283f), new Vector2(990f, 30f));
@@ -131,7 +133,30 @@ namespace Redes.Views
         }
 
         private int _page, _levels = -1;
-        private bool _deck;
+        private bool _deck, _top;
+
+        /// <summary>El ranking publico del modo elegido.</summary>
+        private void Top()
+        {
+            int mode = (int)MatchSetup.Selected;
+            Label(_panel, "TOP 20 · " + MatchSetup.Name(MatchSetup.Selected), 30, Color.white, new Vector2(0f, 258f), new Vector2(900f, 40f));
+            var list = Label(_panel, "Loading...", 17, new Color(0.9f, 0.93f, 1f), new Vector2(0f, 6f), new Vector2(940f, 450f));
+            Choice("DONE", true, new Vector2(0f, -256f), new Vector2(380f, 56f), 30, () => _top = false);
+            StartCoroutine(Ranking.Top(mode, entries =>
+            {
+                if (list == null) return;
+                if (entries == null) { list.text = "Could not reach the ranking. Try again later."; return; }
+                if (entries.Length == 0) { list.text = "No scores yet. Be the first!"; return; }
+                var text = new System.Text.StringBuilder();
+                for (int i = 0; i < entries.Length; i++)
+                {
+                    Ranking.Entry e = entries[i];
+                    text.Append(i + 1).Append(".   ").Append(e.name).Append("   ·   ").Append(e.kills).Append(" kills   ·   best streak ").Append(e.streak)
+                        .Append("   ·   ").Append(e.won == 1 ? "WON" : "-").Append("   ·   ").Append(System.DateTimeOffset.FromUnixTimeSeconds(e.at).ToString("yyyy-MM-dd")).Append('\n');
+                }
+                list.text = text.ToString();
+            }));
+        }
 
         /// <summary>Armar el mazo: hasta ocho cartas; en la partida cada ronda ofrece tres de ellas.</summary>
         private void Deck()

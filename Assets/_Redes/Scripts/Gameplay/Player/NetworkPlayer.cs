@@ -28,6 +28,7 @@ namespace Redes.Player
 
         /// <summary>Bajas seguidas: se pierde la racha si pasa StreakWindow sin matar a nadie.</summary>
         [Networked] public int Streak { get; set; }
+        [Networked] public int BestStreak { get; set; }
         [Networked] private TickTimer StreakTimer { get; set; }
         [Networked] private TickTimer FrenzyTimer { get; set; }
         public const float StreakWindow = 1f, FrenzySeconds = 3f;
@@ -43,6 +44,7 @@ namespace Redes.Player
             Kills++;
             if (StreakTimer.ExpiredOrNotRunning(Runner)) Streak = 0;
             Streak++;
+            BestStreak = Mathf.Max(BestStreak, Streak);
             StreakTimer = TickTimer.CreateFromSeconds(Runner, StreakWindow);
             if (Streak % FrenzyAt == 0) FrenzyTimer = TickTimer.CreateFromSeconds(Runner, FrenzySeconds);
         }

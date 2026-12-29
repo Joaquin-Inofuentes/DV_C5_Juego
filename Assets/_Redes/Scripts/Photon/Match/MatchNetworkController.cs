@@ -476,7 +476,7 @@ namespace Redes.Photon
             string detail = MatchSetup.Active == Mode.Versus ? (won ? "THE SURVIVORS HELD OUT" : "THE INFECTED TOOK THEM ALL") : MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? report : MatchSetup.War ? $"BASES  BLUE {War.CoreHealth(this, PlayerTeam.Blue)}%  -  {War.CoreHealth(this, PlayerTeam.Red)}% RED" : MatchSetup.Active == Mode.Solo ? $"FIRST TO {MatchSetup.ScoreToWin} KILLS" :
                 MatchSetup.Active == Mode.Escort ? (won ? "THE LIMO ARRIVED" : "THE LIMO WAS STOPPED") : $"BLUE {ScoreBlue}  -  {ScoreRed} RED";
             RedesLog.Warn(RedesLog.MATCH, $"Announcing result: team={winnerTeam} seat={winnerSeat} draw={draw} {detail}");
-            RpcAnnounceResult(winnerTeam, winnerSeat, draw, Level, detail);
+            RpcAnnounceResult(winnerTeam, winnerSeat, draw, Level, detail, played);
         }
 
         /// <summary>Nombre del capitulo, tiempo y estrellas segun cuantas veces cayo alguien del equipo.</summary>
@@ -489,11 +489,13 @@ namespace Redes.Photon
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RpcAnnounceResult(PlayerTeam team, int seat, NetworkBool draw, int level, string detail)
+        private void RpcAnnounceResult(PlayerTeam team, int seat, NetworkBool draw, int level, string detail, float played)
         {
             bool Wins(int who) => team != PlayerTeam.None ? MatchSetup.TeamOf(who) == team : who == seat;
             var local = Redes.Player.PlayerRegistry.Local;
             bool good = local != null && Wins(local.Seat);
+            // Cada equipo anota en el ranking a la persona que juega en el.
+            if (local != null) StartCoroutine(Ranking.Send(local.Nickname, MatchSetup.Active, local.Kills, local.BestStreak, !draw && good, played));
             PlayResultSound(draw || good || SplitScreen.Split ? _winSound : _loseSound);
 
             string Title(bool mine)
