@@ -47,10 +47,16 @@ namespace Redes.Photon
             if (!Taken(1)) Spawn(runner, prefab, PlayerRef.None, 1, false);
         }
 
+        /// <summary>Soldados rojos del capitulo en curso (0 fuera de la historia).</summary>
+        public static int StoryRivals => MatchSetup.Active == Mode.Rts ? Modes.Story.At(MatchSetup.RtsLevel)?.Rivals ?? 0 : 0;
+
         public void FillBots(NetworkRunner runner, NetworkObject prefab)
         {
-            for (int seat = 0; seat < MatchSetup.Size; seat++)
+            for (int seat = 0; MatchSetup.Bots && seat < MatchSetup.Size; seat++)
                 if (!Taken(seat)) Spawn(runner, prefab, PlayerRef.None, seat, true);
+            // Los rivales de la historia son parte del capitulo: estan aunque se juegue sin aliados.
+            for (int n = 0; n < StoryRivals; n++)
+                if (!Taken(Modes.Story.Allies + n)) Spawn(runner, prefab, PlayerRef.None, Modes.Story.Allies + n, true);
         }
 
         private NetworkObject Spawn(NetworkRunner runner, NetworkObject prefab, PlayerRef owner, int seat, bool bot)

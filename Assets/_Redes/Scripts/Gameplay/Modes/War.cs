@@ -170,6 +170,7 @@ namespace Redes.Modes
                 bool back = n >= _story.Guards.Length;
                 if (back && type == UnitType.General) continue;
                 Vector3 post = At(type == UnitType.Mortar ? (back ? 17f : 16f) : (back ? 12.5f : 8f) + n % 2 * 2f, (n % _story.Guards.Length - (_story.Guards.Length - 1) / 2f) * 3.2f + (back ? 1.6f : 0f));
+                post = Clear(post);
                 int slot = Add(type, PlayerTeam.Red, post);
                 if (slot < 0) continue;
                 _guard[slot] = true;
@@ -179,6 +180,17 @@ namespace Redes.Modes
             _holding = 0f;
         }
 
+        /// <summary>Los mapas de la historia tienen obstaculos: nadie aparece metido en uno.</summary>
+        private static Vector3 Clear(Vector3 spot)
+        {
+            for (int n = 0; n < 16; n++)
+            {
+                Vector3 at = spot + new Vector3((n / 2 % 2 == 0 ? -1f : 1f) * (n / 4) * 1.4f, 0f, (n % 2 == 0 ? 1f : -1f) * ((n + 3) / 4) * 1.4f);
+                if (!Physics.CheckSphere(at + Vector3.up * 1.2f, 0.6f, ~(1 << 13), QueryTriggerInteraction.Ignore)) return at;
+            }
+            return spot;
+        }
+
         private void Assault()
         {
             if (Time_ < _nextWave) return;
@@ -186,7 +198,7 @@ namespace Redes.Modes
             // Cuantos mas soldados hay del lado propio, mas enemigos vienen.
             int count = Mathf.RoundToInt(_story.Wave.Length * (0.6f + 0.15f * MatchSetup.Size));
             for (int n = 0; n < count && Troops(PlayerTeam.Red) < _cap; n++)
-                Add(_story.Wave[n % _story.Wave.Length], PlayerTeam.Red, At(17f - n % 3 * 1.2f, Random.Range(-8f, 8f)));
+                Add(_story.Wave[n % _story.Wave.Length], PlayerTeam.Red, Clear(At(17f - n % 3 * 1.2f, Random.Range(-8f, 8f))));
         }
 
         private void Progress()

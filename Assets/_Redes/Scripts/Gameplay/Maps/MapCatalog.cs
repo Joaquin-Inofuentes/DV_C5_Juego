@@ -60,11 +60,21 @@ namespace Redes.Maps
             new Vector2(-13f, 8f), new Vector2(13f, 9f), new Vector2(2f, -11f), new Vector2(13f, -8f), new Vector2(-13f, -8f), new Vector2(0f, 12f)
         };
 
+        private static readonly Vector2[] WarKeep =
+        {
+            new Vector2(0f, -10f), new Vector2(0f, 0f), new Vector2(0f, 10f), new Vector2(-19.5f, 0f), new Vector2(19.5f, 0f),
+            new Vector2(-14f, 0f), new Vector2(14f, 0f), new Vector2(14f, -5f), new Vector2(14f, 5f)
+        };
+
         private static bool Fits(List<MapBlock> blocks, float x, float z, float w, float d, float gap)
         {
             if (Mathf.Abs(x) + w / 2f > MapDefs.HalfX - 1.5f || Mathf.Abs(z) + d / 2f > MapDefs.HalfZ - 1.5f) return false;
             foreach (Vector2 k in Keep)
                 if (Mathf.Abs(k.x - x) < w / 2f + 1.6f && Mathf.Abs(k.y - z) < d / 2f + 1.6f) return false;
+            // En la historia del RTS quedan libres los circulos a tomar, las bases y las torres.
+            if (Redes.Core.MatchSetup.Active == Redes.Core.Mode.Rts && Redes.Core.MatchSetup.RtsLevel > 0)
+                foreach (Vector2 k in WarKeep)
+                    if (Mathf.Abs(k.x - x) < w / 2f + 2.4f && Mathf.Abs(k.y - z) < d / 2f + 2.4f) return false;
             foreach (MapBlock b in blocks)
                 if (Mathf.Abs(b.X - x) < (b.W + w) / 2f + gap && Mathf.Abs(b.Z - z) < (b.D + d) / 2f + gap) return false;
             return true;

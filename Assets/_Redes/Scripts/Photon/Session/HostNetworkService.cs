@@ -304,7 +304,7 @@ namespace Redes.Photon
             if (ShouldManageSpawnFor(runner, player))
             {
                 _playerSpawner.DespawnPlayer(runner, player);
-                if (MatchSetup.Bots && (Core.MatchRules.Phase == MatchPhase.Countdown || Core.MatchRules.Phase == MatchPhase.Playing)) _playerSpawner.FillBots(runner, _playerPrefab);
+                if ((MatchSetup.Bots || PlayerSpawner.StoryRivals > 0) && (Core.MatchRules.Phase == MatchPhase.Countdown || Core.MatchRules.Phase == MatchPhase.Playing)) _playerSpawner.FillBots(runner, _playerPrefab);
             }
 
             RefreshPlayerCount();

@@ -76,10 +76,11 @@ namespace Redes.Views
             }
 
             Choice("-", false, new Vector2(-420f, 128f), new Vector2(84f, 64f), 36, () => MatchSetup.SelectedSize--);
-            string people = mode == Mode.Solo ? size + " PLAYERS" : MatchSetup.IsCoop(mode) ? size + (size == 1 ? " SURVIVOR" : " SURVIVORS") : (size + 1) / 2 + " VS " + size / 2;
+            bool story = mode == Mode.Rts && MatchSetup.RtsLevel > 0;
+            string people = story ? size + " VS " + Modes.Story.At(MatchSetup.RtsLevel).Rivals + " + ARMY" : mode == Mode.Solo ? size + " PLAYERS" : MatchSetup.IsCoop(mode) ? size + (size == 1 ? " SURVIVOR" : " SURVIVORS") : (size + 1) / 2 + " VS " + size / 2;
             Label(_panel, people, 28, Color.white, new Vector2(-267f, 128f), new Vector2(230f, 50f));
             Choice("+", false, new Vector2(-115f, 128f), new Vector2(84f, 64f), 36, () => MatchSetup.SelectedSize++);
-            string who = mode == Mode.Solo ? "AI RIVALS" : MatchSetup.IsCoop(mode) ? "AI ALLIES" : "AI ALLIES & RIVALS";
+            string who = mode == Mode.Solo ? "AI RIVALS" : MatchSetup.IsCoop(mode) || story ? "AI ALLIES" : "AI ALLIES & RIVALS";
             Choice(who + (MatchSetup.SelectedBots ? ": ON" : ": OFF"), MatchSetup.SelectedBots, new Vector2(225f, 128f), new Vector2(470f, 64f), 22,
                 () => MatchSetup.SelectedBots = !MatchSetup.SelectedBots);
 
@@ -105,7 +106,7 @@ namespace Redes.Views
                     string title = i == 0 ? "SKIRMISH (classic)" : i + " · " + Modes.Story.At(i).Name;
                     Choice(title, MatchSetup.RtsLevel == i, new Vector2((i % 3 - 1) * 300f, 58f - i / 3 * 62f), new Vector2(290f, 56f), 17, () => MatchSetup.RtsLevel = chosen);
                 }
-                Label(_panel, Help.Goal(mode, MatchSetup.RtsLevel), 19, new Color(1f, 0.82f, 0.5f), new Vector2(0f, -197f), new Vector2(980f, 26f));
+                Label(_panel, (Modes.Story.At(MatchSetup.RtsLevel) is { } chapter ? MapDefs.Name(chapter.Map) + " · " + chapter.Rivals + " ENEMY SOLDIERS · " : "") + Help.Goal(mode, MatchSetup.RtsLevel), 17, new Color(1f, 0.82f, 0.5f), new Vector2(0f, -197f), new Vector2(980f, 26f));
             }
             else if (MatchSetup.IsWar(mode))
                 Label(_panel, "Two lanes, creep waves and towers.\nBreak a tower to open the enemy base, then destroy it.\nYour team levels up with every kill.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 140f));

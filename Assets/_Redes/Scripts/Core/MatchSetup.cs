@@ -58,7 +58,7 @@ namespace Redes.Core
         public static bool War => IsWar(Active);
 
         /// <summary>Todos los modos admiten hasta 8.</summary>
-        public static int MaxSize(Mode mode) => MaxSoldiers;
+        public static int MaxSize(Mode mode) => mode == Mode.Rts && RtsLevel > 0 ? Redes.Modes.Story.Allies : MaxSoldiers;
         public static int MinSize(Mode mode) => IsCoop(mode) ? 1 : 2;
 
         public static void Apply(Mode mode, int size, bool bots)
@@ -73,7 +73,8 @@ namespace Redes.Core
         {
             if (Active == Mode.Solo) return PlayerTeam.None;
             if (Active == Mode.Versus) return (seat + Sides) % 2 == 0 ? PlayerTeam.Blue : PlayerTeam.Red;   // azul sobrevive, rojo es infectado
-            if (Zombies || (Active == Mode.Rts && RtsLevel > 0)) return PlayerTeam.Blue;   // historia: todos del mismo lado
+            if (Active == Mode.Rts && RtsLevel > 0) return seat < Redes.Modes.Story.Allies ? PlayerTeam.Blue : PlayerTeam.Red;   // historia: las personas contra la IA
+            if (Zombies) return PlayerTeam.Blue;
             return seat % 2 == 0 ? PlayerTeam.Blue : PlayerTeam.Red;
         }
 

@@ -193,6 +193,7 @@ namespace Redes.Photon
 
             int map = Object.HasStateAuthority ? Maps.MapDefs.Selected : Maps.MapDefs.Of(Runner.SessionInfo);
             if (MatchSetup.Active == Mode.Escort || MatchSetup.War) map = (int)Maps.MapId.Fields;
+            if (MatchSetup.Active == Mode.Rts && Story.At(Level) != null) map = Story.At(Level).Map;
             if (MatchSetup.Active == Mode.Campaign) map = (int)Campaign.Map(Level);
             Maps.MapDefs.Active = (Maps.MapId)map;
             Maps.MapDirector.Create(this, Maps.MapDefs.Active);
