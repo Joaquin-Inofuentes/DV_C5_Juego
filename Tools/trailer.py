@@ -539,6 +539,11 @@ def theme():
     # El fondo va detras de la columna de texto: una partida muy oscura, que no compita con la lectura.
     back = veil(moment('captura_7_horda.png', (1920, 1080), 3), (11, 14, 22), 0.78)
     fade_band(back, 600, 1080, 0, 255)
+    # Los costados tambien funden al color BG: en pantallas mas anchas que la imagen no queda corte.
+    side = np.zeros(1920, np.float32)
+    side[:240] = np.linspace(255, 0, 240)
+    side[-240:] = np.linspace(0, 255, 240)
+    back.paste((11, 14, 22), (0, 0), Image.fromarray(np.repeat(side.astype(np.uint8)[None, :], 1080, 0), 'L'))
     back.save(os.path.join(folder, 'Background.jpg'), quality=88)
 
     # Detras del boton "Run game": accion a la vista, sin repetir el titulo del banner.
