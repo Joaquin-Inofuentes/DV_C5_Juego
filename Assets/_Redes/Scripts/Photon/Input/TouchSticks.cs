@@ -29,7 +29,7 @@ namespace Redes.Photon
         private static void TabletLabels(string spec) { }
         private static void TabletCommandState(int gold, int army, int order) { }
 #endif
-        private const float FireThreshold = 0.45f;
+        private const float FireThreshold = 0.3f;
         private const float FirePeriod = 0.24f;   // el disparo es por flanco: se pulsa mientras el stick esta sostenido
         private const float AimDistance = 8f;
 

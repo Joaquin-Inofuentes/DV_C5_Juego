@@ -1198,6 +1198,7 @@ namespace Redes.Modes
                 }
                 int blow = bruiser ? weapon.Damage * 2 : weapon.Damage;
                 if (Survivor.Has(p, Card.Slugger)) blow = blow * 8 / 5;
+                blow = Mathf.RoundToInt(blow * p.Power);
                 Damage(i, blow, p.Seat, false);
             }
         }
@@ -1239,7 +1240,7 @@ namespace Redes.Modes
             _match.ZombieKinds.Set(index, 0);
             if (shooter != null)
             {
-                shooter.Kills++;
+                shooter.ScoreKill();
                 shooter.Coins += (e.Boss ? 100 : 2 + e.Health / 25) * (Survivor.Has(shooter, Card.Banker) ? 3 : 2) / 2;
                 if (Survivor.Has(shooter, Card.Leech)) shooter.Health.Heal(3);
                 if (Survivor.Has(shooter, Card.Sprinter)) shooter.Movement.Boost(1.5f);

@@ -38,8 +38,7 @@ namespace Redes.Maps
         private readonly List<Vector2> _geysers = new List<Vector2>();
         private readonly List<Transform> _geyserRings = new List<Transform>(), _geyserColumns = new List<Transform>();
         private readonly List<Transform> _lasers = new List<Transform>();
-        private Transform _snow;
-        private int _shownBarrels;
+                private int _shownBarrels;
         private bool _drawn;
         private readonly Dictionary<NetworkPlayer, float> _immuneUntil = new Dictionary<NetworkPlayer, float>();
         private static AudioClip _boom;
@@ -186,8 +185,7 @@ namespace Redes.Maps
                     AddBarrel(new Vector2(x, z));
                     made++;
                 }
-            else if (theme.Hazard == MapHazard.Blizzard) AddSnow();
-        }
+                    }
 
         private void BuildFields(MeshKit kit)
         {
@@ -351,16 +349,6 @@ namespace Redes.Maps
             for (int i = 0; i < 26; i++)   // vetas en el hielo
                 kit.Box(At((i * 17 % 38) - 19f, 0.012f, (i * 23 % 30) - 15f), new Vector3(2.6f, 0.02f, 0.09f), snow, i * 47 % 180);
 
-            AddSnow();
-        }
-
-        private void AddSnow()
-        {
-            var streaks = new MeshKit();
-            for (int i = 0; i < 90; i++)
-                streaks.Box(new Vector3((i * 37 % 50) - 25f, 1f + i % 5 * 0.6f, (i * 53 % 40) - 20f), new Vector3(1.1f, 0.05f, 0.09f), Color.white);
-            _snow = streaks.Build("Blizzard", transform, MeshKit.Glow(Rgb(225, 240, 255))).transform;
-            _snow.gameObject.SetActive(false);
         }
 
         private void BuildLaserLab(MeshKit kit)
@@ -408,14 +396,30 @@ namespace Redes.Maps
 
         private static float GeyserPhase(int index, float time) => Mathf.Repeat(time - index * GeyserPeriod / 3f, GeyserPeriod) - (GeyserPeriod - GeyserWarning - GeyserBurst);
 
+        private const float WindRise = 1.2f, WindNotice = 2.5f;
+
+        /// <summary>
+        /// Cuanto sopla la ventisca ahora (0..1): entra y sale de a poco, nunca durante el refugio. warning avisa que
+        /// esta por llegar y side dice hacia donde empuja.
+        /// </summary>
+        public float Storm(out float side, out bool warning)
+        {
+            side = 0f;
+            warning = false;
+            if (!Windy || _match == null || _match.Object == null || !_match.Object.IsValid || _match.Refuge) return 0f;
+            float time = _match.Elapsed;
+            int gust = Mathf.FloorToInt(time / WindPeriod);
+            float into = time - gust * WindPeriod - (WindPeriod - WindSeconds);
+            side = gust % 2 == 0 ? 1f : -1f;
+            if (into < 0f) { warning = into > -WindNotice; return 0f; }
+            return Mathf.Clamp01(Mathf.Min(into, WindSeconds - into) / WindRise);
+        }
+
         /// <summary>Empuje del viento sobre los jugadores en este momento.</summary>
         public Vector3 Wind()
         {
-            if (!Windy) return Vector3.zero;
-            float time = Elapsed;
-            int gust = Mathf.FloorToInt(time / WindPeriod);
-            if (time - gust * WindPeriod < WindPeriod - WindSeconds) return Vector3.zero;
-            return (gust % 2 == 0 ? Vector3.right : Vector3.left) * WindSpeed;
+            float strength = Storm(out float side, out _);
+            return strength > 0f ? Vector3.right * (side * WindSpeed * strength) : Vector3.zero;
         }
 
         private float LaserAngle(int i, float time) => (i == 0 ? 1f : -1f) * time * 38f + i * 90f;
@@ -454,14 +458,6 @@ namespace Redes.Maps
             }
 
             for (int i = 0; i < _lasers.Count; i++) _lasers[i].rotation = Quaternion.Euler(0f, LaserAngle(i, time), 0f);
-
-            if (_snow != null)
-            {
-                Vector3 wind = Wind();
-                bool blowing = wind != Vector3.zero;
-                if (_snow.gameObject.activeSelf != blowing) _snow.gameObject.SetActive(blowing);
-                if (blowing) _snow.position = At((Mathf.Repeat(Time.time * 14f, 16f) - 8f) * Mathf.Sign(wind.x), 0f, 0f);
-            }
 
             if (_barrels.Count > 0 && _match != null && _match.Object != null && _match.Object.IsValid) ShowBarrels(_match.BarrelsDown);
         }

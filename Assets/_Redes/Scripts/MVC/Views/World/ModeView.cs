@@ -429,8 +429,46 @@ namespace Redes.Views
             }
         }
 
+        private readonly float[] _flash = new float[Zombies.Slots];
+
+        private class Corpse { public Transform Body; public float At; public Quaternion From; public Vector3 Spot; public float Spin; }
+        private readonly System.Collections.Generic.List<Corpse> _corpses = new System.Collections.Generic.List<Corpse>();
+        private const int MaxCorpses = 16;
+        private const float CorpseSeconds = 1.6f;
+
+        /// <summary>El cuerpo que queda: sale despedido, cae girando y se hunde.</summary>
+        private void Fall(Transform z)
+        {
+            if (_corpses.Count >= MaxCorpses) return;
+            var go = new GameObject("Corpse");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = z.GetComponent<MeshFilter>().sharedMesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = MeshKit.Solid;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.transform.localScale = z.localScale;
+            go.transform.SetPositionAndRotation(z.position, z.rotation);
+            _corpses.Add(new Corpse { Body = go.transform, At = Time.time, From = z.rotation, Spot = z.position, Spin = Random.Range(-160f, 160f) });
+        }
+
+        private void Corpses()
+        {
+            for (int i = _corpses.Count - 1; i >= 0; i--)
+            {
+                Corpse c = _corpses[i];
+                float t = (Time.time - c.At) / CorpseSeconds;
+                if (t >= 1f) { Destroy(c.Body.gameObject); _corpses.RemoveAt(i); continue; }
+                float fall = Mathf.Clamp01(t * 3f);
+                c.Body.rotation = c.From * Quaternion.Euler(-92f * fall * fall, c.Spin * fall, 0f);
+                Vector3 back = c.From * Vector3.back;
+                back.y = 0f;
+                c.Body.position = c.Spot + back * (1.6f * (1f - (1f - fall) * (1f - fall))) + Vector3.up * (Mathf.Sin(fall * Mathf.PI) * 1.1f - Mathf.Clamp01(t * 2f - 1f) * 1.4f);
+            }
+        }
+
         private void Horde()
         {
+            Corpses();
             for (int i = 0; i < Zombies.Slots; i++)
             {
                 int kind = _match.ZombieKinds[i];
@@ -440,6 +478,7 @@ namespace Redes.Views
                     if (z != null && z.gameObject.activeSelf)
                     {
                         VFXManager.Instance?.PlayBlood(z.position + Vector3.up * 1.6f, Vector3.up, 1.5f);
+                        Fall(z);
                         z.gameObject.SetActive(false);
                     }
                     _kinds[i] = 0;
@@ -495,7 +534,14 @@ namespace Redes.Views
                 float yaw = z.eulerAngles.y;
                 z.position = Vector3.Lerp(z.position, at, Time.deltaTime * 10f);
                 z.rotation = Quaternion.Euler(6f, yaw, Mathf.Sin(Time.time * 7f + i) * 7f);
-                if (_match.ZombieHealth[i] < _health[i]) VFXManager.Instance?.PlayHit(at + Vector3.up * 2f, Quaternion.identity);
+                if (_match.ZombieHealth[i] < _health[i])
+                {
+                    VFXManager.Instance?.PlayHit(at + Vector3.up * 2f, Quaternion.identity);
+                    _flash[i] = Time.time + 0.18f;
+                }
+                // Titila en blanco al recibir un golpe.
+                Material wanted = Time.time < _flash[i] && Mathf.Repeat(_flash[i] - Time.time, 0.09f) < 0.05f ? MeshKit.Glow(Color.white) : MeshKit.Solid;
+                if (shown.sharedMaterial != wanted) shown.sharedMaterial = wanted;
                 _health[i] = _match.ZombieHealth[i];
             }
         }

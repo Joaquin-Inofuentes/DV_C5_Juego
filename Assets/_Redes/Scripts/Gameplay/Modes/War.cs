@@ -429,7 +429,7 @@ namespace Redes.Modes
             if (health > 0) return;
             _match.UnitKinds.Set(index, 0);
             NetworkPlayer shooter = PlayerRegistry.BySeat(attackerSeat);
-            if (shooter != null) shooter.Kills++;
+            if (shooter != null) shooter.ScoreKill();
             int reward = TypeOf(kind) == UnitType.Tower ? 150 : 10;
             if (by == PlayerTeam.Blue) _match.GoldBlue += reward;
             else _match.GoldRed += reward;

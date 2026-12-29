@@ -96,7 +96,7 @@ namespace Redes.Player
             if (PlayerInputSource.TryGet(this, out NetworkInputData data))
             {
                 Vector3 dir = new Vector3(data.Move.x, 0, data.Move.y);
-                Vector3 moveVelocity = dir.normalized * (_moveSpeed * (IsBoosted ? BoostFactor : 1f));
+                Vector3 moveVelocity = dir.normalized * (_moveSpeed * (IsBoosted ? BoostFactor : 1f) * _self.Haste);
 
                 Vector3 wind = Vector3.zero;
                 var map = Maps.MapDirector.Instance;

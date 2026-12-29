@@ -20,8 +20,8 @@ namespace Redes.Views
         private class Seen
         {
             public NetworkPlayer Player;
-            public int Shots, Health, Melee, Coins, Kills, Round, Infected;
-            public bool Reloading;
+            public int Shots, Health, Melee, Coins, Streak, Round, Infected;
+            public bool Reloading, Frenzy;
             public float StepAt, AuraAt, ReloadStart, FireStart;
             public Vector3 Last;
             public LineRenderer Ring, Blade;
@@ -35,8 +35,10 @@ namespace Redes.Views
         private readonly Vector3[] _poolSpots = new Vector3[Zombies.Pools];
         private MatchNetworkController _match;
         private RawImage _edge;
-        private float _hurt, _ambientAt, _poolAt, _fireworkAt, _streakUntil;
-        private int _mission = -1, _wave = -1, _streak;
+        private Image _storm;
+        private Text _stormText;
+        private float _hurt, _ambientAt, _poolAt, _fireworkAt;
+        private int _mission = -1, _wave = -1;
         private bool _ready;
         private float _labelAt;
 
@@ -67,6 +69,47 @@ namespace Redes.Views
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
             _edge.texture = texture;
+
+            _storm = new GameObject("Storm", typeof(Image)).GetComponent<Image>();
+            _storm.transform.SetParent(canvas.transform, false);
+            _storm.rectTransform.anchorMin = Vector2.zero;
+            _storm.rectTransform.anchorMax = Vector2.one;
+            _storm.rectTransform.offsetMin = _storm.rectTransform.offsetMax = Vector2.zero;
+            _storm.raycastTarget = false;
+            _storm.enabled = false;
+            _stormText = new GameObject("Storm text", typeof(Text)).GetComponent<Text>();
+            _stormText.transform.SetParent(canvas.transform, false);
+            _stormText.rectTransform.anchorMin = _stormText.rectTransform.anchorMax = new Vector2(0.5f, 0.78f);
+            _stormText.rectTransform.sizeDelta = new Vector2(900f, 60f);
+            _stormText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _stormText.fontSize = 34;
+            _stormText.fontStyle = FontStyle.Bold;
+            _stormText.alignment = TextAnchor.MiddleCenter;
+            _stormText.color = new Color(0.85f, 0.95f, 1f);
+            _stormText.gameObject.AddComponent<Outline>().effectColor = new Color(0.05f, 0.1f, 0.3f);
+            _stormText.raycastTarget = false;
+            _stormText.enabled = false;
+        }
+
+        /// <summary>La ventisca: aviso, velo gris azulado y copos que cruzan hacia donde empuja.</summary>
+        private void Blizzard()
+        {
+            MapDirector map = MapDirector.Instance;
+            float side = 0f;
+            bool warning = false;
+            float strength = map != null && _match.Phase == MatchPhase.Playing ? map.Storm(out side, out warning) : 0f;
+            _storm.enabled = strength > 0.01f;
+            if (_storm.enabled) _storm.color = new Color(0.4f, 0.5f, 0.7f, 0.34f * strength);
+            bool show = warning || strength > 0f;
+            _stormText.enabled = show && (!warning || Mathf.Repeat(Time.time, 0.5f) < 0.35f);
+            if (show) _stormText.text = side > 0f ? (warning ? "BLIZZARD COMING  >>>" : "BLIZZARD  >>>") : (warning ? "<<<  BLIZZARD COMING" : "<<<  BLIZZARD");
+            NetworkPlayer me = PlayerRegistry.Local;
+            if (strength <= 0f || me == null) return;
+            for (int i = 0; i < Mathf.CeilToInt(strength * 4f); i++)
+            {
+                Vector3 from = me.transform.position + new Vector3(Random.Range(-16f, 16f) - side * 6f, Random.Range(0.5f, 4f), Random.Range(-9f, 12f));
+                Fx.Mote(from, new Vector3(side * Random.Range(13f, 20f), -1f, 0f), Color.white, Random.Range(0.22f, 0.5f), 0.9f);
+            }
         }
 
         private void LateUpdate()
@@ -76,6 +119,7 @@ namespace Redes.Views
             if (MatchSetup.Zombies) { Horde(); Ground(); Events(); }
             Loot();
             Screen2();
+            Blizzard();
             Weather();
             _ready = true;
             if (!MatchSetup.Zombies && MatchSetup.Active != Mode.Rts && Time.time >= _labelAt)
@@ -105,7 +149,7 @@ namespace Redes.Views
                 {
                     s.Player = p;
                     s.Shots = p.Shooting.ShootCount; s.Health = p.Health.CurrentHealth; s.Melee = p.MeleeCount;
-                    s.Coins = p.Coins; s.Kills = p.Kills; s.Round = p.PickedRound; s.Infected = p.Infected; s.Last = at;
+                    s.Coins = p.Coins; s.Streak = p.Streak; s.Round = p.PickedRound; s.Infected = p.Infected; s.Last = at;
                     Fx.Ring(at, new Color(0.5f, 0.8f, 1f), 0.8f);
                 }
                 bool local = p == PlayerRegistry.Local;
@@ -158,8 +202,7 @@ namespace Redes.Views
                 if (p.PickedRound != s.Round) { s.Round = p.PickedRound; if (_ready) Fx.Sparkle(at, new Color(0.8f, 0.55f, 1f)); }
                 if (p.Infected != s.Infected) { s.Infected = p.Infected; if (p.Infected > 0) Fx.SpawnDust(at, 1.3f); }
 
-                if (p.Kills > s.Kills && local) Streak(at, p.Kills - s.Kills);
-                s.Kills = p.Kills;
+                Streaks(s, p, at, local);
 
                 Reload(s, p, at, local);
 
@@ -263,15 +306,37 @@ namespace Redes.Views
             }
         }
 
-        private void Streak(Vector3 at, int kills)
+        /// <summary>Carteles de racha: cada quien ve los suyos; la furia la ven todos.</summary>
+        private void Streaks(Seen s, NetworkPlayer p, Vector3 at, bool local)
         {
-            if (!_ready) return;
-            _streak = Time.time < _streakUntil ? _streak + kills : kills;
-            _streakUntil = Time.time + 2.5f;
-            if (_streak < 2) return;
-            string[] names = { "DOUBLE KILL", "TRIPLE KILL", "MULTI KILL", "RAMPAGE", "UNSTOPPABLE" };
-            Fx.Text(at + Vector3.up * 4.5f, names[Mathf.Min(_streak - 2, names.Length - 1)], new Color(1f, 0.55f, 0.1f), 1.6f, 1.3f);
-            if (_streak >= 4) Fx.Ring(at, new Color(1f, 0.55f, 0.1f), 1.5f, 0.8f);
+            int streak = p.Streak;
+            bool frenzy = p.InFrenzy;
+            if (frenzy && !s.Frenzy && _ready)
+            {
+                Fx.Text(at + Vector3.up * 5.5f, "FRENZY!", new Color(1f, 0.2f, 0.9f), 2.6f, 2f);
+                Fx.Explosion(at, 2.5f);
+                if (local) CameraShake.Trigger(0.8f, 0.5f);
+            }
+            s.Frenzy = frenzy;
+            if (frenzy) Fx.Mote(at + Random.insideUnitSphere + Vector3.up, Vector3.up * 3f, Color.HSVToRGB(Random.value, 1f, 1f), 0.5f, 0.4f);
+            if (streak == s.Streak) return;
+            if (local && _ready)
+            {
+                if (streak > s.Streak)
+                {
+                    string[] names = { "DOUBLE KILL", "TRIPLE KILL", "QUADRA KILL", "PENTA KILL" };
+                    if (streak % 10 == 0)
+                    {
+                        Fx.Text(at + Vector3.up * 5f, "ACHIEVEMENT: " + streak + " IN A ROW", new Color(1f, 0.85f, 0.15f), 1.9f, 2f);
+                        Fx.Ring(at, new Color(1f, 0.85f, 0.15f), 2.2f, 0.9f);
+                        Fx.Firework(at + Vector3.up * 4f);
+                    }
+                    else if (streak >= 2 && streak <= 5) Fx.Text(at + Vector3.up * 4.5f, names[streak - 2], new Color(1f, 0.55f, 0.1f), 1.3f + streak * 0.12f, 1.1f);
+                    else if (streak > 5) Fx.Text(at + Vector3.up * 4.5f, "x" + streak, new Color(1f, 0.55f, 0.1f), 1.4f, 0.7f);
+                }
+                else if (streak == 0 && s.Streak >= 3) Fx.Text(at + Vector3.up * 4.5f, "STREAK LOST (" + s.Streak + ")", new Color(0.75f, 0.75f, 0.8f), 1f, 1.1f);
+            }
+            s.Streak = streak;
         }
 
         private void Horde()
@@ -302,7 +367,9 @@ namespace Redes.Views
                     Vector3 chest = at + Vector3.up * 1.7f * e.Size;
                     Fx.Chips(chest, e.Skin, 3);
                     Fx.Flash(chest, new Color(1f, 1f, 1f, 0.8f), 1.2f * e.Size, 0.08f);
-                    Fx.Text(chest + Vector3.up + Random.insideUnitSphere * 0.5f, (_health[i] - health).ToString(), Color.white, 0.7f, 0.6f);
+                    Fx.Sparks(chest, new Color(1f, 0.95f, 0.6f), 4);
+                    Fx.Blood(chest, Random.insideUnitSphere, 0.5f, e.Skin);
+                    Fx.Text(chest + Vector3.up + Random.insideUnitSphere * 0.5f, (_health[i] - health).ToString(), _health[i] - health >= 40 ? new Color(1f, 0.8f, 0.2f) : Color.white, _health[i] - health >= 40 ? 1.2f : 0.8f, 0.6f);
                     if (e.Trait == Trait.Armored) Fx.Sparks(chest, new Color(1f, 0.9f, 0.55f), 5);
                 }
                 else if (kind > 0 && health > _health[i]) Fx.Sparkle(at, new Color(0.3f, 1f, 0.7f), 5);
@@ -316,6 +383,11 @@ namespace Redes.Views
         {
             Vector3 chest = at + Vector3.up * 1.4f * e.Size;
             Fx.Gibs(chest, e.Skin, e.Size);
+            Fx.Gibs(chest + Vector3.up * 0.4f, e.Skin * 0.7f, e.Size * 0.8f);
+            Fx.Blood(chest, Vector3.up, 1.6f, new Color(0.45f, 0.02f, 0.03f));
+            Fx.Ring(at, new Color(e.Skin.r, e.Skin.g, e.Skin.b, 0.8f), 1.1f * e.Size, 0.45f);
+            Fx.Flash(chest, new Color(1f, 0.95f, 0.8f), 2.2f * e.Size, 0.12f);
+            Fx.Puff(chest, new Color(e.Skin.r, e.Skin.g, e.Skin.b, 0.55f), 1.5f * e.Size, 0.7f);
             switch (e.Trait)
             {
                 case Trait.Bloat:

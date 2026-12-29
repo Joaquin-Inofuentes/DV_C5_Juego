@@ -32,7 +32,9 @@ namespace Redes.Views
         public event Action OnBackClicked;
         private GameObject _mapButton;
 
-        public string Username => _usernameInput != null ? _usernameInput.text : DefaultUsername;
+        /// <summary>El nombre es el color elegido (el atajo de pruebas ?nombre= manda).</summary>
+        public string Username => _preset && _usernameInput != null ? _usernameInput.text : Hues.Names[Hues.Saved];
+        private bool _preset;
 
         private void Awake()
         {
@@ -44,7 +46,7 @@ namespace Redes.Views
             {
                 _usernameInput.characterLimit = MatchSetup.MaxNameLength;
                 string preset = RedesLog.ReadArgument("-nombre");   // atajo de pruebas: ?nombre=...
-                if (preset != null) { _usernameInput.characterLimit = 0; _usernameInput.text = preset; }
+                if (preset != null) { _usernameInput.characterLimit = 0; _usernameInput.text = preset; _preset = true; }
             }
 
             if (_backButton != null) _backButton.onClick.AddListener(() => OnBackClicked?.Invoke());
@@ -138,14 +140,14 @@ namespace Redes.Views
         {
             if (_usernameInput != null)
             {
-                _usernameInput.gameObject.SetActive(visible);
+                _usernameInput.gameObject.SetActive(visible && _preset);
                 // El rotulo "Enter your name" es un texto suelto de la escena.
                 foreach (Text text in GetComponentsInChildren<Text>(true))
                     if (text.text == "Enter your name") _nameTitle = text;
-                if (_nameTitle != null) _nameTitle.gameObject.SetActive(visible);
+                if (_nameTitle != null) _nameTitle.gameObject.SetActive(visible && _preset);
             }
             foreach (Button button in new[] { _ramboButton, _t600Button, _lionButton })
-                if (button != null) button.gameObject.SetActive(visible);
+                if (button != null) button.gameObject.SetActive(visible && _preset);
         }
 
         public void ShowButtons()

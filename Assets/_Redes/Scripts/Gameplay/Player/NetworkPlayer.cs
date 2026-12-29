@@ -21,7 +21,53 @@ namespace Redes.Player
         public bool IsReloading => _ammo != null && _ammo.IsReloading;
 
         [Networked, OnChangedRender(nameof(OnNicknameChangedRender))] private NetworkString<_16> NetNickname { get; set; }
-        public string Nickname => string.IsNullOrEmpty(NetNickname.ToString()) ? $"Player {Object.InputAuthority.PlayerId}" : NetNickname.ToString();
+        public string Nickname => string.IsNullOrEmpty(NetNickname.ToString()) ? $"Player {Object.InputAuthority.PlayerId}" : Hue > 0 && (Hues.IsName(NetNickname.ToString()) || (!IsBot && NetNickname.ToString().StartsWith("PLAYER "))) ? Hues.Names[Hue - 1] : NetNickname.ToString();
+
+        /// <summary>Color propio + 1 (0 = todavia sin repartir). No hay dos soldados con el mismo.</summary>
+        [Networked] public int Hue { get; set; }
+
+        /// <summary>Bajas seguidas: se pierde la racha si pasa StreakWindow sin matar a nadie.</summary>
+        [Networked] public int Streak { get; set; }
+        [Networked] private TickTimer StreakTimer { get; set; }
+        [Networked] private TickTimer FrenzyTimer { get; set; }
+        public const float StreakWindow = 1f, FrenzySeconds = 3f;
+        public const int FrenzyAt = 30;
+        public bool InFrenzy => Runner != null && !FrenzyTimer.ExpiredOrNotRunning(Runner);
+        /// <summary>Cuanto mas rapido y cuanto mas fuerte se esta por la racha.</summary>
+        public float Haste => 1f + Mathf.Min(Streak, FrenzyAt) * 0.01f + (InFrenzy ? 0.25f : 0f);
+        public float Power => 1f + Mathf.Min(Streak, FrenzyAt) * 0.02f + (InFrenzy ? 0.6f : 0f);
+
+        /// <summary>Host: una baja de este soldado.</summary>
+        public void ScoreKill()
+        {
+            Kills++;
+            if (StreakTimer.ExpiredOrNotRunning(Runner)) Streak = 0;
+            Streak++;
+            StreakTimer = TickTimer.CreateFromSeconds(Runner, StreakWindow);
+            if (Streak % FrenzyAt == 0) FrenzyTimer = TickTimer.CreateFromSeconds(Runner, FrenzySeconds);
+        }
+
+        private bool HueTaken(int hue)
+        {
+            var all = PlayerRegistry.All;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && all[i] != this && all[i].Object != null && all[i].Object.IsValid && all[i].Hue == hue + 1) return true;
+            return false;
+        }
+
+        /// <summary>Host: le da el color pedido, o el primero libre. Una persona le puede sacar el color a la IA.</summary>
+        private void TakeHue(int wanted)
+        {
+            var all = PlayerRegistry.All;
+            NetworkPlayer bot = null;
+            for (int i = 0; i < all.Count; i++)
+                if (!IsBot && all[i] != null && all[i] != this && all[i].IsBot && all[i].Hue == wanted + 1) bot = all[i];
+            int hue = wanted;
+            if (bot == null)
+                for (int i = 0; i < Hues.Count && HueTaken(hue); i++) hue = (wanted + i + 1) % Hues.Count;
+            Hue = hue + 1;
+            if (bot != null) bot.TakeHue((wanted + 1) % Hues.Count);
+        }
 
         private void OnNicknameChangedRender()
         {
@@ -126,6 +172,9 @@ namespace Redes.Player
         }
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        private void RpcSetHue(int hue) => TakeHue(Mathf.Clamp(hue, 0, Hues.Count - 1));
+
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
         private void RpcSetDeck(int deck) => Deck = deck;
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
@@ -136,7 +185,7 @@ namespace Redes.Player
             if (nickname.Length == 0) nickname = $"Player {Object.InputAuthority.PlayerId}";
             string finalNickname = nickname;
             int attempts = 1;
-            while (IsNicknameTaken(finalNickname))
+            while (!Hues.IsName(nickname) && IsNicknameTaken(finalNickname))
             {
                 attempts++;
                 finalNickname = $"{nickname} {attempts}";
@@ -191,13 +240,16 @@ namespace Redes.Player
             else if (Object.HasInputAuthority)
             {
                 RedesLog.Info(RedesLog.PLAYER, $"Sending nickname '{GameFlowController.LocalUsername}' for player {Object.InputAuthority} to the host");
-                RpcSetNickname(GameFlowController.LocalUsername);
+                RpcSetNickname(GameFlowController.LocalUsername == "Player" ? Hues.Names[Hues.Saved] : GameFlowController.LocalUsername);
                 RpcSetDeck(Modes.Survivor.SavedDeck);
+                RpcSetHue(Hues.Saved);
             }
 
             if (Object.HasStateAuthority)
             {
                 Team = MatchSetup.TeamOf(Seat);
+                if (IsBot) TakeHue((Seat + Hues.Saved) % Hues.Count);
+                else if (SplitScreen.Enabled) TakeHue(Seat == 0 ? Hues.Saved : (Hues.Saved + 1) % Hues.Count);
                 if (Melee == 0) Melee = Modes.MeleeWeapons.Start;
                 if (!IsBot && SplitScreen.Enabled) Deck = Modes.Survivor.SavedDeck;
             }

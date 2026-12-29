@@ -103,6 +103,11 @@ namespace Redes.Player
                     var rb = t.GetComponent<Rigidbody>();
                     if (rb == null) rb = t.gameObject.AddComponent<Rigidbody>();
                     rb.mass = mass;
+                    // Blando y sin tirones: si no, los huesos se separaban y la malla se estiraba.
+                    rb.maxDepenetrationVelocity = 1.5f;
+                    rb.drag = 0.4f;
+                    rb.angularDrag = 2f;
+                    rb.solverIterations = 16;
 
                     Collider col = t.GetComponent<Collider>();
                     if (col == null)
@@ -131,6 +136,13 @@ namespace Redes.Player
                             var joint = t.GetComponent<CharacterJoint>();
                             if (joint == null) joint = t.gameObject.AddComponent<CharacterJoint>();
                             joint.connectedBody = parentRb;
+                            joint.enableProjection = true;
+                            joint.projectionDistance = 0.02f;
+                            joint.enablePreprocessing = false;
+                            joint.lowTwistLimit = new SoftJointLimit { limit = -25f };
+                            joint.highTwistLimit = new SoftJointLimit { limit = 25f };
+                            joint.swing1Limit = new SoftJointLimit { limit = 50f };
+                            joint.swing2Limit = new SoftJointLimit { limit = 30f };
                         }
                     }
 
@@ -146,8 +158,29 @@ namespace Redes.Player
             }
         }
 
+        private bool _limp;
+        private float _floor;
+        private const float BoneRadius = 0.12f;
+
+        /// <summary>El trapo no atraviesa el suelo, haya o no colisionador debajo.</summary>
+        private void FixedUpdate()
+        {
+            if (!_limp) return;
+            foreach (var bone in _bones)
+            {
+                Rigidbody body = bone.rigidbody;
+                if (body == null || body.isKinematic || body.position.y >= _floor + BoneRadius) continue;
+                float deep = _floor + BoneRadius - body.position.y;
+                Vector3 v = body.velocity;
+                // Empuja hacia arriba sin teletransportar: moverlo de golpe estiraba las articulaciones.
+                body.velocity = new Vector3(v.x * 0.85f, Mathf.Max(v.y * 0.3f, Mathf.Min(deep * 12f, 4f)), v.z * 0.85f);
+            }
+        }
+
         public void SetRagdollActive(bool active, Vector3 forceDirection = default)
         {
+            if (active) _floor = transform.position.y;
+            _limp = active;
             Redes.Gameplay.ClientPhysics.Ragdoll(active);
             if (_animator != null)
             {
@@ -185,7 +218,9 @@ namespace Redes.Player
                 var rootBone = _bones.Count > 0 ? _bones[0].rigidbody : null;
                 if (rootBone != null)
                 {
-                    rootBone.AddForce(forceDirection.normalized * 500f, ForceMode.Impulse);
+                    // El mismo empujon a todo el cuerpo: empujando solo la cadera, el resto quedaba atras y se estiraba.
+                    foreach (var bone in _bones)
+                        if (bone.rigidbody != null) bone.rigidbody.AddForce(forceDirection.normalized * 3f + Vector3.up * 1.5f, ForceMode.VelocityChange);
                 }
             }
         }
