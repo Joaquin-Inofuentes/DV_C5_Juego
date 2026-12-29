@@ -48,7 +48,15 @@ namespace Redes.Photon
         }
 
         /// <summary>Soldados rojos del capitulo en curso (0 fuera de la historia).</summary>
-        public static int StoryRivals => MatchSetup.Active == Mode.Rts ? Modes.Story.At(MatchSetup.RtsLevel)?.Rivals ?? 0 : 0;
+        public static int StoryRivals
+        {
+            get
+            {
+                if (MatchSetup.Active != Mode.Rts || !(Modes.Story.At(MatchSetup.RtsLevel) is { } chapter)) return 0;
+                // Para las pruebas de balance: -rivales=N cambia la cantidad del capitulo.
+                return int.TryParse(RedesLog.ReadArgument("-rivales"), out int forced) ? Mathf.Clamp(forced, 0, 4) : chapter.Rivals;
+            }
+        }
 
         public void FillBots(NetworkRunner runner, NetworkObject prefab)
         {
