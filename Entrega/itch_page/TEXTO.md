@@ -64,4 +64,6 @@ shooter, multiplayer, zombies, top-down, browser, mobile, co-op, arena, webgl, s
 | Screenshots | Sidebar |
 | Banner | `Banner.png` |
 | Background | `Background.jpg` (sin repetir, centrado arriba) |
-| Embed BG | `Embed BG.jpg` |
+| Embed BG | `Embed BG.jpg` (960×540) |
+
+En "Edit game" → "Embed options": Viewport dimensions **960 × 540**, igual que `Embed BG.jpg`.

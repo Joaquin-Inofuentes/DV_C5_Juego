@@ -542,9 +542,10 @@ def theme():
     back.save(os.path.join(folder, 'Background.jpg'), quality=88)
 
     # Detras del boton "Run game": accion a la vista, sin repetir el titulo del banner.
-    embed = veil(moment('captura_6_accion.png', (1280, 720), 1), (11, 14, 22), 0.45)
-    fade_band(embed, 500, 720, 0, 235)
-    stamp(embed, label('¡ENTRA A LA ARENA!', 54, ORANGE, 1100), 640, 650)
+    # 960x540: el ancho de la columna de itch. El recuadro del juego tiene que medir lo mismo.
+    embed = veil(moment('captura_6_accion.png', (960, 540), 1), (11, 14, 22), 0.45)
+    fade_band(embed, 375, 540, 0, 235)
+    stamp(embed, label('¡ENTRA A LA ARENA!', 40, ORANGE, 820), 480, 488)
     embed.save(os.path.join(folder, 'Embed BG.jpg'), quality=90)
 
 
