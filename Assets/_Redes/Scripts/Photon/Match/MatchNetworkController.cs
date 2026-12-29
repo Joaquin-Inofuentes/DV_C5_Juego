@@ -344,7 +344,7 @@ namespace Redes.Photon
                 Objectives.Dropped(this, bot);
                 bot.Movement.Place(fallen);
                 bot.Health.Vanish();
-                if (!MatchSetup.Zombies) bot.RespawnTimer = TickTimer.CreateFromSeconds(Runner, RespawnSeconds);
+                if (!MatchSetup.Zombies) bot.RespawnTimer = TickTimer.CreateFromSeconds(Runner, RespawnFor(bot));
                 down.RespawnTimer = default;
                 down.Reviving = 0f;
                 down.Movement.Place(there);
@@ -430,7 +430,7 @@ namespace Redes.Photon
             }
 
             Objectives.Dropped(this, victim);
-            victim.RespawnTimer = TickTimer.CreateFromSeconds(Runner, RespawnSeconds);
+            victim.RespawnTimer = TickTimer.CreateFromSeconds(Runner, RespawnFor(victim));
 
             if (MatchSetup.Active == Mode.Teams)
             {
@@ -441,6 +441,9 @@ namespace Redes.Photon
             }
             else if (MatchSetup.Active == Mode.Solo && enemy && attacker.Kills >= MatchSetup.ScoreToWin) Finish(PlayerTeam.None, attacker.Seat, false);
         }
+
+        private static float RespawnFor(Redes.Player.NetworkPlayer soldier) =>
+            MatchSetup.Active == Mode.Rts && MatchSetup.RtsLevel > 0 && soldier.Seat >= Story.Allies ? Story.RivalRespawn : RespawnSeconds;
 
         private void FinishByTimeUp()
         {
