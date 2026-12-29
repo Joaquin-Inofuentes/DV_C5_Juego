@@ -36,7 +36,7 @@ shooter, multiplayer, zombies, top-down, browser, mobile, co-op, arena, webgl, s
 
 ## Imágenes
 - Cover image: `portada_630x500.png`
-- Póster (redes o para imprimir): `poster_2000x3000.jpg`
+- Póster para redes o imprimir: `poster_2000x3000.jpg`; si lo subes a itch usa `poster_itch_1440x2160.jpg`
 - Screenshots: `captura_*.png`
 - Edit theme > Background: `fondo_1920x1080.jpg`
 - Gameplay video or trailer: subir `ArenaDuel_trailer_PC.mp4` a YouTube y pegar el enlace (itch no acepta el archivo)

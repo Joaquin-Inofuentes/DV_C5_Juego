@@ -431,7 +431,9 @@ def poster():
 def page_images():
     folder = os.path.join(OUT, 'itch_page')
     os.makedirs(folder, exist_ok=True)
-    poster().save(os.path.join(folder, 'poster_2000x3000.jpg'), quality=92)
+    art = poster()
+    art.save(os.path.join(folder, 'poster_2000x3000.jpg'), quality=92)
+    art.resize((1440, 2160), Image.LANCZOS).save(os.path.join(folder, 'poster_itch_1440x2160.jpg'), quality=92)   # itch admite hasta 3840x2160
     # Portada 630x500 (itch la muestra chica: titulo grande y poco texto).
     w, h = 1260, 1000
     cover = panels((w, h), 90)
