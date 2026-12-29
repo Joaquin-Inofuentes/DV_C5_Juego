@@ -169,8 +169,31 @@ async function match(mode, players) {
   check(`${name}: cae el anfitrion y el invitado vuelve`, await until(guests[0], /Phase -> (Lobby|MainMenu)/, 60));
 }
 
+// Al pasar de nivel en la campana no tiene que sumarse ni faltar ningun soldado.
+async function campaignLevels() {
+  const { host, guest, joined } = await room('&modo=5&nivel=0&jug=4&bots=1&auto=1&nocine=1&matchseconds=40', { start: false });
+  check('campana: el invitado entra', joined);
+  await Promise.all([host, guest].map(skipIntro));
+  for (const y of [685, 670, 700]) {
+    await click(host, 640, y, 500);
+    if (await until(host, /Phase -> (Countdown|Playing)/, 8)) break;
+  }
+  const roster = p => ((p.log.filter(x => x.includes('SNAP ')).at(-1) || '').split('roster=')[1] || '').split(',').filter(Boolean);
+  for (let level = 1; level <= 4; level++) {
+    for (const p of [host, guest]) check(`campana nivel ${level}: arranca en ${p.name}`, await until(p, /Phase -> Playing/, 90, level));
+    await sleep(8000);
+    for (const p of [host, guest]) check(`campana nivel ${level}: 4 soldados en ${p.name}`, roster(p).length === 4, roster(p).join(','));
+    await shot(guest, 'campana_nivel' + level);
+    if (level === 4) break;
+    check(`campana nivel ${level}: termina`, await until(host, /Announcing result/, 120, level));
+    await sleep(6000);
+    await click(host, 640, 392); await click(guest, 640, 392);
+  }
+}
+
 (async () => {
   await new Promise(r => server.listen(8123, r));
+  if (process.argv[3] === 'niveles') { await scenario('campana_niveles', campaignLevels); return finish(); }
   if (process.argv[3] !== undefined) {
     const mode = Number(process.argv[3]);
     const players = Number(process.argv[4] || 3);
@@ -249,6 +272,8 @@ async function match(mode, players) {
     await sleep(5000);
     await shot(guest, 'revancha_invitado');
   });
+
+  await scenario('campana_niveles', campaignLevels);
   finish();
 })();
 
