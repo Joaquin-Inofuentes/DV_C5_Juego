@@ -63,7 +63,7 @@ namespace Redes.Modes
                 Guards = U(Sniper, Sniper, Eng, Eng, Rifle), Wave = U(Sniper, Eng, Rifle),
                 Intro = Say(L("SCOUT", "Lost two of mine before we saw the shooter."), L("COMMANDER VEGA", "Watch for the red line. And watch your feet.")),
                 Mid = L("DOC IRIS", "Mines can be shot. Clear a path before the troops cross.") },
-            new StoryChapter { Name = "IRON MARCH", Map = 32, Rivals = 1, Goal = StoryGoal.Destroy, Brief = "ROBOTS shrug off bullets and charge a laser. Sidestep the beam.", Every = 32f, Cap = 12,
+            new StoryChapter { Name = "IRON MARCH", Map = 32, Rivals = 1, Goal = StoryGoal.Destroy, Brief = "ROBOTS shrug off bullets and charge a laser. Sidestep the beam.", Every = 42f, Cap = 9,
                 Guards = U(Robot, Rifle), Wave = U(Robot, Rifle, Rifle, Rifle),
                 Intro = Say(L("DOC IRIS", "These are not soldiers. The Iron Army is building them."), L("COMMANDER VEGA", "Tanks and grenades. Your rifle only scratches them.")),
                 Mid = L("SCOUT", "It glows before it fires. Get off that line!") },
