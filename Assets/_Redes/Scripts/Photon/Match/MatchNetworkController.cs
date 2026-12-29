@@ -23,8 +23,8 @@ namespace Redes.Photon
         private const float AutoReturnDelaySeconds = 1.5f;
         private const float RematchLoadingSeconds = 1.5f;
         private const float RematchStartSeconds = 0.5f;
-        private const float SoundVolume = 0.2f;
-        private const float MusicVolume = 0.5f;
+        private const float SoundVolume = 0.6f;
+        private const float MusicVolume = 0.55f;
         private const float SparkFeedbackRadius = 1.5f;
         private const float RespawnSeconds = 3f;
         private const float SettleSeconds = 1f;

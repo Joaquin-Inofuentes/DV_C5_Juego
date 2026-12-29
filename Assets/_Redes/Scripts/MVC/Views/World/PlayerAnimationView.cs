@@ -392,8 +392,14 @@ namespace Redes.Views
         {
             if (clip == null) return;
 
+            // Los demas suenan mas bajo que uno mismo: ocho tiradores a la par cansan el oido.
+            bool own = _netPlayer == null || _netPlayer.Object == null || !_netPlayer.Object.IsValid
+                       || (!_netPlayer.IsBot && _netPlayer.Object.HasInputAuthority);
+            if (!own) volume *= 0.45f;
             if (_audioSource != null)
             {
+                // Un tono apenas distinto cada vez para que la repeticion no canse.
+                _audioSource.pitch = Random.Range(0.94f, 1.06f);
                 if (Sfx.Allow(clip)) _audioSource.PlayOneShot(clip, volume);
             }
             else

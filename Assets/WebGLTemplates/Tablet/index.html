@@ -166,6 +166,23 @@ if (/[?&]hud=1/.test(q)) setInterval(function () { var r = perfReport(); var f =
 
 // ---- atras, opciones y sonido ----
 var menu = document.getElementById('menu'), muted = false, audio = [];
+// Todo el sonido pasa por un limitador: muchos disparos juntos se sumaban por encima del maximo y lastimaban.
+var toSpeakers = AudioNode.prototype.connect, buses = new Map();
+function bus(c) {
+  var b = buses.get(c); if (b) return b;
+  var limit = c.createDynamicsCompressor(), soft = c.createBiquadFilter(), out = c.createGain();
+  limit.threshold.value = -12; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.2;
+  soft.type = 'lowpass'; soft.frequency.value = 10000; soft.Q.value = 0.5;
+  out.gain.value = 0.6;   // compensa la ganancia que el compresor agrega solo
+  toSpeakers.call(limit, soft); toSpeakers.call(soft, out); toSpeakers.call(out, c.destination);
+  buses.set(c, limit); return limit;
+}
+AudioNode.prototype.connect = function (to) {
+  if (window.AudioDestinationNode && to instanceof AudioDestinationNode && this.context.createDynamicsCompressor) {
+    toSpeakers.call(this, bus(this.context)); return to;
+  }
+  return toSpeakers.apply(this, arguments);
+};
 ['AudioContext', 'webkitAudioContext'].forEach(function (name) {
   var Real = window[name]; if (!Real) return;
   window[name] = function (o) {

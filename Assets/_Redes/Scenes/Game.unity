@@ -7887,7 +7887,7 @@ MonoBehaviour:
   _eventBus: {fileID: 11400000, guid: b0e6135b1a473234a89b7e5f10244f0c, type: 2}
   _winSound: {fileID: 8300000, guid: c49aa82d77b49ae4c84ef48e64f813ee, type: 3}
   _loseSound: {fileID: 8300000, guid: 80bcfb9a8e320f1489968d6071eef5b2, type: 3}
-  _bgmSound: {fileID: 8300000, guid: cf2df4b501ce45b428fd65058a416c69, type: 3}
+  _bgmSound: {fileID: 8300000, guid: 8389671571c849dda879eb29058d2e36, type: 3}
   _ReadyForRematchCount: 0
   _Phase: 0
   _PickupKinds: 
