@@ -78,6 +78,12 @@ namespace Redes.Photon
         [Networked, Capacity(War.Slots)] public NetworkArray<int> UnitHealth => default;
         [Networked, Capacity(War.Slots)] public NetworkArray<Vector3> UnitSpots => default;
         [Networked, Capacity(War.Points)] public NetworkArray<int> PointHold => default;
+        [Networked, Capacity(War.Slots)] public NetworkArray<int> UnitFace => default;
+        [Networked, Capacity(War.FxSlots)] public NetworkArray<int> FxCode => default;
+        [Networked, Capacity(War.FxSlots)] public NetworkArray<Vector3> FxFrom => default;
+        [Networked, Capacity(War.FxSlots)] public NetworkArray<Vector3> FxTo => default;
+        /// <summary>Segundos que faltan para cumplir el objetivo de un capitulo del RTS.</summary>
+        [Networked] public int StoryLeft { get; set; }
         [Networked] public int GoldBlue { get; set; }
         [Networked] public int GoldRed { get; set; }
         [Networked] public int OrderBlue { get; set; }
@@ -173,7 +179,12 @@ namespace Redes.Photon
                 StartRequested = MatchSetup.Bots || MatchSetup.Coop || Humans >= 2;
             }
             if (!Object.HasStateAuthority && !SplitScreen.Enabled) MatchSetup.Apply(ReadMode(), ReadSize(), ReadBots());
-            if (Object.HasStateAuthority) Level = MatchSetup.Level;
+            if (MatchSetup.Active == Mode.Rts)
+            {
+                if (Object.HasStateAuthority) Level = MatchSetup.RtsLevel;
+                else MatchSetup.RtsLevel = Level;
+            }
+            else if (Object.HasStateAuthority) Level = MatchSetup.Level;
             else MatchSetup.Level = Level;
             if (Object.HasStateAuthority) Sides = _nextSides;
             MatchSetup.Sides = Sides;
@@ -194,7 +205,13 @@ namespace Redes.Photon
                 _audioSource.Play();
             }
 
-            if (MatchSetup.Active == Mode.Campaign)
+            if (MatchSetup.Active == Mode.Rts && Story.At(Level) != null)
+            {
+                _cinematicPlayed = true;
+                EnterMatchView();
+                CinematicView.Play(Story.At(Level).Intro, Maps.MapDefs.Center(Maps.MapDefs.Active));
+            }
+            else if (MatchSetup.Active == Mode.Campaign)
             {
                 _cinematicPlayed = true;
                 EnterMatchView();
@@ -432,6 +449,8 @@ namespace Redes.Photon
                 case Mode.Campaign: Finish(PlayerTeam.Blue, -1, false); break;
                 case Mode.Moba:
                 case Mode.Rts:
+                    // En la historia, quedarse sin tiempo es perder.
+                    if (MatchSetup.Active == Mode.Rts && Story.At(Level) != null) { Finish(PlayerTeam.Red, -1, false); break; }
                     int blue = War.CoreHealth(this, PlayerTeam.Blue), red = War.CoreHealth(this, PlayerTeam.Red);
                     // Con las bases parejas desempatan las torres en pie y despues el nivel.
                     int left = blue * 1000 + War.Towers(this, PlayerTeam.Blue) * 10 + LevelBlue, right = red * 1000 + War.Towers(this, PlayerTeam.Red) * 10 + LevelRed;
@@ -473,7 +492,14 @@ namespace Redes.Photon
                 PlayerPrefs.SetInt("campaign", MatchSetup.Level);
                 PlayerPrefs.Save();
             }
-            string detail = MatchSetup.Active == Mode.Versus ? (won ? "THE SURVIVORS HELD OUT" : "THE INFECTED TOOK THEM ALL") : MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? report : MatchSetup.War ? $"BASES  BLUE {War.CoreHealth(this, PlayerTeam.Blue)}%  -  {War.CoreHealth(this, PlayerTeam.Red)}% RED" : MatchSetup.Active == Mode.Solo ? $"FIRST TO {MatchSetup.ScoreToWin} KILLS" :
+            StoryChapter story = MatchSetup.Active == Mode.Rts ? Story.At(Level) : null;
+            if (story != null && won)
+            {
+                MatchSetup.RtsLevel = Mathf.Min(Level + 1, Story.Chapters);
+                PlayerPrefs.SetInt("rts", MatchSetup.RtsLevel);
+                PlayerPrefs.Save();
+            }
+            string detail = story != null ? $"CHAPTER {Level} · {story.Name}" + (won && Level == Story.Chapters ? " · THE WAR IS OVER" : "") : MatchSetup.Active == Mode.Versus ? (won ? "THE SURVIVORS HELD OUT" : "THE INFECTED TOOK THEM ALL") : MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? report : MatchSetup.War ? $"BASES  BLUE {War.CoreHealth(this, PlayerTeam.Blue)}%  -  {War.CoreHealth(this, PlayerTeam.Red)}% RED" : MatchSetup.Active == Mode.Solo ? $"FIRST TO {MatchSetup.ScoreToWin} KILLS" :
                 MatchSetup.Active == Mode.Escort ? (won ? "THE LIMO ARRIVED" : "THE LIMO WAS STOPPED") : $"BLUE {ScoreBlue}  -  {ScoreRed} RED";
             RedesLog.Warn(RedesLog.MATCH, $"Announcing result: team={winnerTeam} seat={winnerSeat} draw={draw} {detail}");
             RpcAnnounceResult(winnerTeam, winnerSeat, draw, Level, detail, played);

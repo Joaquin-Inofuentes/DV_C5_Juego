@@ -24,6 +24,9 @@ namespace Redes.Core
         /// <summary>Nivel de la campana (0..2); sobrevive a la recarga de la escena.</summary>
         public static int Level = Arg("-nivel", UnityEngine.PlayerPrefs.GetInt("campaign", 0));
 
+        /// <summary>Capitulo del RTS (0: escaramuza).</summary>
+        public static int RtsLevel = UnityEngine.Mathf.Clamp(Arg("-nivel", UnityEngine.PlayerPrefs.GetInt("rts", 1)), 0, Redes.Modes.Story.Chapters);
+
         /// <summary>Atajo de pruebas: -modo, -jug, -bots y -nivel (o ?modo=... en la pagina).</summary>
         private static int Arg(string name, int fallback) => int.TryParse(RedesLog.ReadArgument(name), out int value) ? value : fallback;
 
@@ -70,7 +73,7 @@ namespace Redes.Core
         {
             if (Active == Mode.Solo) return PlayerTeam.None;
             if (Active == Mode.Versus) return (seat + Sides) % 2 == 0 ? PlayerTeam.Blue : PlayerTeam.Red;   // azul sobrevive, rojo es infectado
-            if (Zombies) return PlayerTeam.Blue;
+            if (Zombies || (Active == Mode.Rts && RtsLevel > 0)) return PlayerTeam.Blue;   // historia: todos del mismo lado
             return seat % 2 == 0 ? PlayerTeam.Blue : PlayerTeam.Red;
         }
 
@@ -81,6 +84,7 @@ namespace Redes.Core
 
         public static string Summary(Mode mode, int size, bool bots)
         {
+            if (mode == Mode.Rts && RtsLevel > 0) return "RTS STORY " + RtsLevel + "  " + size + " SOLDIERS" + (bots ? "  +AI" : "");
             string people = mode == Mode.Solo ? size + " PLAYERS" : IsCoop(mode) ? size + " SURVIVORS" : (size + 1) / 2 + " VS " + size / 2;
             return Name(mode) + "  " + people + (bots ? "  +AI" : "");
         }

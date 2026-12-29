@@ -14,7 +14,7 @@ namespace Redes.Views
     /// </summary>
     public class MatchOverlayView : MonoBehaviour
     {
-        private const float Margin = 0.09f, BarWidth = 64f, BarHeight = 9f, BarBelow = 34f;
+        private const float Margin = 0.09f, BarWidth = 64f, BarHeight = 9f, BarAbove = 40f;
         private static readonly Color EnemyColor = new Color(1f, 0.25f, 0.2f), AllyColor = new Color(0.35f, 0.75f, 1f);
         private static readonly Color MineColor = new Color(0.3f, 0.95f, 0.4f);
         private static Sprite _arrow;
@@ -316,7 +316,8 @@ namespace Redes.Views
             Show(bar.Root, visible);
             if (!visible) return;
 
-            Vector2 below = seat * new Vector2(0f, -BarBelow);
+            // La vida va encima de la cabeza: debajo del soldado queda el nombre.
+            Vector2 below = seat * new Vector2(0f, BarAbove);
             var anchor = new Vector2(point.x + below.x / size.x, point.y + below.y / size.y);
             bar.Root.anchorMin = bar.Root.anchorMax = anchor;
             bar.Root.anchoredPosition = Vector2.zero;
@@ -378,6 +379,15 @@ namespace Redes.Views
                     var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.Team : PlayerTeam.Blue;
                     int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine), held = Modes.War.Held(match, mine);
                     Photon.TouchSticks.CommandState(gold, army, Modes.War.OrderOf(match, mine));
+                    var story = Modes.Story.At(match.Level);
+                    if (story != null)
+                    {
+                        int boss = 0;
+                        for (int i = 0; i < Modes.War.Slots; i++)
+                            if (match.UnitKinds[i] != 0 && Modes.War.TypeOf(match.UnitKinds[i]) == Modes.UnitType.General) boss = Mathf.CeilToInt(match.UnitHealth[i] * 100f / Modes.War.MaxHealth(match.UnitKinds[i]));
+                        string aim = story.Goal == Modes.StoryGoal.Survive ? $"SURVIVE {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Capture ? $"HOLD ALL 3 · {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Boss ? $"IRON GENERAL {boss}%" : $"ENEMY BASE <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                        return $"GOLD {gold} +{6 + 2 * held}/s · ARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color>\n{aim}";
+                    }
                     return $"GOLD {gold} +{6 + 2 * held}/s · POINTS <color=#6fc3ff>{Modes.War.Held(match, PlayerTeam.Blue)}</color> - <color=#ff6a55>{Modes.War.Held(match, PlayerTeam.Red)}</color>\nARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
                 case Mode.Campaign when match.Refuge:
                 case Mode.Survival when match.Refuge:

@@ -11,6 +11,8 @@ Shooter multijugador en el navegador: 9 modos, hasta 8 jugadores, zombies y camp
 
 **9 modos:** todos contra todos, equipos, captura la bandera, escolta, supervivencia zombie, campaña de 18 capítulos, MOBA, estrategia en tiempo real y versus (jugá de infectado).
 
+**Historia IRON FRONT (modo estrategia):** 10 capítulos contra el Ejército de Hierro, con fusileros, granaderos, kamikazes, perros de guerra, robots con láser, escuderos, francotiradores, ingenieros con minas, drones, portadores, oficiales, morteros, médicos y el General de Hierro.
+
 - En línea hasta 8 jugadores, contra la IA o en pantalla partida
 - Elegí tu color: nadie más lo usa
 - Más de 40 mapas y más de 40 tipos de enemigos

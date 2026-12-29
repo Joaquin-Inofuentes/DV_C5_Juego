@@ -344,6 +344,8 @@ namespace Redes.Player
                 if (pressed.IsSet(InputButton.BuySoldier)) Modes.War.Command(this, InputButton.BuySoldier);
                 if (pressed.IsSet(InputButton.BuyTank)) Modes.War.Command(this, InputButton.BuyTank);
                 if (pressed.IsSet(InputButton.Order)) Modes.War.Command(this, InputButton.Order);
+                if (MatchSetup.War && pressed.IsSet(InputButton.More)) Modes.War.Command(this, InputButton.More);
+                if (MatchSetup.War && pressed.IsSet(InputButton.Ready)) Modes.War.Command(this, InputButton.Ready);
                 // Caido se sigue mandando tropas, pero no se dispara ni se recarga.
                 if (!_health.IsAlive) return;
 

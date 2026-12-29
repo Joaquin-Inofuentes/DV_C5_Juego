@@ -97,10 +97,18 @@ namespace Redes.Views
                 Choice(">", false, new Vector2(430f, -42f), new Vector2(96f, 130f), 40, () => _levels = (_levels + 1) % pages);
                 Label(_panel, $"{_levels + 1}/{pages}", 20, Color.white, new Vector2(430f, -130f), new Vector2(90f, 30f));
             }
+            else if (mode == Mode.Rts)
+            {
+                for (int i = 0; i <= Modes.Story.Chapters; i++)
+                {
+                    int chosen = i;
+                    string title = i == 0 ? "SKIRMISH (classic)" : i + " · " + Modes.Story.At(i).Name;
+                    Choice(title, MatchSetup.RtsLevel == i, new Vector2((i % 3 - 1) * 300f, 58f - i / 3 * 62f), new Vector2(290f, 56f), 17, () => MatchSetup.RtsLevel = chosen);
+                }
+                Label(_panel, Help.Goal(mode, MatchSetup.RtsLevel), 19, new Color(1f, 0.82f, 0.5f), new Vector2(0f, -197f), new Vector2(980f, 26f));
+            }
             else if (MatchSetup.IsWar(mode))
-                Label(_panel, mode == Mode.Moba
-                    ? "Two lanes, creep waves and towers.\nBreak a tower to open the enemy base, then destroy it.\nYour team levels up with every kill."
-                    : "Hold the three points to earn gold and buy troops.\n" + (Redes.Photon.TouchSticks.Active ? "Orders: ATTACK, CAPTURE or FOLLOW ME." : "Keys: 1 SOLDIER, 2 TANK, 3 ORDER (attack / capture / follow me).") + "\nTroops break the tower, then the base.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 140f));
+                Label(_panel, "Two lanes, creep waves and towers.\nBreak a tower to open the enemy base, then destroy it.\nYour team levels up with every kill.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 140f));
             else if (mode == Mode.Escort)
                 Label(_panel, "Blue keeps next to the limo so it advances through the fields.\nRed stops it: destroy it or hold until time runs out.", 24, Color.white, new Vector2(0f, -40f), new Vector2(960f, 120f));
             else

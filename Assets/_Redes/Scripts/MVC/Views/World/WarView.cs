@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Redes.Views
 {
     /// <summary>Dibuja las tropas, torres, bases y puntos de MOBA y RTS desde el estado del arbitro.</summary>
-    public class WarView : MonoBehaviour
+    public partial class WarView : MonoBehaviour
     {
         private static readonly Color Blue = new Color(0.25f, 0.55f, 1f), Red = new Color(1f, 0.25f, 0.2f), Neutral = new Color(0.75f, 0.75f, 0.75f);
 
@@ -25,6 +25,8 @@ namespace Redes.Views
             if (_match == null || _match.Object == null || !_match.Object.IsValid || !MatchSetup.War) return;
             for (int i = 0; i < War.Slots; i++) Unit(i);
             if (MatchSetup.Active == Mode.Rts) Points();
+            Effects();
+            Radio();
         }
 
         private void Points()
@@ -56,7 +58,7 @@ namespace Redes.Views
 
         private static GameObject Model(int kind)
         {
-            Color team = War.SideOf(kind) == PlayerTeam.Blue ? Blue : Red, dark = Color.Lerp(team, Color.black, War.TypeOf(kind) <= UnitType.Tank ? 0.3f : 0.55f), steel = new Color(0.55f, 0.57f, 0.62f);
+            Color team = War.SideOf(kind) == PlayerTeam.Blue ? Blue : Red, dark = Color.Lerp(team, Color.black, War.IsStructure(War.TypeOf(kind)) ? 0.55f : 0.3f), steel = new Color(0.55f, 0.57f, 0.62f);
             var kit = new MeshKit();
             switch (War.TypeOf(kind))
             {
@@ -80,9 +82,12 @@ namespace Redes.Views
                         kit.Box(new Vector3(Mathf.Cos(angle) * 8.5f, 0.06f, Mathf.Sin(angle) * 8.5f), new Vector3(0.7f, 0.04f, 0.2f), team, -angle * Mathf.Rad2Deg + 90f);
                     }
                     break;
-                default:
+                case UnitType.Core:
                     kit.Cylinder(Vector3.zero, 2.2f, 0.8f, steel, 10).Cylinder(Vector3.zero, 1.4f, 2.2f, dark, 10)
                         .Box(new Vector3(0f, 3f, 0f), new Vector3(1.6f, 1.6f, 1.6f), team, 45f);
+                    break;
+                default:
+                    Figure(kit, War.TypeOf(kind), team, dark, steel);
                     break;
             }
             return kit.Build("Unit", null);
@@ -108,7 +113,7 @@ namespace Redes.Views
             {
                 if (_match.UnitKinds[k] == 0 || War.SideOf(_match.UnitKinds[k]) == side) continue;
                 float d = Vector3.Distance(_match.UnitSpots[k], from);
-                if (d < best && d <= 8f + War.Radius[_match.UnitKinds[k] & 7]) { best = d; target = _match.UnitSpots[k]; }
+                if (d < best && d <= 8f + War.Radius[(int)War.TypeOf(_match.UnitKinds[k])]) { best = d; target = _match.UnitSpots[k]; }
             }
             var all = Redes.Player.PlayerRegistry.All;
             for (int k = 0; target == null && k < all.Count; k++)
@@ -123,7 +128,7 @@ namespace Redes.Views
             Destroy(beam.gameObject, 0.12f);
         }
 
-        private readonly GameObject[] _models = new GameObject[16];
+        private readonly GameObject[] _models = new GameObject[64];
 
         /// <summary>Un molde por tipo y bando: las copias comparten la malla (una oleada no crea doce mallas).</summary>
         private GameObject Clone(int kind)
@@ -160,13 +165,13 @@ namespace Redes.Views
                 go.transform.rotation = Quaternion.Euler(0f, War.SideOf(kind) == PlayerTeam.Blue ? 90f : -90f, 0f);
                 go.AddComponent<Rigidbody>().isKinematic = true;
                 var capsule = go.AddComponent<CapsuleCollider>();
-                capsule.radius = War.Radius[kind & 7];
+                capsule.radius = War.Radius[(int)War.TypeOf(kind)];
                 capsule.height = 3.4f;
                 capsule.center = new Vector3(0f, 1.6f, 0f);
                 var target = go.AddComponent<UnitTarget>();
                 target.Index = i;
                 target.Team = War.SideOf(kind);
-                if (War.TypeOf(kind) <= UnitType.Tank)
+                if (!War.IsStructure(War.TypeOf(kind)))
                 {
                     // Las tropas no encierran a los soldados: capa propia que no choca con ellos.
                     go.layer = 13;
@@ -181,17 +186,18 @@ namespace Redes.Views
 
             Vector3 at = _match.UnitSpots[i], move = at - unit.position;
             move.y = 0f;
-            if (move.sqrMagnitude > 0.02f) unit.forward = Vector3.Slerp(unit.forward, move.normalized, Time.deltaTime * 8f);
+            // Miran a donde el host dice que apuntan (el escudo tiene que verse donde protege).
+            if (!War.IsStructure(War.TypeOf(kind))) unit.rotation = Quaternion.Slerp(unit.rotation, Quaternion.Euler(0f, _match.UnitFace[i], 0f), Time.deltaTime * 8f);
             unit.position = Vector3.Lerp(unit.position, at, Time.deltaTime * 10f);
             if (_match.UnitHealth[i] < _health[i]) VFXManager.Instance?.PlayHit(at + Vector3.up * 1.6f, Quaternion.identity);
             _health[i] = _match.UnitHealth[i];
 
-            float full = War.Radius[kind & 7] * 2f, part = Mathf.Clamp01((float)_match.UnitHealth[i] / War.MaxHealth(kind));
-            float height = War.TypeOf(kind) >= UnitType.Tower ? 4.6f : 2.3f;
+            float full = War.Radius[(int)War.TypeOf(kind)] * 2f, part = Mathf.Clamp01((float)_match.UnitHealth[i] / War.MaxHealth(kind));
+            float height = War.IsStructure(War.TypeOf(kind)) ? 4.6f : War.TypeOf(kind) == UnitType.General ? 4.2f : War.TypeOf(kind) == UnitType.Drone ? 3f : 2.4f;
             _bars[i].position = unit.position + new Vector3(-full * (1f - part) / 2f, height, 0f);
             _bars[i].localScale = new Vector3(full * part, 1f, 1f);
             // Tropas sanas sin barra: menos dibujos por cuadro en el telefono.
-            bool show = part < 1f || War.TypeOf(kind) >= UnitType.Tower;
+            bool show = War.TypeOf(kind) != UnitType.Mine && (part < 1f || War.IsStructure(War.TypeOf(kind)) || War.TypeOf(kind) == UnitType.General);
             if (_bars[i].gameObject.activeSelf != show) _bars[i].gameObject.SetActive(show);
         }
     }
