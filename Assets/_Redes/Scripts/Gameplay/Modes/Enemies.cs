@@ -11,7 +11,7 @@ namespace Redes.Modes
 
     /// <summary>Forma del cuerpo y lo que lleva encima, para reconocerlo de un vistazo.</summary>
     public enum Body { Biped, Crawler, Fat, Tall, Hulk, Beast }
-    public enum Gear { None, Horns, Spikes, Helmet, Sacks, Hood, Shield, Tail, LongArm, Bell, Crown, Lantern }
+    public enum Gear { None, Horns, Spikes, Helmet, Sacks, Hood, Shield, Tail, LongArm, Bell, Crown, Lantern, Blades, Wings }
 
     public readonly struct Enemy
     {
@@ -83,7 +83,15 @@ namespace Redes.Modes
             new Enemy("HOUND", Trait.Melee, 45, 5f, 6, 0.55f, 0.9f, 3, Body.Beast, Gear.Tail, 120, 90, 70),
             new Enemy("THE MATRIARCH", Trait.Brood, 1700, 1.6f, 14, 1.6f, 2.4f, 99, Body.Fat, Gear.Crown, 170, 40, 110, true),
             new Enemy("THE WARDEN", Trait.Slam, 2000, 2f, 20, 1.5f, 2.3f, 99, Body.Hulk, Gear.Shield, 70, 80, 100, true),
-            new Enemy("THE ASH KING", Trait.Tank, 2400, 2.3f, 26, 1.6f, 2.5f, 99, Body.Hulk, Gear.Crown, 220, 90, 30, true)
+            new Enemy("THE ASH KING", Trait.Tank, 2400, 2.3f, 26, 1.6f, 2.5f, 99, Body.Hulk, Gear.Crown, 220, 90, 30, true),
+            new Enemy("IMP", Trait.Melee, 18, 5.2f, 3, 0.4f, 0.55f, 2, Body.Biped, Gear.Wings, 235, 60, 60),
+            new Enemy("SCYTHE", Trait.Charge, 150, 2.8f, 18, 0.65f, 1.1f, 3, Body.Tall, Gear.Blades, 200, 205, 190),
+            new Enemy("FROST SPIDER", Trait.Web, 80, 3.3f, 4, 0.6f, 0.95f, 3, Body.Crawler, Gear.Spikes, 150, 215, 255),
+            new Enemy("TOXIC HOUND", Trait.Bomber, 55, 4.3f, 0, 0.55f, 0.95f, 4, Body.Beast, Gear.Sacks, 120, 230, 60),
+            new Enemy("GARGOYLE", Trait.Pounce, 130, 3.6f, 6, 0.65f, 1.05f, 5, Body.Biped, Gear.Wings, 110, 100, 130),
+            new Enemy("PYRE BRUTE", Trait.Burn, 300, 2.1f, 12, 0.95f, 1.5f, 6, Body.Hulk, Gear.Horns, 255, 90, 20),
+            new Enemy("PHANTOM", Trait.Blink, 100, 3f, 10, 0.6f, 1.15f, 7, Body.Tall, Gear.Hood, 90, 240, 230),
+            new Enemy("BLADE TITAN", Trait.Armored, 520, 2.1f, 20, 1.05f, 1.7f, 8, Body.Hulk, Gear.Blades, 70, 70, 85)
         };
 
         public static int Count => All.Length;

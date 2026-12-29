@@ -247,6 +247,20 @@ namespace Redes.Views
                 case Gear.Crown:
                     for (int i = 0; i < 5; i++) Box(kit, -0.32f + i * 0.16f, head + 0.45f + (i % 2) * 0.12f, front, 0.1f, 0.32f, 0.1f, new Color(1f, 0.8f, 0.2f));
                     break;
+                case Gear.Blades:
+                    for (int x = -1; x <= 1; x += 2)
+                    {
+                        Box(kit, x * 0.85f, shoulder - 0.2f, 1.15f, 0.08f, 0.22f, 1.7f, new Color(0.92f, 0.95f, 1f));
+                        Box(kit, x * 0.85f, shoulder + 0.05f, 1.95f, 0.08f, 0.5f, 0.2f, new Color(0.92f, 0.95f, 1f));
+                    }
+                    break;
+                case Gear.Wings:
+                    for (int x = -1; x <= 1; x += 2)
+                    {
+                        Box(kit, x * 0.85f, shoulder + 0.25f, back - 0.1f, 1.1f, 0.6f, 0.08f, cloth);
+                        Box(kit, x * 1.55f, shoulder + 0.6f, back - 0.1f, 0.55f, 0.45f, 0.07f, skin);
+                    }
+                    break;
                 case Gear.Lantern:
                     Box(kit, -0.8f, shoulder - 0.9f, 0.7f, 0.36f, 0.5f, 0.36f, new Color(1f, 0.9f, 0.4f));
                     break;
