@@ -40,3 +40,13 @@ shooter, multiplayer, zombies, top-down, browser, mobile, co-op, arena, webgl, s
 - Screenshots: `epica_*.jpg` (con títulos) o `captura_*.png` (sin títulos)
 - Edit theme > Background: `fondo_1920x1080.jpg`
 - Gameplay video or trailer: subir `ArenaDuel_trailer_PC.mp4` a YouTube y pegar el enlace (itch no acepta el archivo)
+
+## Imágenes promocionales (mismo nombre que el casillero de itch)
+
+| Casillero | Archivo | Tamaño |
+| --- | --- | --- |
+| Cover image | `Cover image.png` | 630×500 |
+| Social media image | `Social media image.png` | 1200×630 |
+| Favicon | `Favicon.png` | 256×256 |
+| Wide cover | `Wide cover.png` | 2520×1080 (21:9) |
+| Logo | `Logo.png` | 1200×99, fondo transparente |

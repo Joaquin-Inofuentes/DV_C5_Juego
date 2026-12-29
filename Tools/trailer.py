@@ -369,6 +369,12 @@ def sheet(path):
 
 def hero(name, frame, width, height, drop):
     """Recorta un retrato a un panel; 'drop' lo baja (arriba se rellena con el cielo)."""
+    if name == 'zombie_cuerpo':   # el zombie entero, no solo la cabeza: recorte alrededor del cuerpo
+        src = shot('zombie_v', frame)
+        cw = min(940 * width / height, 720)
+        ch = cw * height / width
+        art = src.resize((width, height), Image.BICUBIC, box=(360 - cw / 2, 90, 360 + cw / 2, 90 + ch))
+        return ImageEnhance.Brightness(grade(art, 0.0)).enhance(1.3)
     src = shot(name, frame)
     sky = src.getpixel((8, 8))
     if name.startswith('zombie'):
@@ -452,7 +458,63 @@ def page_images():
         shot(name, at).resize((1280, 720), Image.LANCZOS).save(os.path.join(folder, 'captura_%d_%s.png' % (n + 1, title)), optimize=True)
 
 
+# ---------- imagenes promocionales de itch (mismos nombres que sus casilleros) ----------
+
+def title_art(size, title_y, big, sub=None, sub_size=0):
+    """Los tres heroes con el nombre encima."""
+    w, h = size
+    art = panels(size, int(h * 0.07), (('heroe1', 3), ('heroe2', 1), ('zombie_cuerpo', 314)))
+    fade_band(art, int(h * 0.48), int(h * 0.74), 0, 220)
+    fade_band(art, int(h * 0.74), h, 220, 250)
+    stamp(art, label('ARENA DUEL', big, ORANGE, int(w * 0.92)), w / 2, h * title_y)
+    if sub:
+        stamp(art, label(sub, sub_size, WHITE, int(w * 0.9)), w / 2, h * 0.91)
+    return art
+
+
+def mark(text_size, parts, gap):
+    """Palabras en linea sobre transparente, con borde oscuro y filo blanco: se leen en fondo blanco o negro."""
+    f = font(text_size)
+    probe = ImageDraw.Draw(Image.new('L', (1, 1)))
+    dark, edge = text_size // 9, text_size // 30
+    widths = [probe.textlength(t, font=f) for t, _ in parts]
+    box = probe.textbbox((0, 0), ''.join(t for t, _ in parts), font=f, stroke_width=dark)
+    pad = dark
+    im = Image.new('RGBA', (int(sum(widths) + gap * (len(parts) - 1) + pad * 4), box[3] - box[1] + pad * 2))
+    d = ImageDraw.Draw(im)
+    for stroke, stroke_color, only_edge in ((dark, (12, 14, 22), False), (edge, WHITE, True)):
+        x = pad * 2
+        for (t, color), width in zip(parts, widths):
+            d.text((x, pad - box[1]), t, font=f, fill=color + (255,), stroke_width=stroke, stroke_fill=stroke_color + (255,))
+            x += width + gap
+    x = pad * 2
+    for (t, color), width in zip(parts, widths):
+        d.text((x, pad - box[1]), t, font=f, fill=color + (255,))
+        x += width + gap
+    return im
+
+
+def promo():
+    folder = os.path.join(OUT, 'itch_page')
+    os.makedirs(folder, exist_ok=True)
+    title_art((630, 500), 0.79, 96, 'GRATIS · ZOMBIES', 46).save(os.path.join(folder, 'Cover image.png'))
+    title_art((1200, 630), 0.77, 150, 'ZOMBIES · ONLINE · JUEGA GRATIS', 46).save(os.path.join(folder, 'Social media image.png'))
+    title_art((2520, 1080), 0.76, 250, '9 MODOS · HASTA 8 JUGADORES · ZOMBIES · GRATIS EN TU NAVEGADOR', 70).save(os.path.join(folder, 'Wide cover.png'))
+    logo = mark(260, [('ARENA', WHITE), ('DUEL', ORANGE)], 60)
+    logo = logo.resize((1200, round(1200 * logo.height / logo.width)), Image.LANCZOS)
+    logo.save(os.path.join(folder, 'Logo.png'))
+    icon = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
+    d = ImageDraw.Draw(icon)
+    d.rounded_rectangle([0, 0, 511, 511], 96, fill=BG + (255,), outline=ORANGE + (255,), width=26)
+    letters = mark(250, [('A', WHITE), ('D', ORANGE)], 4)
+    letters.thumbnail((410, 410), Image.LANCZOS)
+    icon.alpha_composite(letters, ((512 - letters.width) // 2, (512 - letters.height) // 2))
+    icon.resize((256, 256), Image.LANCZOS).save(os.path.join(folder, 'Favicon.png'))
+
+
 os.makedirs(OUT, exist_ok=True)
+if ONLY == 'promo':
+    promo()
 if ONLY in ('', 'imagenes'):
     page_images()
 if ONLY == 'hoja':
