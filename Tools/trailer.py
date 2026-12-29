@@ -64,7 +64,7 @@ def cover_crop(src, size, zoom=1.0, fx=0.5, fy=0.5):
     w, h = size
     scale = max(w / src.width, h / src.height) * zoom
     cw, ch = w / scale, h / scale
-    x, y = (src.width - cw) * fx, (src.height - ch) * fy
+    x, y = max(0.0, (src.width - cw) * fx), max(0.0, (src.height - ch) * fy)
     return src.resize(size, Image.BICUBIC, box=(x, y, x + cw, y + ch))
 
 
@@ -512,9 +512,41 @@ def promo():
     icon.resize((256, 256), Image.LANCZOS).save(os.path.join(folder, 'Favicon.png'))
 
 
+def theme():
+    """Imagenes del tema de la pagina: Banner, Background y Embed BG."""
+    folder = os.path.join(OUT, 'itch_page')
+    trio = (('heroe1', 3), ('heroe2', 1), ('zombie_cuerpo', 314))
+
+    def veil(im, color, alpha):
+        return Image.blend(im, Image.new('RGB', im.size, color), alpha)
+
+    banner = panels((960, 260), 12, trio)
+    fade_band(banner, 70, 200, 0, 225)
+    fade_band(banner, 200, 260, 225, 250)
+    stamp(banner, label('ARENA DUEL', 84, ORANGE, 800), 480, 180)
+    stamp(banner, label('9 MODOS · ZOMBIES · ONLINE · GRATIS', 24, WHITE, 860), 480, 237)
+    banner.save(os.path.join(folder, 'Banner.png'))
+
+    def moment(name, size, blur):
+        im = Image.open(os.path.join(folder, name)).convert('RGB')
+        return cover_crop(im, size).filter(ImageFilter.GaussianBlur(blur))
+
+    # El fondo va detras de la columna de texto: una partida muy oscura, que no compita con la lectura.
+    back = veil(moment('captura_7_horda.png', (1920, 1080), 3), (11, 14, 22), 0.78)
+    fade_band(back, 600, 1080, 0, 255)
+    back.save(os.path.join(folder, 'Background.jpg'), quality=88)
+
+    # Detras del boton "Run game": accion a la vista, sin repetir el titulo del banner.
+    embed = veil(moment('captura_6_accion.png', (1280, 720), 1), (11, 14, 22), 0.45)
+    fade_band(embed, 500, 720, 0, 235)
+    stamp(embed, label('¡ENTRA A LA ARENA!', 54, ORANGE, 1100), 640, 650)
+    embed.save(os.path.join(folder, 'Embed BG.jpg'), quality=90)
+
+
 os.makedirs(OUT, exist_ok=True)
 if ONLY == 'promo':
     promo()
+    theme()
 if ONLY in ('', 'imagenes'):
     page_images()
 if ONLY == 'hoja':

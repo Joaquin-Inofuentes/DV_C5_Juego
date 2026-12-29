@@ -50,3 +50,18 @@ shooter, multiplayer, zombies, top-down, browser, mobile, co-op, arena, webgl, s
 | Favicon | `Favicon.png` | 256×256 |
 | Wide cover | `Wide cover.png` | 2520×1080 (21:9) |
 | Logo | `Logo.png` | 1200×99, fondo transparente |
+
+## Tema de la pagina (boton "Edit theme" de itch)
+
+| Campo | Valor |
+| --- | --- |
+| BG | #0b0e16 |
+| BG 2 | #141a28 |
+| Text | #e8ecf5 |
+| Link | #ff8a1e |
+| Font | Exo 2 |
+| Size | Large |
+| Screenshots | Sidebar |
+| Banner | `Banner.png` |
+| Background | `Background.jpg` (sin repetir, centrado arriba) |
+| Embed BG | `Embed BG.jpg` |
