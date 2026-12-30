@@ -170,7 +170,7 @@ namespace Redes.Views
         /// <summary>Cuerpo segun la forma y, encima, lo que lo distingue.</summary>
         private static void Figure(MeshKit kit, Enemy e)
         {
-            Color skin = e.Skin, cloth = Color.Lerp(skin, Color.black, 0.5f), bone = new Color(0.9f, 0.86f, 0.74f), eye = e.Boss ? new Color(1f, 0.15f, 0.1f) : new Color(1f, 0.85f, 0.2f);
+            Color skin = Color.Lerp(e.Skin, Color.white, 0.2f), cloth = Color.Lerp(e.Skin, Color.black, 0.18f), bone = new Color(0.9f, 0.86f, 0.74f), eye = e.Boss ? new Color(1f, 0.15f, 0.1f) : new Color(1f, 0.85f, 0.2f);
             float head = 2.68f, front = 0.18f, back = -0.35f, shoulder = 2.05f;
             switch (e.Body)
             {
@@ -209,8 +209,13 @@ namespace Redes.Views
                     break;
             }
             Box(kit, 0f, head, front, 0.66f, 0.66f, 0.62f, skin);
-            Box(kit, -0.15f, head + 0.08f, front + 0.32f, 0.12f, 0.1f, 0.05f, eye);
-            Box(kit, 0.15f, head + 0.08f, front + 0.32f, 0.12f, 0.1f, 0.05f, eye);
+            for (int x = -1; x <= 1; x += 2)
+            {
+                kit.Ball(new Vector3(x * 0.16f, head + 0.08f, front + 0.31f), new Vector3(0.15f, x < 0 ? 0.17f : 0.13f, 0.09f), Redes.Art.Pastel.Snow);
+                kit.Ball(new Vector3(x * 0.15f, head + 0.07f, front + 0.39f), new Vector3(0.07f, 0.08f, 0.05f), e.Boss ? Redes.Art.Pastel.Berry : Redes.Art.Pastel.Ink);
+            }
+            Box(kit, 0f, head - 0.18f, front + 0.31f, 0.34f, 0.12f, 0.06f, new Color(0.3f, 0.28f, 0.42f));
+            for (int x = -1; x <= 1; x += 2) Box(kit, x * 0.09f, head - 0.15f, front + 0.34f, 0.09f, 0.1f, 0.05f, Color.white);
             switch (e.Gear)
             {
                 case Gear.Horns:
@@ -313,14 +318,13 @@ namespace Redes.Views
                 _bodyOwners[seat] = p;
                 _bodyKinds[seat] = kind;
                 if (_bodies[seat] != null) Destroy(_bodies[seat].gameObject);
-                var animator = p.GetComponentInChildren<Animator>();
-                if (animator != null)
-                    foreach (var r in animator.GetComponentsInChildren<Renderer>(true)) r.enabled = kind == 0;
+                var soldier = Redes.Art.SoldierRig.Of(p.gameObject);
+                if (soldier.Body != null) soldier.Body.enabled = kind == 0;
                 if (kind == 0) continue;
                 var go = new GameObject("Infected body");
                 go.transform.SetParent(p.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = ZombieMesh(kind);
-                go.AddComponent<MeshRenderer>().sharedMaterial = MeshKit.Solid;
+                go.AddComponent<MeshRenderer>().sharedMaterial = MeshKit.Walker;
                 go.transform.localScale = Vector3.one * Enemies.All[kind].Size;
                 _bodies[seat] = go.transform;
             }
@@ -476,9 +480,13 @@ namespace Redes.Views
                 c.Body.rotation = c.From * Quaternion.Euler(-92f * fall * fall, c.Spin * fall, 0f);
                 Vector3 back = c.From * Vector3.back;
                 back.y = 0f;
-                c.Body.position = c.Spot + back * (1.6f * (1f - (1f - fall) * (1f - fall))) + Vector3.up * (Mathf.Sin(fall * Mathf.PI) * 1.1f - Mathf.Clamp01(t * 2f - 1f) * 1.4f);
+                c.Body.position = c.Spot + back * (1.6f * (1f - (1f - fall) * (1f - fall))) + Vector3.up * (Bounce(fall) * 1.3f - Mathf.Clamp01(t * 2f - 1f) * 1.4f);
             }
         }
+
+        /// <summary>Un salto grande y dos rebotes cada vez mas chicos.</summary>
+        private static float Bounce(float t) =>
+            t < 0.55f ? Mathf.Sin(t / 0.55f * Mathf.PI) : t < 0.82f ? Mathf.Sin((t - 0.55f) / 0.27f * Mathf.PI) * 0.4f : Mathf.Sin((t - 0.82f) / 0.18f * Mathf.PI) * 0.15f;
 
         private void Horde()
         {
@@ -506,7 +514,7 @@ namespace Redes.Views
                     go.transform.SetParent(transform, false);
                     go.AddComponent<MeshFilter>();
                     var renderer = go.AddComponent<MeshRenderer>();
-                    renderer.sharedMaterial = MeshKit.Solid;
+                    renderer.sharedMaterial = MeshKit.Walker;
                     renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     renderer.receiveShadows = false;
                     go.AddComponent<Rigidbody>().isKinematic = true;
@@ -548,13 +556,15 @@ namespace Redes.Views
                 float yaw = z.eulerAngles.y;
                 z.position = Vector3.Lerp(z.position, at, Time.deltaTime * 10f);
                 z.rotation = Quaternion.Euler(6f, yaw, Mathf.Sin(Time.time * 7f + i) * 7f);
+                float squash = Mathf.Clamp01((_flash[i] - Time.time) / 0.18f);
+                z.localScale = Vector3.Scale(Vector3.one * type.Size, new Vector3(1f + 0.22f * squash, 1f - 0.2f * squash, 1f + 0.22f * squash));
                 if (_match.ZombieHealth[i] < _health[i])
                 {
                     VFXManager.Instance?.PlayHit(at + Vector3.up * 2f, Quaternion.identity);
                     _flash[i] = Time.time + 0.18f;
                 }
                 // Titila en blanco al recibir un golpe.
-                Material wanted = Time.time < _flash[i] && Mathf.Repeat(_flash[i] - Time.time, 0.09f) < 0.05f ? MeshKit.Glow(Color.white) : MeshKit.Solid;
+                Material wanted = Time.time < _flash[i] && Mathf.Repeat(_flash[i] - Time.time, 0.09f) < 0.05f ? MeshKit.Glow(Color.white) : MeshKit.Walker;
                 if (shown.sharedMaterial != wanted) shown.sharedMaterial = wanted;
                 _health[i] = _match.ZombieHealth[i];
             }

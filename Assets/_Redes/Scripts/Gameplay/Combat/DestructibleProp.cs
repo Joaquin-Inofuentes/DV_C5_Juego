@@ -27,6 +27,7 @@ namespace Redes.Combat
         {
             if (_target == null) _target = gameObject;
             HierarchyPath = BuildPath(transform);
+            if (!gameObject.isStatic) _target.AddComponent<Redes.Art.Wobble>();
             DestructibleRegistry.Register(this);
         }
 

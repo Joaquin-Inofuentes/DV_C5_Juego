@@ -38,7 +38,12 @@ namespace Redes.Maps
         private readonly List<Vector2> _geysers = new List<Vector2>();
         private readonly List<Transform> _geyserRings = new List<Transform>(), _geyserColumns = new List<Transform>();
         private readonly List<Transform> _lasers = new List<Transform>();
-                private int _shownBarrels;
+        private int _shownBarrels;
+        private readonly List<MapProp> _props = new List<MapProp>();
+        private readonly List<float> _propBack = new List<float>();
+        private readonly List<int> _breaks = new List<int>();
+        private long _shownProps;
+        private const float PropRespawn = 25f;
         private bool _drawn;
         private readonly Dictionary<NetworkPlayer, float> _immuneUntil = new Dictionary<NetworkPlayer, float>();
         private static AudioClip _boom;
@@ -51,7 +56,10 @@ namespace Redes.Maps
             Instance.Id = id;
             Instance._match = match;
             Instance._center = MapDefs.Center(id);
+            Redes.Art.LightRig.Create(go, Instance._center, MapCatalog.IsNight((int)id));
             Instance.Build();
+            MapProps.Build(Instance, Instance._center, Instance._props);
+            foreach (var _ in Instance._props) Instance._propBack.Add(0f);
             go.AddComponent<PickupView>().Bind(match);
             go.AddComponent<MatchOverlayView>();
             go.AddComponent<ModeView>().Bind(match);
@@ -75,9 +83,44 @@ namespace Redes.Maps
 
         private void Block(MeshKit kit, float x, float z, float w, float d, float h, Color color)
         {
-            kit.Box(At(x, h / 2f, z), new Vector3(w, h, d), color);
-            kit.Box(At(x, h + 0.06f, z), new Vector3(w * 0.88f, 0.12f, d * 0.88f), Color.Lerp(color, Color.white, 0.25f));
+            int body = Redes.Art.Pastel.Nearest(color), light = Redes.Art.Pastel.Nearest(Color.Lerp(color, Color.white, 0.4f));
+            kit.Round(At(x, h / 2f, z), new Vector3(w, h, d), body, 0.24f);
+            kit.Round(At(x, 0.14f, z), new Vector3(w + 0.16f, 0.28f, d + 0.16f), Redes.Art.Pastel.Slate, 0.1f);      // zocalo
+            kit.Round(At(x, h, z), new Vector3(w + 0.1f, 0.22f, d + 0.1f), light, 0.1f);                              // cornisa
+            kit.Round(At(x, h + 0.14f, z), new Vector3(w * 0.66f, 0.16f, d * 0.66f), body, 0.07f);
+            if (h > 1.2f)
+            {
+                for (float u = -w / 2f + 0.8f; u <= w / 2f - 0.8f; u += 1.5f)   // ventanitas
+                    kit.Round(At(x + u, h * 0.56f, z - d / 2f - 0.02f), new Vector3(0.55f, 0.42f, 0.1f), Redes.Art.Pastel.Sky, 0.05f);
+                foreach (float s in new[] { -1f, 1f })
+                    kit.Ball(At(x + s * (w / 2f - 0.25f), h + 0.14f, z - d / 2f + 0.25f), Vector3.one * 0.19f, Redes.Art.Pastel.Butter, 0f, 8, 3);
+            }
             Solid(x, z, w, d, Mathf.Max(h, 2f));
+        }
+
+        /// <summary>Matitas, piedritas y flores chatas sobre el piso: detalle que no tapa ni estorba.</summary>
+        private void Sprinkle(MeshKit kit, int floor)
+        {
+            var random = new System.Random((int)Id * 57 + 3);
+            bool grass = floor == Redes.Art.Pastel.Grass || floor == Redes.Art.Pastel.Moss || floor == Redes.Art.Pastel.Leaf || floor == Redes.Art.Pastel.Lime;
+            bool snow = floor == Redes.Art.Pastel.Snow || floor == Redes.Art.Pastel.Ice;
+            int[] blooms = { Redes.Art.Pastel.Pink, Redes.Art.Pastel.Lemon, Redes.Art.Pastel.Snow, Redes.Art.Pastel.Periwinkle };
+            for (int i = 0; i < 70; i++)
+            {
+                Vector3 at = At(random.Next(-205, 206) / 10f, 0f, random.Next(-160, 161) / 10f);
+                if (grass)
+                {
+                    for (int b = -1; b <= 1; b++)
+                        kit.Tube(at + new Vector3(b * 0.14f, 0f, 0f), at + new Vector3(b * 0.26f, 0.34f - Mathf.Abs(b) * 0.1f, 0f), 0.07f, 0.01f, Redes.Art.Pastel.Lime, 4);
+                    if (i % 3 == 0) kit.Ball(at + new Vector3(0.35f, 0.08f, 0.2f), Vector3.one * 0.13f, blooms[i % 4], 0f, 6, 2);
+                }
+                else
+                {
+                    int stone = snow ? Redes.Art.Pastel.Snow : i % 2 == 0 ? Redes.Art.Pastel.Pebble : Redes.Art.Pastel.Stone;
+                    kit.Ball(at, new Vector3(0.22f, 0.13f, 0.18f) * (1f + i % 3 * 0.35f), stone, 0f, 7, 2);
+                    if (i % 4 == 0) kit.Ball(at + new Vector3(0.3f, 0f, 0.14f), new Vector3(0.12f, 0.08f, 0.11f), stone, 0f, 6, 2);
+                }
+            }
         }
 
         private void Build()
@@ -90,7 +133,7 @@ namespace Redes.Maps
             {
                 case MapId.TrainYard: floor = Rgb(120, 108, 92); detail = Rgb(104, 93, 80); wall = Rgb(92, 62, 48); break;
                 case MapId.FuelDepot: floor = Rgb(128, 130, 132); detail = Rgb(112, 114, 118); wall = Rgb(70, 80, 92); break;
-                case MapId.Fields: floor = Rgb(112, 156, 70); detail = Rgb(124, 168, 78); wall = Rgb(120, 92, 60); break;
+                case MapId.Fields: floor = Rgb(158, 206, 118); detail = Rgb(126, 200, 120); wall = Rgb(120, 92, 60); break;
                 case MapId.LavaForge: floor = Rgb(66, 52, 50); detail = Rgb(56, 43, 42); wall = Rgb(38, 28, 30); break;
                 case MapId.FrozenLake: floor = Rgb(186, 214, 232); detail = Rgb(208, 232, 244); wall = Rgb(236, 244, 250); break;
                 default: floor = Rgb(42, 48, 66); detail = Rgb(60, 72, 98); wall = Rgb(96, 108, 140); break;
@@ -103,9 +146,13 @@ namespace Redes.Maps
 
             // Piso en baldosas de dos tonos (se nota el movimiento) y un borde que sigue hasta fuera de camara.
             kit.Box(At(0f, -0.6f, 0f), new Vector3(180f, 1f, 140f), Color.Lerp(wall, Color.black, 0.45f));
+            int tile = Redes.Art.Pastel.Nearest(floor), other = Redes.Art.Pastel.Nearest(detail);
+            float second = tile == other ? 0.22f : 0.42f;
             for (int i = 0; i < 11; i++)
                 for (int j = 0; j < 9; j++)
-                    kit.Box(At(-20f + i * 4f, -0.1f, j == 8 ? 15.5f : -16f + j * 4f), new Vector3(4f, 0.2f, j == 8 ? 3f : 4f), (i + j) % 2 == 0 ? floor : detail);
+                    kit.Round(At(-20f + i * 4f, -0.1f, j == 8 ? 15.5f : -16f + j * 4f), new Vector3(3.96f, 0.2f, j == 8 ? 2.96f : 3.96f),
+                              (i + j) % 2 == 0 ? tile : other, 0.07f, default, (i + j) % 2 == 0 ? 0.42f : second);
+            Sprinkle(kit, tile);
             var ground = new GameObject("Ground").AddComponent<BoxCollider>();
             ground.transform.SetParent(transform, false);
             ground.transform.position = At(0f, -0.5f, 0f);
@@ -116,6 +163,15 @@ namespace Redes.Maps
             Block(kit, 0f, -hz, hx * 2f + 1.4f, 1.4f, 1.6f, wall);
             Block(kit, -hx, 0f, 1.4f, hz * 2f, 1.6f, wall);
             Block(kit, hx, 0f, 1.4f, hz * 2f, 1.6f, wall);
+
+            int[] party = { Redes.Art.Pastel.Pink, Redes.Art.Pastel.Lemon, Redes.Art.Pastel.Mint, Redes.Art.Pastel.Sky, Redes.Art.Pastel.Lavender };
+            for (int i = 0; i < 22; i++)   // postes con banderin a lo largo del fondo y los costados
+            {
+                Vector3 post = i < 12 ? At(-22f + i * 4f, 1.6f, hz) : At(i < 17 ? -hx : hx, 1.6f, -12f + (i - 12) % 5 * 6f);
+                kit.Tube(post, post + Vector3.up * 1.5f, 0.09f, 0.07f, Redes.Art.Pastel.Cream, 6);
+                kit.Round(post + new Vector3(0.36f, 1.22f, 0f), new Vector3(0.68f, 0.44f, 0.07f), party[i % 5], 0.03f);
+                kit.Ball(post + Vector3.up * 1.56f, Vector3.one * 0.14f, party[(i + 2) % 5]);
+            }
 
             switch (Id)
             {
@@ -139,8 +195,14 @@ namespace Redes.Maps
             foreach (MapBlock b in blocks)
             {
                 if (!b.Round) { Block(kit, b.X, b.Z, b.W, b.D, b.H, b.Color); continue; }
-                kit.Cylinder(At(b.X, 0f, b.Z), b.W / 2f, b.H, b.Color, 9);
-                kit.Cylinder(At(b.X, b.H, b.Z), b.W * 0.38f, 0.25f, Color.Lerp(b.Color, Color.white, 0.25f), 9);
+                int side = Redes.Art.Pastel.Nearest(b.Color), cap = Redes.Art.Pastel.Nearest(Color.Lerp(b.Color, Color.white, 0.4f));
+                float r = b.W / 2f;
+                kit.Cylinder(At(b.X, 0f, b.Z), r, b.H, b.Color, 14);
+                kit.Tube(At(b.X, 0f, b.Z), At(b.X, 0.3f, b.Z), r + 0.12f, r + 0.06f, Redes.Art.Pastel.Slate, 14);
+                foreach (float ring in new[] { 0.45f, 0.75f })
+                    kit.Tube(At(b.X, b.H * ring, b.Z), At(b.X, b.H * ring + 0.16f, b.Z), r + 0.06f, r + 0.06f, Redes.Art.Pastel.Cream, 14);
+                kit.Tube(At(b.X, b.H, b.Z), At(b.X, b.H + 0.18f, b.Z), r + 0.1f, r, cap, 14);
+                kit.Ball(At(b.X, b.H + 0.16f, b.Z), new Vector3(r * 0.7f, r * 0.45f, r * 0.7f), side, 0f, 14, 4);
                 Solid(b.X, b.Z, b.W * 0.85f, b.D * 0.85f, 2.5f);
             }
 
@@ -196,7 +258,7 @@ namespace Redes.Maps
                 Vector2 a = path[i], b = path[i + 1], mid = (a + b) / 2f;
                 bool across = Mathf.Abs(b.x - a.x) > Mathf.Abs(b.y - a.y);
                 float length = Vector2.Distance(a, b) + 4f;
-                kit.Box(At(mid.x, 0.02f + i * 0.002f, mid.y), across ? new Vector3(length, 0.05f, 4f) : new Vector3(4f, 0.05f, length), Rgb(168, 138, 96));
+                kit.Box(At(mid.x, 0.02f + i * 0.002f, mid.y), across ? new Vector3(length, 0.05f, 4f) : new Vector3(4f, 0.05f, length), Rgb(240, 214, 170));
             }
             foreach (var field in new[] { new Vector2(-15f, 3f), new Vector2(-1f, -10f), new Vector2(14f, 8f), new Vector2(1f, 14f) })
             {
@@ -287,6 +349,7 @@ namespace Redes.Maps
             var box = body.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, 0.9f, 0f);
             box.size = new Vector3(1f, 1.8f, 1f);
+            body.AddComponent<Redes.Art.Wobble>();
             var barrel = body.AddComponent<ExplosiveBarrel>();
             barrel.Index = _barrels.Count;
             _barrels.Add(barrel);
@@ -459,7 +522,13 @@ namespace Redes.Maps
 
             for (int i = 0; i < _lasers.Count; i++) _lasers[i].rotation = Quaternion.Euler(0f, LaserAngle(i, time), 0f);
 
-            if (_barrels.Count > 0 && _match != null && _match.Object != null && _match.Object.IsValid) ShowBarrels(_match.BarrelsDown);
+            if (_match == null || _match.Object == null || !_match.Object.IsValid) return;
+            if (_barrels.Count > 0) ShowBarrels(_match.BarrelsDown);
+            if (_match.PropsDown != _shownProps)
+            {
+                _shownProps = _match.PropsDown;
+                for (int i = 0; i < _props.Count; i++) _props[i].Show((_shownProps & (1L << i)) == 0);
+            }
         }
 
         private void ShowBarrels(int down)
@@ -478,6 +547,10 @@ namespace Redes.Maps
         /// <summary>Efecto de una explosion (barriles y cohetes).</summary>
         public static void Explode(Vector3 position, float radius)
         {
+            Redes.Art.Wobble.HitAround(position, radius + 2f, 1.3f);
+            Redes.Art.LightRig.Flash(position, radius * 3f, new Color(1.3f, 0.7f, 0.3f), 0.45f);
+            foreach (KickBall ball in KickBall.All)
+                if ((ball.transform.position - position).sqrMagnitude < (radius + 3f) * (radius + 3f)) ball.Push(position, 13f);
             Fx.Explosion(position, radius);
             CameraShake.Trigger(0.35f, 0.25f);
             if (_boom == null)
@@ -519,9 +592,36 @@ namespace Redes.Maps
             if (barrel >= 0 && barrel < _barrels.Count && !_detonations.Contains(barrel)) _detonations.Add(barrel);
         }
 
+        public void BreakProp(int prop)
+        {
+            if (prop >= 0 && prop < _props.Count && !_breaks.Contains(prop)) _breaks.Add(prop);
+        }
+
+        private void PropsTick(float time)
+        {
+            foreach (NetworkPlayer p in PlayerRegistry.All)   // los globos se revientan al tocarlos
+            {
+                if (p == null || p.Object == null || !p.Object.IsValid || !p.Health.IsAlive) continue;
+                foreach (MapProp prop in _props)
+                    if (prop.IsAlive && prop.Kind == MapProp.Sort.Balloon && (prop.transform.position - p.transform.position).sqrMagnitude < 2.2f) BreakProp(prop.Index);
+            }
+            long down = _match.PropsDown;
+            foreach (int i in _breaks)
+            {
+                if ((down & (1L << i)) != 0) continue;
+                down |= 1L << i;
+                _propBack[i] = time + PropRespawn;
+            }
+            _breaks.Clear();
+            for (int i = 0; i < _props.Count; i++)
+                if ((down & (1L << i)) != 0 && time >= _propBack[i] && !Occupied(_props[i].transform.position)) down &= ~(1L << i);
+            _match.PropsDown = down;
+        }
+
         public void HostTick(float deltaTime)
         {
             float time = Elapsed;
+            PropsTick(time);
 
             // Barriles: explotan en el tick siguiente, asi la cadena se ve propagarse.
             if (_detonations.Count > 0)
@@ -605,6 +705,8 @@ namespace Redes.Maps
             if (Instance == null) return;
             foreach (ExplosiveBarrel barrel in Instance._barrels)
                 if (barrel.IsAlive && (barrel.transform.position - position).sqrMagnitude <= radius * radius) Instance.Detonate(barrel.Index);
+            foreach (MapProp prop in Instance._props)
+                if (prop.IsAlive && (prop.transform.position - position).sqrMagnitude <= radius * radius) Instance.BreakProp(prop.Index);
         }
     }
 }

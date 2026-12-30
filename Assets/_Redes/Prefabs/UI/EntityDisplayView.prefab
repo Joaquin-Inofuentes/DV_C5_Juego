@@ -396,7 +396,7 @@ MonoBehaviour:
   _nicknameText: {fileID: 2818754774747313302}
   _reloadFillImage: {fileID: 1582500263248948584}
   _reloadArea: {fileID: 1285887962863089520}
-  YOffset: -120
+  YOffset: -86
   XOffset: 0
 --- !u!1 &7353782773014005246
 GameObject:

@@ -63,7 +63,10 @@ namespace Redes.Views
             switch (War.TypeOf(kind))
             {
                 case UnitType.Soldier:
-                    kit.Box(new Vector3(0f, 0.55f, 0f), new Vector3(0.7f, 1.1f, 0.45f), dark)
+                    for (int x = -1; x <= 1; x += 2)
+                        kit.Box(new Vector3(x * 0.19f, 0.33f, 0f), new Vector3(0.27f, 0.55f, 0.3f), team)
+                            .Box(new Vector3(x * 0.19f, 0.09f, 0.07f), new Vector3(0.32f, 0.18f, 0.48f), new Color(0.3f, 0.28f, 0.42f));
+                    kit.Box(new Vector3(0f, 0.85f, 0f), new Vector3(0.72f, 0.56f, 0.46f), dark)
                         .Box(new Vector3(0f, 1.45f, 0f), new Vector3(0.6f, 0.6f, 0.6f), team)
                         .Box(new Vector3(0.45f, 0.9f, 0.4f), new Vector3(0.18f, 0.18f, 1f), steel);
                     break;
@@ -90,7 +93,13 @@ namespace Redes.Views
                     Figure(kit, War.TypeOf(kind), team, dark, steel);
                     break;
             }
-            return kit.Build("Unit", null);
+            GameObject unit = kit.Build("Unit", null);
+            UnitType type = War.TypeOf(kind);
+            // Los que van a pie mueven las patas; todos rebotan al recibir un tiro.
+            if (!War.IsStructure(type) && type != UnitType.Tank && type != UnitType.Mine && type != UnitType.Drone && type != UnitType.Carrier && type != UnitType.Mortar)
+                unit.GetComponent<MeshRenderer>().sharedMaterial = MeshKit.Walker;
+            unit.AddComponent<Redes.Art.Wobble>();
+            return unit;
         }
 
         private static PlayerTeam Mine()

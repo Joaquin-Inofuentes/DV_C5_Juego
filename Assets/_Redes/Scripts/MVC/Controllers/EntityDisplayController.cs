@@ -93,7 +93,9 @@ namespace Redes.Controllers
                 return;
             }
 
-            view.SetVisible(true);
+            // De noche, sin luz encima no se ve la barra de vida.
+            bool lit = Redes.Art.LightRig.Seen(entity.WorldPosition + Vector3.up) >= 0.18f;
+            view.SetVisible(lit);
             view.SetPosition(screenPos);
             view.SetHealth(entity.HealthProgress);
             view.SetNickname(entity.Nickname);

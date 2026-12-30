@@ -9,8 +9,8 @@ namespace Redes.Combat
     public class DebrisPiece : MonoBehaviour
     {
         private const float Gravity = 22f;
-        private const float Bounce = 0.35f;
-        private const float Friction = 0.6f;
+        private const float Bounce = 0.58f;
+        private const float Friction = 0.72f;
         private const float ShrinkSeconds = 0.8f;
 
         private Vector3 _velocity;

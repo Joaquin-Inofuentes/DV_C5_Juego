@@ -21,31 +21,34 @@ namespace Redes.Maps
     }
 
     /// <summary>
-    /// 48 mapas armados por codigo: 8 ambientes por 6 trazados. La semilla es el numero del mapa, asi todos los equipos
+    /// 54 mapas armados por codigo: 9 ambientes por 6 trazados. La semilla es el numero del mapa, asi todos los equipos
     /// construyen exactamente el mismo sin mandar nada por la red.
     /// </summary>
     public static class MapCatalog
     {
-        public const int First = 7, Themes = 8, Layouts = 6, Total = Themes * Layouts;
+        public const int First = 7, Themes = 9, Layouts = 6, Total = Themes * Layouts;
         public const int Last = First + Total - 1;
 
         private static Color Rgb(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f);
 
         private static readonly MapTheme[] All =
         {
-            new MapTheme { Name = "CEMETERY", Floor = Rgb(84, 96, 78), Detail = Rgb(74, 86, 70), Wall = Rgb(58, 58, 66), PropA = Rgb(150, 150, 160), PropB = Rgb(92, 74, 58), Hazard = MapHazard.None },
+            new MapTheme { Name = "CEMETERY", Floor = Rgb(100, 142, 112), Detail = Rgb(100, 142, 112), Wall = Rgb(58, 58, 66), PropA = Rgb(150, 150, 160), PropB = Rgb(92, 74, 58), Hazard = MapHazard.None },
             new MapTheme { Name = "HOSPITAL", Floor = Rgb(196, 204, 200), Detail = Rgb(178, 190, 188), Wall = Rgb(110, 150, 146), PropA = Rgb(240, 240, 236), PropB = Rgb(90, 160, 190), Hazard = MapHazard.Acid },
             new MapTheme { Name = "DOCKS", Floor = Rgb(120, 112, 100), Detail = Rgb(106, 98, 88), Wall = Rgb(40, 70, 96), PropA = Rgb(180, 70, 50), PropB = Rgb(60, 110, 150), Hazard = MapHazard.Barrels },
-            new MapTheme { Name = "FOREST", Floor = Rgb(92, 122, 62), Detail = Rgb(80, 108, 54), Wall = Rgb(60, 76, 44), PropA = Rgb(52, 110, 62), PropB = Rgb(122, 92, 62), Hazard = MapHazard.None, Round = true },
+            new MapTheme { Name = "FOREST", Floor = Rgb(158, 206, 118), Detail = Rgb(126, 200, 120), Wall = Rgb(60, 76, 44), PropA = Rgb(52, 110, 62), PropB = Rgb(122, 92, 62), Hazard = MapHazard.None, Round = true },
             new MapTheme { Name = "FACTORY", Floor = Rgb(94, 92, 94), Detail = Rgb(82, 80, 84), Wall = Rgb(120, 70, 42), PropA = Rgb(210, 165, 45), PropB = Rgb(110, 120, 132), Hazard = MapHazard.Geysers, Round = true },
             new MapTheme { Name = "SEWERS", Floor = Rgb(70, 84, 74), Detail = Rgb(60, 72, 66), Wall = Rgb(48, 56, 50), PropA = Rgb(110, 124, 110), PropB = Rgb(150, 110, 70), Hazard = MapHazard.Acid, Round = true },
             new MapTheme { Name = "SNOWFIELD", Floor = Rgb(216, 228, 238), Detail = Rgb(198, 214, 230), Wall = Rgb(120, 140, 168), PropA = Rgb(146, 190, 220), PropB = Rgb(120, 86, 60), Hazard = MapHazard.Blizzard },
-            new MapTheme { Name = "REFINERY", Floor = Rgb(116, 98, 78), Detail = Rgb(104, 86, 68), Wall = Rgb(66, 46, 40), PropA = Rgb(190, 190, 176), PropB = Rgb(170, 60, 40), Hazard = MapHazard.Lava, Round = true }
+            new MapTheme { Name = "REFINERY", Floor = Rgb(116, 98, 78), Detail = Rgb(104, 86, 68), Wall = Rgb(66, 46, 40), PropA = Rgb(190, 190, 176), PropB = Rgb(170, 60, 40), Hazard = MapHazard.Lava, Round = true },
+            // Ambiente de luces: de noche, solo se ve bien donde cae la luz.
+            new MapTheme { Name = "LANTERN NIGHT", Floor = Rgb(120, 128, 160), Detail = Rgb(88, 96, 140), Wall = Rgb(128, 98, 142), PropA = Rgb(194, 168, 240), PropB = Rgb(96, 190, 184), Hazard = MapHazard.None }
         };
 
         private static readonly string[] LayoutNames = { "SQUARE", "AVENUES", "CROSSING", "MAZE", "RING", "OUTSKIRTS" };
 
         public static bool Is(int id) => id >= First && id <= Last;
+        public static bool IsNight(int id) => Is(id) && (id - First) / Layouts == 8;
         public static MapTheme Theme(int id) => All[(id - First) / Layouts % Themes];
         private static int Layout(int id) => (id - First) % Layouts;
         public static string Name(int id) => Theme(id).Name + " " + LayoutNames[Layout(id)];
@@ -134,6 +137,8 @@ namespace Redes.Maps
             return blocks;
         }
 
+        private static Color Soft(Color c) => Redes.Art.Pastel.Of(Redes.Art.Pastel.Nearest(c));
+
         private static readonly Dictionary<int, Texture2D> Pictures = new Dictionary<int, Texture2D>();
 
         /// <summary>Miniatura para el selector: el mapa visto desde arriba.</summary>
@@ -145,13 +150,13 @@ namespace Redes.Maps
             var pixels = new Color[w * h];
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
-                    pixels[y * w + x] = x < 3 || y < 3 || x >= w - 3 || y >= h - 3 ? theme.Wall : (x / 8 + y / 8) % 2 == 0 ? theme.Floor : theme.Detail;
+                    pixels[y * w + x] = Soft(x < 3 || y < 3 || x >= w - 3 || y >= h - 3 ? theme.Wall : (x / 8 + y / 8) % 2 == 0 ? theme.Floor : theme.Detail);
             foreach (MapBlock b in Blocks(id))
             {
                 int x0 = (int)((b.X - b.W / 2f + MapDefs.HalfX) / (MapDefs.HalfX * 2f) * w), x1 = (int)((b.X + b.W / 2f + MapDefs.HalfX) / (MapDefs.HalfX * 2f) * w);
                 int y0 = (int)((b.Z - b.D / 2f + MapDefs.HalfZ) / (MapDefs.HalfZ * 2f) * h), y1 = (int)((b.Z + b.D / 2f + MapDefs.HalfZ) / (MapDefs.HalfZ * 2f) * h);
                 for (int y = Mathf.Max(0, y0); y <= y1 && y < h; y++)
-                    for (int x = Mathf.Max(0, x0); x <= x1 && x < w; x++) pixels[y * w + x] = y == y1 ? Color.Lerp(b.Color, Color.white, 0.3f) : b.Color;
+                    for (int x = Mathf.Max(0, x0); x <= x1 && x < w; x++) pixels[y * w + x] = Soft(y == y1 ? Color.Lerp(b.Color, Color.white, 0.3f) : b.Color);
             }
             var texture = new Texture2D(w, h, TextureFormat.RGB24, false) { filterMode = FilterMode.Point };
             texture.SetPixels(pixels);

@@ -48,6 +48,7 @@ namespace Redes.Photon
         [Networked, Capacity(Maps.Pickups.Slots)] public NetworkArray<int> PickupKinds => default;
         [Networked, Capacity(Maps.Pickups.Slots)] public NetworkArray<Vector3> PickupSpots => default;
         [Networked] public int BarrelsDown { get; set; }
+        [Networked] public long PropsDown { get; set; }
 
         [Networked] public int ScoreBlue { get; set; }
         [Networked] public int ScoreRed { get; set; }
@@ -639,6 +640,7 @@ namespace Redes.Photon
                 Quaternion rotation = normal != Vector3.zero ? Quaternion.LookRotation(normal) : Quaternion.identity;
                 VFXManager.Instance.PlaySpark(position, rotation);
             }
+            Redes.Art.Wobble.HitAround(position, 1.5f);   // lo que recibe el tiro rebota
 
             foreach (Collider hit in Physics.OverlapSphere(position, SparkFeedbackRadius))
             {

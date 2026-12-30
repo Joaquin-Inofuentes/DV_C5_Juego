@@ -21,7 +21,7 @@ namespace Redes.Maps
 
         public static string Name(int id) => MapCatalog.Is(id) ? MapCatalog.Name(id) : Names[Mathf.Clamp(id, 0, Names.Length - 1)];
 
-        /// <summary>Los que se pueden elegir: los originales (menos la ruta, propia de la limusina) y los 48 armados.</summary>
+        /// <summary>Los que se pueden elegir: los originales (menos la ruta, propia de la limusina) y los armados.</summary>
         public static int Choices => Count + MapCatalog.Total;
         public static int Choice(int index) => index < Count ? index : MapCatalog.First + (index - Count);
 

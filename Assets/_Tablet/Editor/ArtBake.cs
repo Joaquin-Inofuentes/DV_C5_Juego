@@ -59,7 +59,9 @@ public static class ArtBake
         var map = new GameObject("BakeMap").AddComponent<MapDirector>();
         typeof(MapDirector).GetProperty("Id").SetValue(map, id);
         typeof(MapDirector).GetField("_center", Any).SetValue(map, MapDefs.Center(id));
+        Redes.Art.LightRig.Day();
         typeof(MapDirector).GetMethod("Build", Any).Invoke(map, null);
+        MapProps.Build(map, MapDefs.Center(id), new System.Collections.Generic.List<MapProp>());
         var train = (Transform)typeof(MapDirector).GetField("_train", Any).GetValue(map);
         if (train != null)
         {
@@ -69,36 +71,29 @@ public static class ArtBake
         return map;
     }
 
-    // Los dos soldados del juego enfrentados sobre la fragua, con los bordes libres para el titulo y los botones.
+    // Dos equipos frente a frente en el campo, con globos y honguitos; los bordes quedan libres para el titulo y los botones.
     private static void Menu(Camera camera)
     {
-        MapDirector map = Build(MapId.LavaForge);
-        Vector3 center = MapDefs.Center(MapId.LavaForge);
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Redes/Prefabs/Player/Player.prefab");
-        var clip = System.Array.Find(AssetDatabase.LoadAllAssetsAtPath("Assets/_Redes/Art/Models/ToonSoldier/animation/assault_combat_shoot.FBX"),
-            o => o is AnimationClip && !o.name.StartsWith("__preview")) as AnimationClip;
-
-        for (int side = -1; side <= 1; side += 2)
+        MapDirector map = Build(MapId.Fields);
+        Vector3 center = MapDefs.Center(MapId.Fields);
+        for (int i = 0; i < 4; i++)
         {
-            var soldier = Object.Instantiate(prefab, center + new Vector3(side * 5.1f, 0f, -8f), Quaternion.Euler(0f, side > 0 ? 250f : 110f, 0f));
-            soldier.GetComponent<TeamVisual>()?.Apply(side < 0 ? PlayerTeam.Blue : PlayerTeam.Red);
-            var animator = soldier.GetComponentInChildren<Animator>();
-            if (clip != null && animator != null) clip.SampleAnimation(animator.gameObject, clip.length * 0.3f);
+            int side = i % 2 == 0 ? -1 : 1;
+            var soldier = new GameObject("soldier");
+            soldier.transform.SetPositionAndRotation(center + new Vector3(side * (i < 2 ? 4.6f : 7.4f), 0f, i < 2 ? -8f : -5.5f), Quaternion.Euler(0f, side > 0 ? 232f : 128f, 0f));
+            var rig = Redes.Art.SoldierRig.Of(soldier);
+            rig.Dress(side > 0, i);
+            rig.Animate(0.03f);
+            if (i >= 2) for (int f = 0; f < 14; f++) rig.Animate(0.03f, soldier.transform.forward * 7f);
         }
 
-        var flashes = new MeshKit();
-        for (int i = 0; i < 7; i++)
-        {
-            float x = -2.6f + i * 0.85f;
-            flashes.Box(center + new Vector3(x, 2f + (i % 3) * 0.35f, -8f + (i % 2) * 0.5f), new Vector3(0.45f, 0.06f, 0.06f), Color.white);
-        }
-        flashes.Build("Tracers", map.transform, MeshKit.Glow(new Color(1f, 0.85f, 0.3f)));
-
-        camera.backgroundColor = new Color(0.12f, 0.07f, 0.09f);
+        camera.backgroundColor = new Color(0.55f, 0.58f, 0.88f);
         camera.fieldOfView = 38f;
-        camera.transform.position = center + new Vector3(0f, 5.2f, -20f);
+        camera.nearClipPlane = 10.5f;   // sin lo que quede pegado a la camara
+        camera.transform.position = center + new Vector3(0f, 5.6f, -20f);
         camera.transform.LookAt(center + new Vector3(0f, 1.9f, -7f));
-        File.WriteAllBytes("Respaldo/menu_render.png", Render(camera, 1344, 768).EncodeToPNG());
+        File.WriteAllBytes("Assets/_Redes/Art/UI/UI_MenuBackground.png", Render(camera, 1344, 768).EncodeToPNG());
+        Object.DestroyImmediate(map.gameObject);
     }
 
     private static Texture2D Render(Camera camera, int width, int height)

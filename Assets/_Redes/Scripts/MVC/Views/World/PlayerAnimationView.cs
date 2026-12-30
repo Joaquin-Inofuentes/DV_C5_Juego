@@ -52,11 +52,12 @@ namespace Redes.Views
             _shooting = GetComponent<PlayerShooting>();
             _health = GetComponent<PlayerHealth>();
             _ammo = GetComponent<AmmoSystem>();
-            FindLegBones();
         }
 
         private void Start()
         {
+            _rig = Redes.Art.SoldierRig.Of(gameObject);
+            _animator = null;   // el soldado propio reemplaza al modelo animado
             _isNetworked = _netPlayer != null && _netPlayer.Object != null && _netPlayer.Object.IsValid;
 
             if (_isNetworked)
@@ -110,79 +111,17 @@ namespace Redes.Views
         {
             if (_netPlayer == null || !_netPlayer.Object.IsValid) return;
 
-            Vector3 velocity = _movement != null ? _movement.NetworkVelocity : Vector3.zero;
-            float speed = new Vector2(velocity.x, velocity.z).magnitude;   // sin la caida: no hace correr mas rapido
-
-            bool isMoving = speed > 0.3f;
-            if (_animator != null)
-            {
-                AimLegs(velocity, isMoving);
-                _animator.SetFloat(MoveSpeedId, isMoving ? speed : 0f);
-                _animator.SetFloat(MultiplierId, (_backwards ? -1f : 1f) * RunStride.Multiplier(speed));
-
-                // El paso suena cuando el ciclo apoya cada pie.
-                AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
-                if (isMoving && state.shortNameHash == RunId)
-                {
-                    int step = RunStride.Foot(state.normalizedTime);
-                    if (step != _lastStep) PlaySound3D(_footstepSound, 0.3f);
-                    _lastStep = step;
-                }
-            }
+            if (_rig.Steps != _lastStep) { _lastStep = _rig.Steps; PlaySound3D(_footstepSound, 0.3f); }
+            _rig.Reload(_ammo != null && _ammo.IsReloading ? _ammo.ReloadProgress : -1f);
 
             DetectShot();
             DetectReload();
             DetectHealthChange();
         }
 
-        private static readonly int MoveSpeedId = Animator.StringToHash("MoveSpeed");
-        private static readonly int MultiplierId = Animator.StringToHash("MoveSpeedMultiplier");
-        private static readonly int RunId = Animator.StringToHash("Run");
-        private const float LegTurnSpeed = 720f;   // grados por segundo
-
-        private Transform _pelvis, _spine;
-        private Renderer _body;
-        private bool _backwards;
-        private float _legAngle;
-
-        private void FindLegBones()
-        {
-            if (_animator == null) return;
-            _body = _animator.GetComponentInChildren<SkinnedMeshRenderer>();
-            foreach (Transform bone in _animator.GetComponentsInChildren<Transform>())
-            {
-                if (bone.name == "Bip001 Pelvis") _pelvis = bone;
-                else if (bone.name == "Bip001 Spine") _spine = bone;
-            }
-        }
-
-        /// <summary>
-        /// Se apunta para un lado y se camina para otro, y solo hay un clip de correr hacia adelante: las piernas giran
-        /// hacia donde se camina. Si es hacia atras, giran hacia el lado opuesto y el clip corre al reves.
-        /// </summary>
-        private void AimLegs(Vector3 velocity, bool isMoving)
-        {
-            float target = 0f;
-            if (isMoving)
-            {
-                velocity.y = 0f;
-                float angle = Vector3.SignedAngle(transform.forward, velocity, Vector3.up);
-                _backwards = Mathf.Abs(angle) > (_backwards ? 95f : 115f);   // margen para no titilar de costado
-                target = !_backwards ? angle : angle > 0f ? angle - 180f : angle + 180f;
-            }
-            _legAngle = Mathf.MoveTowards(_legAngle, target, LegTurnSpeed * Time.deltaTime);
-        }
-
-        private void LateUpdate()
-        {
-            // Fuera de camara el animator no reescribe los huesos: girarlos igual acumularia el giro.
-            if (_pelvis == null || _spine == null || Mathf.Abs(_legAngle) < 0.5f) return;
-            if (!_animator.enabled || _body == null || !_body.isVisible) return;
-
-            Quaternion torso = _spine.rotation;
-            _pelvis.rotation = Quaternion.AngleAxis(_legAngle, Vector3.up) * _pelvis.rotation;
-            _spine.rotation = torso;   // el torso y el arma siguen apuntando
-        }
+        private Redes.Art.SoldierRig _rig;
+        // Puede pedirse antes de Start: Spawned avisa la aparicion apenas nace el jugador.
+        private Redes.Art.SoldierRig Rig => _rig != null ? _rig : _rig = Redes.Art.SoldierRig.Of(gameObject);
 
         private void DetectShot()
         {
@@ -198,6 +137,8 @@ namespace Redes.Views
                 _animator.SetTrigger("Shoot");
             }
 
+            _rig.Fire();
+            Redes.Art.LightRig.Flash(transform.position, 6.5f, new Color(0.9f, 0.7f, 0.35f), 0.12f);
             PlaySound3D(SelectShootClip(_cachedPlayerId), 0.85f);
             PlayMuzzleFlashEffect();
         }
@@ -232,6 +173,7 @@ namespace Redes.Views
                 {
                     RedesLog.Info(RedesLog.VFX, $"Player '{_netPlayer.Nickname}' ({OwnerLabel()}) took {_lastHealth - currentHealth} damage, health={currentHealth}: pain SFX");
                     PlaySound3D(SelectRandomOuchClip(), 0.95f);
+                    _rig.Hurt(_health != null ? _health.LastHitDirection : Vector3.zero);
                 }
             }
             else if (_lastHealth <= 0)
@@ -319,11 +261,9 @@ namespace Redes.Views
             }
             PlaySound3D(_deathSound, 0.45f);
 
+            Rig.Die(hitDirection);
             var ragdoll = GetComponentInParent<Player.RagdollController>();
-            if (ragdoll != null)
-            {
-                ragdoll.SetRagdollActive(true, hitDirection);
-            }
+            if (ragdoll != null) ragdoll.SetRagdollActive(true);
         }
 
         private void ApplyRespawn()
@@ -334,11 +274,9 @@ namespace Redes.Views
                 _animator.SetFloat("MoveSpeed", 0f);
             }
 
+            Rig.Revive();
             var ragdoll = GetComponentInParent<Player.RagdollController>();
-            if (ragdoll != null)
-            {
-                ragdoll.ResetBones();
-            }
+            if (ragdoll != null) ragdoll.ResetBones();
         }
 
         private static bool IsSprintKeyHeld()

@@ -19,8 +19,20 @@ namespace Redes.Views
             void Box(float x, float y, float z, float w, float h, float d, Color c) => kit.Box(new Vector3(x, y, z), new Vector3(w, h, d), c);
             void Man(float wide, Color body, Color head)
             {
-                Box(0f, 0.55f, 0f, 0.7f * wide, 1.1f, 0.45f, body);
+                // Piernas sueltas (se balancean), botas, torso y hombreras del equipo.
+                for (int x = -1; x <= 1; x += 2)
+                {
+                    Box(x * 0.19f * wide, 0.33f, 0f, 0.27f * wide, 0.55f, 0.3f, team);
+                    Box(x * 0.19f * wide, 0.09f, 0.07f, 0.32f * wide, 0.18f, 0.48f, black);
+                    Box(x * 0.45f * wide, 1.02f, 0f, 0.3f, 0.24f, 0.4f, team);
+                }
+                Box(0f, 0.85f, 0f, 0.72f * wide, 0.56f, 0.46f, body);
                 Box(0f, 1.4f, 0f, 0.55f, 0.55f, 0.55f, head);
+                for (int x = -1; x <= 1; x += 2)
+                {
+                    kit.Ball(new Vector3(x * 0.13f, 1.45f, 0.27f), new Vector3(0.1f, 0.12f, 0.06f), Redes.Art.Pastel.Snow);
+                    kit.Ball(new Vector3(x * 0.125f, 1.44f, 0.325f), new Vector3(0.05f, 0.065f, 0.035f), Redes.Art.Pastel.Ink);
+                }
             }
             switch (type)
             {

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Redes.Core;
 using Redes.Maps;
+using Redes.Player;
 using NetworkPlayer = Redes.Player.NetworkPlayer;
 
 namespace Redes.Views
@@ -21,13 +22,9 @@ namespace Redes.Views
 
         [SerializeField] private Sprite _ringSprite;
 
-        private struct Limb { public Renderer Renderer; public int Index; }
-
         private SpriteRenderer _ring;
         private MaterialPropertyBlock _block;
-        private readonly List<Limb> _limbs = new List<Limb>();
         private readonly List<Renderer> _body = new List<Renderer>();
-        private Material _paint;
         private NetworkPlayer _player;
         private TextMesh _name, _shadow;
         private Transform _model;
@@ -35,7 +32,8 @@ namespace Redes.Views
         private Color _color = Color.white, _own = Color.white;
         private int _hue = -1, _health;
         private float _flashUntil;
-        private bool _flashing, _frenzy, _split;
+        private bool _flashing, _frenzy;
+        private Redes.Art.SoldierRig _rig;
 
         public static Color ColorOf(PlayerTeam team)
         {
@@ -55,62 +53,13 @@ namespace Redes.Views
             // En pantalla dividida el segundo jugador es el rojo, para distinguirlos.
             bool mine = TryGetComponent(out NetworkPlayer me) && !me.IsBot && me.Object.HasInputAuthority && (!SplitScreen.Enabled || seat == 0);
             _color = ColorOf(team != PlayerTeam.None ? team : mine ? PlayerTeam.Blue : PlayerTeam.Red);
-            Split();
-            Tint(Color.Lerp(Color.white, _color, 0.95f), _color * Glow());
+            // El uniforme pinta casco, hombreras, munequeras y piernas; el resto usa los pasteles del soldado.
+            _rig = Redes.Art.SoldierRig.Of(gameObject);
+            _rig.Dress(_color.r > _color.b, seat);
+            Tint(Color.white, Color.black);
             _hue = -1;   // LateUpdate vuelve a pintar el anillo con el color elegido
             ShowRing(_color);
         }
-
-        /// <summary>Separa brazos, manos y cabeza en una submalla aparte para pintarlos de otro color.</summary>
-        private void Split()
-        {
-            if (_split) return;
-            _split = true;
-            foreach (SkinnedMeshRenderer skin in GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                Mesh source = skin.sharedMesh;
-                if (source == null || !source.isReadable) continue;
-                Transform[] bones = skin.bones;
-                var painted = new bool[bones.Length];
-                for (int i = 0; i < bones.Length; i++)
-                {
-                    string n = bones[i] != null ? bones[i].name.ToLower() : "";
-                    painted[i] = n.Contains("arm") || n.Contains("hand") || n.Contains("head") || n.Contains("finger") || n.Contains("neck");
-                }
-                BoneWeight[] weights = source.boneWeights;
-                if (weights.Length == 0) continue;
-                Mesh mesh = Instantiate(source);
-                var limb = new List<int>();
-                var rest = new List<int>();
-                int parts = source.subMeshCount;
-                var kept = new List<int[]>();
-                for (int s = 0; s < parts; s++)
-                {
-                    int[] triangles = source.GetTriangles(s);
-                    rest.Clear();
-                    for (int t = 0; t < triangles.Length; t += 3)
-                    {
-                        List<int> to = painted[weights[triangles[t]].boneIndex0] ? limb : rest;
-                        to.Add(triangles[t]); to.Add(triangles[t + 1]); to.Add(triangles[t + 2]);
-                    }
-                    kept.Add(rest.ToArray());
-                }
-                if (limb.Count == 0) continue;
-                mesh.subMeshCount = parts + 1;
-                for (int s = 0; s < parts; s++) mesh.SetTriangles(kept[s], s);
-                mesh.SetTriangles(limb, parts);
-                skin.sharedMesh = mesh;
-                if (_paint == null) _paint = new Material(MeshKit.Solid) { mainTexture = Texture2D.whiteTexture };
-                var materials = new List<Material>(skin.sharedMaterials);
-                while (materials.Count < parts) materials.Add(materials[materials.Count - 1]);
-                materials.Add(_paint);
-                skin.sharedMaterials = materials.ToArray();
-                _limbs.Add(new Limb { Renderer = skin, Index = parts });
-            }
-        }
-
-        // Sin luz propia el uniforme oscuro se ve casi negro, sobre todo en rojo.
-        private float Glow() => _color.r > _color.b ? 0.5f : 0.22f;
 
         private void Tint(Color tint, Color glow)
         {
@@ -127,21 +76,6 @@ namespace Redes.Views
                 _block.SetColor(EmissionId, glow);
                 renderer.SetPropertyBlock(_block);
             }
-            PaintLimbs(_flashing ? tint : _color * 0.55f, _flashing ? glow : _color * 0.6f);
-        }
-
-        private void PaintLimbs(Color color, Color glow)
-        {
-            _block ??= new MaterialPropertyBlock();
-            foreach (Limb limb in _limbs)
-            {
-                if (limb.Renderer == null) continue;
-                limb.Renderer.GetPropertyBlock(_block, limb.Index);
-                _block.SetColor(ColorId, color);
-                _block.SetColor(BaseColorId, color);
-                _block.SetColor(EmissionId, glow);
-                limb.Renderer.SetPropertyBlock(_block, limb.Index);
-            }
         }
 
         private void LateUpdate()
@@ -156,11 +90,10 @@ namespace Redes.Views
                 _hue = hue;
                 _frenzy = frenzy;
                 _own = Hues.Of(hue);
-                PaintLimbs(_color * 0.55f, _color * 0.6f);
                 ShowRing(_own);
                 if (!frenzy)
                 {
-                    Tint(Color.Lerp(Color.white, _color, 0.95f), _color * Glow());
+                    Tint(Color.white, Color.black);
                     if (_model != null) _model.localPosition = _modelAt;
                 }
             }
@@ -178,7 +111,7 @@ namespace Redes.Views
             else if (_flashing)
             {
                 _flashing = false;
-                Tint(Color.Lerp(Color.white, _color, 0.95f), _color * Glow());
+                Tint(Color.white, Color.black);
             }
 
             if (frenzy)
@@ -187,8 +120,8 @@ namespace Redes.Views
                 if (!flash) Tint(wild, wild * 0.5f);
                 if (_model == null)
                 {
-                    var animator = GetComponentInChildren<Animator>();
-                    if (animator != null && animator.transform != transform) { _model = animator.transform; _modelAt = _model.localPosition; }
+                    var soldier = transform.Find("Soldier");
+                    if (soldier != null) { _model = soldier; _modelAt = _model.localPosition; }
                 }
                 if (_model != null) _model.localPosition = _modelAt + Random.insideUnitSphere * 0.12f;
             }
@@ -204,7 +137,12 @@ namespace Redes.Views
                 _shadow = Label("Name shadow " + _player.Seat);
                 _shadow.color = new Color(0f, 0f, 0f, 0.9f);
             }
-            bool show = _player.Health.IsAlive;
+            // De noche, al rival que esta en la oscuridad no se le ve ni el nombre ni el anillo.
+            NetworkPlayer local = PlayerRegistry.Local;
+            bool rival = local != null && local != _player && (_player.Team == PlayerTeam.None || local.Team != _player.Team);
+            bool hidden = rival && Redes.Art.LightRig.Seen(transform.position + Vector3.up) < 0.18f;
+            if (_ring != null) _ring.enabled = !hidden;
+            bool show = _player.Health.IsAlive && !hidden;
             if (_name.gameObject.activeSelf != show) { _name.gameObject.SetActive(show); _shadow.gameObject.SetActive(show); }
             if (!show) return;
             string text = _player.Nickname;
