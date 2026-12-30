@@ -3,6 +3,7 @@
 //   node Tools/nettest/local.js base       solo salida, revancha, nombres y musica
 //   node Tools/nettest/local.js 3          un modo (0..8) con tres jugadores
 //   node Tools/nettest/local.js 1 5        un modo con esa cantidad de jugadores
+// GPU=1 delante del comando dibuja con la placa de video (mas rapido; sin eso la campana puede caerse por tiempo).
 // Capturas, registros y resumen quedan en nettest-out/.
 const { spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const raiz = path.resolve(__dirname, '..', '..'), zip = path.join(raiz, 'Entrega', 'ArenaDuel_web.zip');

@@ -25,7 +25,10 @@ const LOBBY = 'prueba' + (process.env.GITHUB_RUN_ID || Date.now());
 // Un navegador por jugador: una pestana oculta se frena y falsearia la prueba.
 let colors = 0;   // cada jugador entra con un color distinto: uno ocupado obliga a elegir otro
 async function player(name, query) {
-  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // Con GPU=1 se dibuja con la placa: con el dibujado por programa, dos navegadores en la campana no llegan a
+  // atender la red a tiempo y el invitado se cae por tiempo.
+  const gl = process.env.GPU ? ['--use-angle=d3d11', '--enable-gpu'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
+  const browser = await chromium.launch({ args: [...gl, '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const p = { name, browser, page, log: [] };
   page.on('console', m => p.log.push(m.text().slice(0, /Exception/.test(m.text()) ? 1500 : 220)));
@@ -251,7 +254,7 @@ async function campaignLevels() {
   for (const [label, value] of Object.entries(names)) {
     await scenario('nombre_' + label, async () => {
       const query = '&nombre=' + encodeURIComponent(value);
-      const { host, guest, joined } = await room(query, { start: false, guestQuery: query });
+      const { host, guest, joined } = await room(query, { guestQuery: query });
       check(`nombre ${label}: el invitado entra con el mismo nombre`, joined);
       check(`nombre ${label}: arranca`, await until(guest, /Phase -> Playing/, 60));
       await sleep(8000);

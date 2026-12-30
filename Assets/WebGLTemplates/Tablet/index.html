@@ -102,7 +102,7 @@ window.deviceName = (function (ua) {
   var android = ua.match(/Android [^;)]*; ([^;)]+?)(?: Build|\))/);
   if (android && android[1] !== 'K') return brandName(android[1]);
   if (android) return 'Android';
-  if (/Windows/.test(ua)) return 'PC Windows';
+  if (/Windows/.test(ua)) return 'PC Windows ' + (/Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox/.test(ua) ? 'Firefox' : 'Chrome');
   if (/Macintosh/.test(ua)) return 'Apple Mac';
   if (/CrOS/.test(ua)) return 'Chromebook';
   return /Linux/.test(ua) ? 'PC Linux' : 'PC';
