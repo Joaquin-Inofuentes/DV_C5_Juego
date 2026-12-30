@@ -38,16 +38,16 @@ namespace Redes.Modes
             if (good >= Good.Extended) return Mods.Name((Mod)(good - Good.Extended));
             switch (good)
             {
-                case Good.Medkit: return "MEDKIT";
-                case Good.Adrenaline: return "ADRENALINE";
-                case Good.Melee: return p.Melee + 1 < MeleeWeapons.All.Length ? MeleeWeapons.All[p.Melee + 1].Name : "BEST BLADE";
-                case Good.Frag: return "FRAG";
-                case Good.FireBottle: return "FIRE BOTTLE";
-                case Good.Armor: return "ARMOR +25";
-                case Good.Gun: return "HEAVY GUN";
-                case Good.Defib: return "DEFIB";
-                case Good.Lure: return "PIPE LURE";
-                default: return "DAMAGE +25%";
+                case Good.Medkit: return "BOTIQUÍN";
+                case Good.Adrenaline: return "ADRENALINA";
+                case Good.Melee: return p.Melee + 1 < MeleeWeapons.All.Length ? MeleeWeapons.All[p.Melee + 1].Name : "MEJOR FILO";
+                case Good.Frag: return "GRANADA";
+                case Good.FireBottle: return "BOTELLA FUEGO";
+                case Good.Armor: return "BLINDAJE +25";
+                case Good.Gun: return "ARMA PESADA";
+                case Good.Defib: return "DESFIBRILAR";
+                case Good.Lure: return "CEBO SONORO";
+                default: return "DAÑO +25%";
             }
         }
 

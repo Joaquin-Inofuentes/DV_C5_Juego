@@ -8,7 +8,7 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 
 namespace Redes.Modes
 {
-    public enum UnitType { None, Soldier, Tank, Tower, Core, Grenadier, Medic, Rifleman, Kamikaze, Hound, Robot, Shielder, Sniper, Engineer, Mine, Drone, Officer, Carrier, Mortar, General }
+    public enum UnitType { None, Soldier, Tank, Tower, Core, Grenadier, Medic, Rifleman, Kamikaze, Hound, Robot, Shielder, Sniper, Engineer, Mine, Drone, Officer, Carrier, Mortar, General, Shotgunner }
 
     /// <summary>
     /// MOBA y RTS: dos ejercitos y una base por bando. Igual que la horda, las unidades no son objetos de red: viajan
@@ -18,18 +18,16 @@ namespace Redes.Modes
     public partial class War
     {
         public const int Slots = 48, Points = 3, ArmyCap = 12;
-        public const int SoldierCost = 50, TankCost = 140, GrenadierCost = 80, MedicCost = 70;
-        public const int Attack = 0, Capture = 1, Follow = 2;
-        public static readonly string[] OrderNames = { "ATTACK", "CAPTURE", "FOLLOW ME" };
+        public const int SoldierCost = 50, TankCost = 140, ShotgunnerCost = 80, MedicCost = 70;
         private readonly float[] _lastCommand = { -99f, -99f };
         private const float WaveEvery = 15f, IncomeEvery = 1f;
 
         //                                              -  Sol Tan Tow  Core Gre Med Rif Kam Hou Rob Shi Sni Eng Min Dro Off Car Mor  Gen
-        private static readonly int[] Health = { 0, 60, 220, 600, 1500, 70, 60, 55, 45, 50, 240, 160, 60, 90, 20, 35, 130, 260, 140, 2600 };
-        private static readonly int[] Damage = { 0, 5, 12, 12, 0, 18, 0, 6, 35, 8, 10, 7, 36, 4, 30, 3, 6, 4, 26, 16 };
-        private static readonly float[] Reach = { 0f, 1.6f, 2.2f, 8f, 0f, 6.5f, 4.5f, 7f, 1.4f, 1.5f, 2.2f, 1.6f, 13f, 4f, 0f, 5f, 5f, 1.6f, 18f, 2.4f };
-        private static readonly float[] Speed = { 0f, 2.6f, 1.8f, 0f, 0f, 2.2f, 2.6f, 2.4f, 4.4f, 5f, 1.5f, 1.8f, 2f, 2.2f, 0f, 4f, 2.4f, 1.4f, 0f, 1.7f };
-        public static readonly float[] Radius = { 0f, 0.5f, 0.9f, 1.2f, 2.2f, 0.5f, 0.5f, 0.5f, 0.5f, 0.45f, 0.9f, 0.7f, 0.5f, 0.5f, 0.4f, 0.4f, 0.5f, 1f, 0.9f, 1.4f };
+        private static readonly int[] Health = { 0, 60, 220, 600, 1500, 70, 60, 55, 45, 50, 240, 160, 60, 90, 20, 35, 130, 260, 140, 2600, 90 };
+        private static readonly int[] Damage = { 0, 5, 12, 12, 0, 18, 0, 6, 35, 8, 10, 7, 36, 4, 30, 3, 6, 4, 26, 16, 14 };
+        private static readonly float[] Reach = { 0f, 1.6f, 2.2f, 8f, 0f, 6.5f, 4.5f, 7f, 1.4f, 1.5f, 2.2f, 1.6f, 13f, 4f, 0f, 5f, 5f, 1.6f, 18f, 2.4f, 3.4f };
+        private static readonly float[] Speed = { 0f, 2.6f, 1.8f, 0f, 0f, 2.2f, 2.6f, 2.4f, 4.4f, 5f, 1.5f, 1.8f, 2f, 2.2f, 0f, 4f, 2.4f, 1.4f, 0f, 1.7f, 2.6f };
+        public static readonly float[] Radius = { 0f, 0.5f, 0.9f, 1.2f, 2.2f, 0.5f, 0.5f, 0.5f, 0.5f, 0.45f, 0.9f, 0.7f, 0.5f, 0.5f, 0.4f, 0.4f, 0.5f, 1f, 0.9f, 1.4f, 0.55f };
 
         public static readonly Vector2[] PointSpots = { new Vector2(0f, -10f), new Vector2(0f, 0f), new Vector2(0f, 10f) };
         private const float LaneZ = 7f, CoreX = 19.5f;
@@ -134,7 +132,6 @@ namespace Redes.Modes
             for (int i = 0; i < Slots; i++) _match.UnitKinds.Set(i, 0);
             for (int i = 0; i < Points; i++) _match.PointHold.Set(i, 0);
             _match.GoldBlue = _match.GoldRed = 100;
-            _match.OrderBlue = _match.OrderRed = Capture;
             _match.LevelBlue = _match.LevelRed = 1;
             _pending.Clear();
             _story = MatchSetup.Active == Mode.Rts ? Story.At(_match.Level) : null;
@@ -243,7 +240,7 @@ namespace Redes.Modes
                     for (int n = 0; n < size && InLane(team, lane) < 6; n++)
                     {
                         // Cada tanto la oleada trae un blindado por carril, mas seguido hacia el final.
-                        UnitType type = n == 0 && wave % every == every - 1 ? UnitType.Tank : UnitType.Soldier;
+                        UnitType type = n == 0 && wave % every == every - 1 ? UnitType.Tank : n == size - 1 ? UnitType.Rifleman : UnitType.Soldier;
                         Add(type, team, At(Sign(team) * (CoreX - 3f - n * 1.3f), lane * LaneZ), lane);
                     }
         }
@@ -303,10 +300,7 @@ namespace Redes.Modes
             if (gold >= TankCost && Random.value < 0.5f) Buy(team, UnitType.Tank);
             // Con tropa suficiente la IA ahorra para un blindado.
             else if (gold >= SoldierCost && (gold > TankCost || Army(team) < 6))
-                Buy(team, Count(team, UnitType.Medic) == 0 && Army(team) >= 4 ? UnitType.Medic : Random.value < 0.3f ? UnitType.Grenadier : UnitType.Soldier);
-            int army = Army(team);
-            if (army >= 7 && Time_ >= 120f) Order(team, Attack);
-            else if (army <= 2) Order(team, Capture);
+                Buy(team, Count(team, UnitType.Medic) == 0 && Army(team) >= 4 ? UnitType.Medic : Random.value < 0.3f ? UnitType.Shotgunner : UnitType.Soldier);
         }
 
         public static int Held(MatchNetworkController match, PlayerTeam team)
@@ -332,20 +326,12 @@ namespace Redes.Modes
 
         private void Buy(PlayerTeam team, UnitType type)
         {
-            int cost = type == UnitType.Tank ? TankCost : type == UnitType.Grenadier ? GrenadierCost : type == UnitType.Medic ? MedicCost : SoldierCost;
+            int cost = type == UnitType.Tank ? TankCost : type == UnitType.Shotgunner ? ShotgunnerCost : type == UnitType.Medic ? MedicCost : SoldierCost;
             int gold = team == PlayerTeam.Blue ? _match.GoldBlue : _match.GoldRed;
             if (gold < cost || Army(team) >= ArmyCap) return;
             if (Add(type, team, At(Sign(team) * (CoreX - 3f), Random.Range(-3f, 3f))) < 0) return;
             if (team == PlayerTeam.Blue) _match.GoldBlue -= cost;
             else _match.GoldRed -= cost;
-        }
-
-        public static int OrderOf(MatchNetworkController match, PlayerTeam team) => team == PlayerTeam.Red ? match.OrderRed : match.OrderBlue;
-
-        private void Order(PlayerTeam team, int order)
-        {
-            if (team == PlayerTeam.Blue) _match.OrderBlue = order;
-            else _match.OrderRed = order;
         }
 
         /// <summary>Botones de mando de una persona (solo cuentan en el host y en RTS).</summary>
@@ -355,9 +341,9 @@ namespace Redes.Modes
             if (self == null || MatchSetup.Active != Mode.Rts || !self._match.Object.HasStateAuthority || !self._started) return;
             if (button == InputButton.BuySoldier) self.Buy(who.Team, UnitType.Soldier);
             else if (button == InputButton.BuyTank) self.Buy(who.Team, UnitType.Tank);
-            else if (button == InputButton.More) self.Buy(who.Team, UnitType.Grenadier);
+            else if (button == InputButton.More) self.Buy(who.Team, UnitType.Shotgunner);
             else if (button == InputButton.Ready) self.Buy(who.Team, UnitType.Medic);
-            else self.Order(who.Team, (OrderOf(self._match, who.Team) + 1) % 3);
+            else return;
             self._lastCommand[who.Team == PlayerTeam.Blue ? 0 : 1] = self.Time_;
         }
 
@@ -403,22 +389,8 @@ namespace Redes.Modes
                 float ahead = (at.x - MapDefs.Center(MapDefs.Active).x) * -Sign(team);
                 return ahead < 11f ? At(-Sign(team) * 12f, _lane[i] * LaneZ) : enemy;
             }
-            int order = OrderOf(_match, team);
-            if (order == Attack) return Count(Other(team), UnitType.Tower) > 0 ? At(-Sign(team) * 14f, 0f) : enemy;
-            if (order == Follow)
-            {
-                NetworkPlayer leader = null;
-                float closest = float.MaxValue;
-                var all = PlayerRegistry.All;
-                for (int k = 0; k < all.Count; k++)
-                {
-                    if (all[k] == null || all[k].IsBot || all[k].Team != team || !all[k].Health.IsAlive) continue;
-                    float d = Flat(all[k].transform.position - at).sqrMagnitude;
-                    if (d < closest) { closest = d; leader = all[k]; }
-                }
-                // Se quedan a unos pasos para no encimar al que mandan.
-                if (leader != null) return Flat(leader.transform.position - at).magnitude < 2.5f ? at : leader.transform.position;
-            }
+            // Siempre se ataca. Solo en el capitulo de tomar los tres puntos las tropas van a por ellos.
+            if (_story == null || _story.Goal != StoryGoal.Capture) return Count(Other(team), UnitType.Tower) > 0 ? At(-Sign(team) * 14f, 0f) : enemy;
             // Capturar: al punto que todavia no es propio; si son todos propios, a cuidar la base.
             Vector3 best = At(Sign(team) * 12f, 0f);
             float near = float.MaxValue;
@@ -463,7 +435,7 @@ namespace Redes.Modes
                     {
                         if (all[k] == null || all[k].Team == team || !all[k].Health.IsAlive) continue;
                         // Perros y drones van por las personas antes que por la tropa.
-                        float d = Flat(all[k].transform.position - at).magnitude - 0.6f - (type == UnitType.Hound || type == UnitType.Drone ? 3f : 0f);
+                        float d = Flat(all[k].transform.position - at).magnitude - 0.6f - (type == UnitType.Hound || type == UnitType.Drone ? 3f : 0f) + (Moba && type != UnitType.Tower ? 2f : 0f);
                         if (d < best) { best = d; hero = all[k]; foe = -1; }
                     }
 
@@ -706,7 +678,7 @@ namespace Redes.Modes
                 for (int i = 0; i < Slots; i++)
                     if (match.UnitKinds[i] != 0 && SideOf(match.UnitKinds[i]) == team && IsTroop(TypeOf(match.UnitKinds[i]))) troops++;
                 // Solo van a la base cuando hay tropa que acompanar; si no, a tomar puntos.
-                if (self.Seat / 2 % 2 == 0 || troops < 4 || OrderOf(match, team) != Attack)
+                if (self.Seat / 2 % 2 == 0 || troops < 4)
                     for (int p = 0; p < Points; p++)
                     {
                         int at = (p + self.Seat) % Points;

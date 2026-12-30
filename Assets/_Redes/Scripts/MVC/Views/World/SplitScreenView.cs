@@ -44,9 +44,7 @@ namespace Redes.Views
             _instance._halves[1].Result.text = second;
         }
 
-        private static Rect Area(int slot) => SplitScreen.Stacked
-            ? new Rect(0f, slot == 0 ? 0f : 0.5f, 1f, 0.5f)          // J1 abajo, J2 arriba
-            : new Rect(slot == 0 ? 0f : 0.5f, 0f, 0.5f, 1f);         // J1 izquierda, J2 derecha
+        private static Rect Area(int slot) => new Rect(slot == 0 ? 0f : 0.5f, 0f, 0.5f, 1f);   // J1 izquierda, J2 derecha
 
         private void Awake()
         {
@@ -97,14 +95,12 @@ namespace Redes.Views
 
             }
 
-            var line = Box(_hud.transform, "Divider",
-                SplitScreen.Stacked ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 0f),
-                SplitScreen.Stacked ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 1f), Color.white);
+            var line = Box(_hud.transform, "Divider", new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), Color.white);
             _divider = line.gameObject;
             var under = _divider.AddComponent<Canvas>();   // la linea pasa por debajo del reloj y del marcador
             under.overrideSorting = true;
             under.sortingOrder = -1;
-            line.sizeDelta = SplitScreen.Stacked ? new Vector2(0f, 4f) : new Vector2(4f, 0f);
+            line.sizeDelta = new Vector2(4f, 0f);
         }
 
         private static RectTransform Box(Transform parent, string name, Vector2 min, Vector2 max, Color color)

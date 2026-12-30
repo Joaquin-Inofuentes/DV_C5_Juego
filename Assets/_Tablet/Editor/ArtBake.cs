@@ -23,35 +23,42 @@ public static class ArtBake
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.farClipPlane = 200f;
 
-        for (int i = 0; i < MapDefs.Count; i++)
+        // Todos los mapas vistos desde arriba, sin perspectiva: la miniatura es el plano real.
+        camera.orthographic = true;
+        for (int n = 0; n < MapDefs.Choices; n++)
         {
+            int i = MapDefs.Choice(n);
             MapDirector map = Build((MapId)i);
             Vector3 center = MapDefs.Center((MapId)i);
+            Redes.Maps.Weather.Create(map, center);
             camera.backgroundColor = new Color(0.08f, 0.09f, 0.12f);
-            camera.fieldOfView = i == 0 ? 36f : 40f;
-            camera.transform.position = center + new Vector3(0f, i == 0 ? 34f : 38f, i == 0 ? -20f : -23f);
-            camera.transform.LookAt(center + new Vector3(0f, 0f, -1f));
-            string path = $"Assets/_Tablet/Resources/Thumbs/map{i}.jpg";
-            File.WriteAllBytes(path, Render(camera, 384, 216).EncodeToJPG(88));
+            camera.orthographicSize = i == 0 ? 16.5f : 17f;
+            camera.transform.SetPositionAndRotation(center + new Vector3(0f, 60f, i == 0 ? 3f : 0f), Quaternion.Euler(90f, 0f, 0f));
+            File.WriteAllBytes($"Assets/_Tablet/Resources/Thumbs/map{i}.jpg", Render(camera, 256, 192).EncodeToJPG(86));
             Object.DestroyImmediate(map.gameObject);
         }
+        camera.orthographic = false;
 
         Menu(camera);
         AssetDatabase.Refresh();
-        for (int i = 0; i < MapDefs.Count; i++)
-        {
-            var importer = (TextureImporter)AssetImporter.GetAtPath($"Assets/_Tablet/Resources/Thumbs/map{i}.jpg");
-            importer.mipmapEnabled = false;
-            importer.npotScale = TextureImporterNPOTScale.None;
-            importer.wrapMode = TextureWrapMode.Clamp;
-            var web = importer.GetPlatformTextureSettings("WebGL");
-            web.overridden = true;
-            web.maxTextureSize = 512;
-            web.format = TextureImporterFormat.RGB16;
-            importer.SetPlatformTextureSettings(web);
-            importer.SaveAndReimport();
-        }
+        for (int n = 0; n < MapDefs.Choices; n++) Import($"Assets/_Tablet/Resources/Thumbs/map{MapDefs.Choice(n)}.jpg", 256, TextureImporterFormat.RGB16);
+        for (int i = 0; i < 9; i++) Import($"Assets/_Tablet/Resources/ModeIcons/mode{i}.png", 256, TextureImporterFormat.RGBA32);
         Debug.Log("[ART] listo");
+    }
+
+    private static void Import(string path, int size, TextureImporterFormat format)
+    {
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (importer == null) return;
+        importer.mipmapEnabled = false;
+        importer.npotScale = TextureImporterNPOTScale.None;
+        importer.wrapMode = TextureWrapMode.Clamp;
+        var web = importer.GetPlatformTextureSettings("WebGL");
+        web.overridden = true;
+        web.maxTextureSize = size;
+        web.format = format;
+        importer.SetPlatformTextureSettings(web);
+        importer.SaveAndReimport();
     }
 
     private static MapDirector Build(MapId id)

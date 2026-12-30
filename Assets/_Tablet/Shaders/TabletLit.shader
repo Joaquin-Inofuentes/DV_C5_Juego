@@ -27,6 +27,8 @@ Shader "Tablet/VertexLit"
                 half blue = floor(c.b * 15.0 + 0.5);
                 half2 at = half2((blue * 16.0 + c.r * 15.0 + 0.5) / 256.0, (c.g * 15.0 + 0.5) / 16.0);
                 c.rgb = lerp(c.rgb, tex2D(_PastelLut, at).rgb, _PastelOn);
+                // El piso de la ciudad queda liso y oscuro (sin baldosas ni rayas), como en los demas mapas.
+                if (_PastelOn > 0.5 && i.world.y < 0.3) c.rgb = fixed3(0.25, 0.28, 0.4);
                 return Paint(i, c);
             }
             ENDCG

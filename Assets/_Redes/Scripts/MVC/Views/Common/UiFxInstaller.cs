@@ -54,7 +54,7 @@ namespace Redes.Views
                 text.fontSize = Mathf.Max(14, Mathf.FloorToInt(text.fontSize * room / text.preferredWidth));
         }
 
-        private const string Glyphs = " !'()+-./0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        private const string Glyphs = " !'()+-./0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚÑÜáéíóúñü¡¿";
 
         public static void Install(Transform root)
         {

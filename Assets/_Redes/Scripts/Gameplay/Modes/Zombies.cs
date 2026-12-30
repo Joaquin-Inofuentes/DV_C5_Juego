@@ -28,7 +28,7 @@ namespace Redes.Modes
 
         public static float PoolRadius(PoolKind kind) => kind == PoolKind.Frag ? 4f : kind == PoolKind.Warning || kind == PoolKind.Flames ? 3f : kind == PoolKind.Lure ? 1f : 2.2f;
 
-        public static readonly string[] RuleNames = { "", "FRENZY: the dead are faster", "HARDENED: the dead are tougher", "DARKNESS: you can barely see", "SCARCITY: fewer supplies", "RESTLESS: hordes come more often" };
+        public static readonly string[] RuleNames = { "", "FRENESÍ: los muertos corren más", "ENDURECIDOS: los muertos aguantan más", "OSCURIDAD: casi no se ve", "ESCASEZ: menos suministros", "INQUIETOS: más hordas" };
 
         /// <summary>Avisos por radio del director; viaja solo el numero.</summary>
         public static readonly Line[] Calls =
@@ -766,6 +766,8 @@ namespace Redes.Modes
             else return false;
             // Cazando brutos: cada tanto entra otro mientras falten.
             if (_chapter != null && _chapter.Goal == Goal.Hunt && kind != Enemies.Brute && Random.value < 0.12f && !Has(Enemies.Brute)) kind = Enemies.Brute;
+            // Para probar un enemigo: -zombi=N (o ?zombi=N) hace que todos salgan de ese tipo.
+            if (int.TryParse(Redes.Core.RedesLog.ReadArgument("-zombi"), out int forced) && forced > 0 && forced < Enemies.Count) kind = forced;
             Place(kind, at);
             return true;
         }
@@ -924,9 +926,13 @@ namespace Redes.Modes
         }
 
         /// <summary>Alguien lo agarro: queda fuera de combate hasta que lo suelten.</summary>
+        /// <summary>Toques que hacen falta para sacarse un perro de encima.</summary>
+        public const int MashNeeded = 8;
+
         private void Grab(int i, NetworkPlayer p)
         {
             if (p.HeldBy != 0) return;
+            p.Escape = 0;
             p.HeldBy = i + 1;
             p.Pull = Vector3.zero;
             _victim[i] = p;
@@ -951,6 +957,27 @@ namespace Redes.Modes
             _heldFor[i] += _match.Runner.DeltaTime;
             // Solo (o con la carta) se suelta despues de un rato; si no, hace falta un companero.
             bool alone = Standing <= 1;
+            if (e.Trait == Trait.Bite)
+            {
+                // El perro clava los dientes: no se puede caminar hasta sacudirselo (o hasta que se canse).
+                if (p.Escape >= MashNeeded || _heldFor[i] >= 10f) { Release(i, 2.5f); return; }
+                p.Pull = Vector3.zero;
+                _match.ZombieSpots.Set(i, Flat(p.transform.position + p.transform.forward * 0.8f));
+                if (time < _nextHit[i]) return;
+                _nextHit[i] = time + 1f;
+                Hurt(p, Mathf.Max(1, Blow(e) / 2), Vector3.up);
+                return;
+            }
+            if (e.Trait == Trait.Lasso)
+            {
+                // Atrapado por el lazo: cuatro segundos justos, arrastrado hacia el lazador.
+                if (_heldFor[i] >= 4f) { Release(i, 2f); return; }
+                p.Pull = Flat(at - p.transform.position).magnitude > 2f ? Flat(at - p.transform.position).normalized * 2.2f : Vector3.zero;
+                if (time < _nextHit[i]) return;
+                _nextHit[i] = time + 1f;
+                Hurt(p, Mathf.Max(1, Blow(e) / 2), Vector3.up);
+                return;
+            }
             float free = Survivor.Has(p, Card.Escape) ? 2.5f : alone ? 4.5f : float.MaxValue;
             if (_heldFor[i] >= free) { Release(i, 2.5f); return; }
 
@@ -1083,6 +1110,13 @@ namespace Redes.Modes
                     if (ready && sees && distance > 3f && distance < 10f && target.HeldBy == 0) { Grab(i, target); return false; }
                     if (distance < 7f) speed = 0f;
                     return true;
+                case Trait.Lasso:
+                    if (ready && sees && distance > 3f && distance < 10f && target.HeldBy == 0) { Grab(i, target); return false; }
+                    if (distance < 8f) speed = 0f;
+                    return true;
+                case Trait.Bite:
+                    if (ready && distance < e.Radius + 1.2f) Grab(i, target);
+                    return true;
                 case Trait.Spit:
                 case Trait.Web:
                     if (ready && sees && distance < 12f)
@@ -1210,7 +1244,15 @@ namespace Redes.Modes
             if (p.HeldBy < 0) return;   // lo tiene otro jugador: hay que golpearlo
             int i = p.HeldBy - 1;
             if (i < 0 || i >= Slots || _victim[i] != p) { p.HeldBy = 0; return; }
-            _heldFor[i] += 0.8f;
+            if (Enemies.All[_match.ZombieKinds[i]].Trait == Trait.Bite) p.Escape++;
+            else _heldFor[i] += 0.8f;
+        }
+
+        /// <summary>Disparar (o tocar) mientras un perro muerde tambien cuenta como sacudon.</summary>
+        public void Mash(NetworkPlayer p)
+        {
+            int i = p.HeldBy - 1;
+            if (i >= 0 && i < Slots && _victim[i] == p && Enemies.All[_match.ZombieKinds[i]].Trait == Trait.Bite) p.Escape++;
         }
 
         // ---------------------------------------------------------------- dano
@@ -1259,7 +1301,9 @@ namespace Redes.Modes
                 case Trait.Bomber: AddPool(PoolKind.Warning, at, 0.8f, -1, _chapter != null ? 16 : 30); break;
                 case Trait.Burn: AddPool(PoolKind.Fire, at, 6f); break;
                 case Trait.Splitter:
-                    for (int n = -1; n <= 1; n += 2) _births.Add(new Vector4(at.x + n, 0f, at.z, Enemies.Crawler));
+                    // La hidra se parte en dos divididos, y cada uno en dos reptadores.
+                    int young = kind == Enemies.Hydra ? Enemies.Divided : Enemies.Crawler;
+                    for (int n = -1; n <= 1; n += 2) _births.Add(new Vector4(at.x + n, 0f, at.z, young));
                     break;
             }
         }

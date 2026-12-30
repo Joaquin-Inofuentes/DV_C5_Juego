@@ -12,10 +12,12 @@ namespace Redes.Maps
         public const int Count = 6;
         public const float HalfX = 22f, HalfZ = 17f;   // mitad jugable de los mapas armados
 
-        private static readonly string[] Names = { "CITY", "TRAIN YARD", "FUEL DEPOT", "LAVA FORGE", "FROZEN LAKE", "LASER LAB", "COUNTRY ROAD" };
+        private static readonly string[] Names = { "CIUDAD", "ESTACIÓN", "DEPÓSITO", "FUNDICIÓN", "LAGO HELADO", "LAB LÁSER", "CAMINO RURAL" };
 
         /// <summary>El que eligio quien crea la sala (o quien juega en pantalla partida).</summary>
         public static int Selected = int.TryParse(Redes.Core.RedesLog.ReadArgument("-mapa"), out int start) ? Mathf.Clamp(start, 0, MapCatalog.Last) : 0;
+        /// <summary>Marcado "al azar" en el selector (lo normal salvo que la direccion pida un mapa).</summary>
+        public static bool Random = Redes.Core.RedesLog.ReadArgument("-mapa") == null;
         /// <summary>El de la partida en curso, igual en todos los equipos.</summary>
         public static MapId Active;
 

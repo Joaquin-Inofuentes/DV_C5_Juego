@@ -65,12 +65,16 @@ namespace Redes.Views.Screens
                 Label(Help.Goal(mode, MatchSetup.Level) + "\n\nEste modo tiene su propio mapa.", 24, new Vector2(0f, -10f), new Vector2(940f, 180f));
             else
             {
-                int pages = (MapDefs.Choices + 5) / 6;
+                // La primera tarjeta de la primera pagina es "al azar"; despues, los mapas.
+                int cards = MapDefs.Choices + 1, pages = (cards + 5) / 6;
                 _page = Mathf.Clamp(_page, 0, pages - 1);
-                for (int i = 0; i < 6 && _page * 6 + i < MapDefs.Choices; i++)
+                for (int i = 0; i < 6 && _page * 6 + i < cards; i++)
                 {
-                    int map = MapDefs.Choice(_page * 6 + i);
-                    Thumb(MapDefs.Name(map), map, MapDefs.Selected == map, new Vector2((i % 3 - 1) * 235f, i < 3 ? 57f : -82f), 190f, () => MapDefs.Selected = map);
+                    var at = new Vector2((i % 3 - 1) * 235f, i < 3 ? 62f : -98f);
+                    int index = _page * 6 + i - 1;
+                    if (index < 0) { Random(at, 170f); continue; }
+                    int map = MapDefs.Choice(index);
+                    Thumb(MapDefs.Name(map), map, !MapDefs.Random && MapDefs.Selected == map, at, 170f, () => { MapDefs.Selected = map; MapDefs.Random = false; });
                 }
                 Choice("<", false, new Vector2(-430f, -12f), new Vector2(96f, 130f), 40, () => _page = (_page + pages - 1) % pages);
                 Choice(">", false, new Vector2(430f, -12f), new Vector2(96f, 130f), 40, () => _page = (_page + 1) % pages);
@@ -98,8 +102,8 @@ namespace Redes.Views.Screens
                 for (int i = 0; i < entries.Length; i++)
                 {
                     Ranking.Entry e = entries[i];
-                    text.Append(i + 1).Append(".   ").Append(e.name).Append("   ·   ").Append(e.kills).Append(" kills   ·   best streak ").Append(e.streak)
-                        .Append("   ·   ").Append(e.won == 1 ? "WON" : "-").Append("   ·   ").Append(System.DateTimeOffset.FromUnixTimeSeconds(e.at).ToString("yyyy-MM-dd")).Append('\n');
+                    text.Append(i + 1).Append(".   ").Append(e.name).Append("   ·   ").Append(e.kills).Append(" bajas   ·   mejor racha ").Append(e.streak)
+                        .Append("   ·   ").Append(e.won == 1 ? "GANÓ" : "-").Append("   ·   ").Append(System.DateTimeOffset.FromUnixTimeSeconds(e.at).ToString("yyyy-MM-dd")).Append('\n');
                 }
                 list.text = text.ToString();
             }));
@@ -111,7 +115,7 @@ namespace Redes.Views.Screens
             int deck = Modes.Survivor.SavedDeck, count = 0;
             for (int i = 0; i < Modes.Survivor.Cards; i++) count += (deck >> i) & 1;
             Label("TU MAZO", 34, new Vector2(0f, 255f), new Vector2(600f, 46f));
-            string note = count == 0 ? "Empty deck: any card can show up" : count < Modes.Survivor.DeckMin ? $"{count}/{Modes.Survivor.DeckSize} · pick at least {Modes.Survivor.DeckMin}" : $"{count}/{Modes.Survivor.DeckSize} cards";
+            string note = count == 0 ? "Mazo vacío: puede salir cualquiera" : count < Modes.Survivor.DeckMin ? $"{count}/{Modes.Survivor.DeckSize} · elige al menos {Modes.Survivor.DeckMin}" : $"{count}/{Modes.Survivor.DeckSize} cartas";
             Label(note, 20, new Vector2(0f, 212f), new Vector2(900f, 28f), UiKit.Soft);
             for (int i = 0; i < Modes.Survivor.Cards; i++)
             {
@@ -137,14 +141,23 @@ namespace Redes.Views.Screens
         private void Choice(string text, bool chosen, Vector2 position, Vector2 size, int fontSize, Action onClick) =>
             UiKit.TextButton(_panel, text, chosen, position, size, fontSize, () => { onClick(); _menu.Render(); });
 
+        private void Random(Vector2 position, float width)
+        {
+            float picture = (width - 12f) * 3f / 4f;
+            var card = UiKit.Button(_panel, MapDefs.Random ? UiKit.Accent : UiKit.Card, position, new Vector2(width, picture + 34f), () => { MapDefs.Random = true; _menu.Render(); }, "RandomMap");
+            UiKit.Box(card.transform, UiKit.Ink, new Vector2(0f, 11f), new Vector2(width - 12f, picture));
+            UiKit.Label(card.transform, "?", 74, new Vector2(0f, 11f), new Vector2(width, picture), UiKit.Soft);
+            UiKit.Label(card.transform, "ALEATORIO", 17, new Vector2(0f, -picture / 2f - 4f), new Vector2(width, 26f));
+        }
+
         private void Thumb(string name, int map, bool chosen, Vector2 position, float width, Action onClick)
         {
-            float picture = (width - 12f) * 9f / 16f;
+            float picture = (width - 12f) * 3f / 4f;
             var card = UiKit.Button(_panel, chosen ? UiKit.Accent : UiKit.Card, position, new Vector2(width, picture + 34f), () => { onClick(); _menu.Render(); });
             var image = new GameObject("Thumb", typeof(RawImage)).GetComponent<RawImage>();
             image.transform.SetParent(card.transform, false);
             image.raycastTarget = false;
-            image.texture = MapCatalog.Is(map) ? MapCatalog.Picture(map) : Resources.Load<Texture2D>("Thumbs/map" + map);
+            image.texture = Resources.Load<Texture2D>("Thumbs/map" + map);
             image.rectTransform.sizeDelta = new Vector2(width - 12f, picture);
             image.rectTransform.anchoredPosition = new Vector2(0f, 11f);
             TextFit.OneLine(UiKit.Label(card.transform, name, 17, new Vector2(0f, -picture / 2f - 4f), new Vector2(width, 26f)), name, 17);

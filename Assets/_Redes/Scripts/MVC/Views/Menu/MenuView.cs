@@ -13,15 +13,15 @@ namespace Redes.Views
         private MenuController _menu;
         private Image _shade;
         private RectTransform _panel;
-        private GameObject _popup;
+        private Text _note;
+        private float _noteSince;
         private MenuStep _shown;
         private float _since;
 
         private readonly Dictionary<MenuStep, IMenuScreen> _screens = new Dictionary<MenuStep, IMenuScreen>
         {
             { MenuStep.Color, new ColorScreen() }, { MenuStep.Home, new HomeScreen() }, { MenuStep.Play, new PlayScreen() },
-            { MenuStep.Online, new OnlineScreen() }, { MenuStep.Rooms, new RoomsScreen() }, { MenuStep.Split, new SplitChoiceScreen() },
-            { MenuStep.Mode, new ModeScreen() }, { MenuStep.Setup, new SetupScreen() }, { MenuStep.Waiting, new WaitingScreen() }
+            { MenuStep.Online, new OnlineScreen() }, { MenuStep.Rooms, new RoomsScreen() }, { MenuStep.Mode, new ModeScreen() }, { MenuStep.Setup, new SetupScreen() }, { MenuStep.Waiting, new WaitingScreen() }
         };
 
         public bool Visible => gameObject.activeSelf;
@@ -67,23 +67,25 @@ namespace Redes.Views
             if (_menu.CanGoBack) UiKit.TextButton(_panel, "ATRÁS", false, new Vector2(-400f, -255f), new Vector2(170f, 60f), 24, _menu.Back);
         }
 
-        /// <summary>Aviso que tapa la pantalla hasta que se acepta.</summary>
-        public void Popup(string message)
+        /// <summary>Aviso corto en rojo, abajo, que late y se apaga solo. No tapa ni bloquea nada.</summary>
+        public void Flash(string message)
         {
             Dismiss();
-            var veil = UiKit.Box(transform, new Color(0f, 0f, 0f, 0.7f), Vector2.zero, Vector2.zero, "Popup");
-            UiKit.Stretch(veil.rectTransform);
-            veil.raycastTarget = true;
-            var box = UiKit.Box(veil.transform, UiKit.Card, Vector2.zero, new Vector2(560f, 260f));
-            UiKit.Label(box.transform, message, 28, new Vector2(0f, 40f), new Vector2(520f, 140f));
-            UiKit.TextButton(box.transform, "ENTENDIDO", true, new Vector2(0f, -75f), new Vector2(280f, 70f), 26, Dismiss);
-            _popup = veil.gameObject;
+            _note = UiKit.Label(transform, message, 22, new Vector2(0f, -235f), new Vector2(700f, 40f), new Color(1f, 0.25f, 0.22f));
+            _note.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2f, -2f);
+            _noteSince = Time.unscaledTime;
         }
 
-        private void Dismiss() { if (_popup != null) Destroy(_popup); _popup = null; }
+        private void Dismiss() { if (_note != null) Destroy(_note.gameObject); _note = null; }
 
         private void Update()
         {
+            if (_note != null)
+            {
+                float age = Time.unscaledTime - _noteSince;
+                _note.rectTransform.localScale = Vector3.one * (1f + Mathf.Max(0f, 0.35f - age) * 1.2f + Mathf.Sin(age * 14f) * 0.04f);
+                if (age > 2.2f) Dismiss();
+            }
             if (_panel.localScale.x < 1f) _panel.localScale = Vector3.one * Mathf.Lerp(0.95f, 1f, (Time.unscaledTime - _since) / 0.16f);
         }
     }

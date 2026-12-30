@@ -48,8 +48,8 @@ async function player(name, query) {
 }
 const click = async (p, x, y, wait = 1500) => { await p.page.mouse.click(x, y); await sleep(wait); };
 // El menu por pasos (1280x720). Jugar > En linea > Crear o Unirse; el anfitrion despues elige modo y mapa.
-async function createRoom(p) { await click(p, 868, 468); await click(p, 268, 468); await click(p, 388, 468); }
-async function openRooms(p, wait = 8000) { await click(p, 868, 468); await click(p, 268, 468); await click(p, 892, 468, wait); }
+async function createRoom(p) { await click(p, 412, 468); await click(p, 436, 468); await click(p, 388, 468); }
+async function openRooms(p, wait = 8000) { await click(p, 412, 468); await click(p, 436, 468); await click(p, 892, 468, wait); }
 const joinFirst = (p, wait = 1500) => click(p, 640, 192, wait);
 async function startMatch(p) {
   await click(p, 1036, 660);                  // SIGUIENTE

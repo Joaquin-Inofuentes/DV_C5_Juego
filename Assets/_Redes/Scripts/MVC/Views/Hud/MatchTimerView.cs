@@ -49,17 +49,17 @@ namespace Redes.Views
             switch (phase)
             {
                 case MatchPhase.WaitingForPlayers:
-                    Apply(0f, WaitingColor, "--", "WAITING FOR PLAYERS");
+                    Apply(0f, WaitingColor, "--", "ESPERANDO JUGADORES");
                     break;
                 case MatchPhase.Countdown:
-                    Apply(progress, CountdownColor, Mathf.CeilToInt(remainingSeconds).ToString(), "GET READY");
+                    Apply(progress, CountdownColor, Mathf.CeilToInt(remainingSeconds).ToString(), "PREPÁRATE");
                     break;
                 case MatchPhase.Playing:
                     Apply(progress, remainingSeconds <= UrgentSeconds ? UrgentColor : PlayingColor,
-                        $"{seconds / 60}:{seconds % 60:00}", "TIME");
+                        $"{seconds / 60}:{seconds % 60:00}", "TIEMPO");
                     break;
                 default:
-                    Apply(1f, FinishedColor, "0", "TIME");
+                    Apply(1f, FinishedColor, "0", "TIEMPO");
                     break;
             }
         }

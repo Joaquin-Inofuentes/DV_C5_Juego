@@ -5,7 +5,7 @@ namespace Redes.Core
     /// <summary>El color propio de cada persona: se elige al entrar, pinta brazos y cabeza y le da nombre.</summary>
     public static class Hues
     {
-        public static readonly string[] Names = { "YELLOW", "BLUE", "RED", "GREEN", "PURPLE", "CYAN", "ORANGE", "WHITE" };
+        public static readonly string[] Names = { "AMARILLO", "AZUL", "ROJO", "VERDE", "VIOLETA", "CELESTE", "NARANJA", "BLANCO" };
         private static readonly Color[] Colors =
         {
             new Color(1f, 0.92f, 0f), new Color(0.05f, 0.3f, 1f), new Color(1f, 0.04f, 0.02f), new Color(0.05f, 0.85f, 0.1f),

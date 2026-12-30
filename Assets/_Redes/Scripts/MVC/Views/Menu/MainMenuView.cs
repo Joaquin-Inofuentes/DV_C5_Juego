@@ -14,7 +14,7 @@ namespace Redes.Views
             if (_playButton != null) _playButton.gameObject.SetActive(false);
             if (_quitButton != null) _quitButton.gameObject.SetActive(false);
             foreach (Text text in GetComponentsInChildren<Text>(true))
-                if (text.text.Contains("Split screen")) text.gameObject.SetActive(false);   // ahora se elige con botones
+                if (text.text.Contains("Pantalla dividida")) text.gameObject.SetActive(false);   // ahora se elige con botones
         }
 
         public void SetVisible(bool visible) => gameObject.SetActive(visible);

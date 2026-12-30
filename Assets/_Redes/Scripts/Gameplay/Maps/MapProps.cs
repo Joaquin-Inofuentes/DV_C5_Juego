@@ -74,61 +74,32 @@ namespace Redes.Maps
             }
 
             bool night = MapCatalog.IsNight(id);
-            for (int i = 0; i < 7; i++)   // cajas, a veces apiladas
+            // Destruibles: aqui solo cuantos, donde y con que reglas; como se ven lo dice PropCatalog (se puede cambiar).
+            void Scatter(MapProp.Sort sort, int count, float room, float radius, float height, bool block, int health)
             {
-                if (!Spot(out Vector3 at, 1.1f)) continue;
-                var k = new MeshKit();
-                Crate(k, 0f, i % 3 == 0 ? Pastel.Butter : Pastel.Tan);
-                if (i % 3 == 0) Crate(k, 1.15f, Pastel.Peach);
-                GameObject go = Make(k, "Crate", at, random.Next(0, 90));
-                Solid(go, 0.62f, i % 3 == 0 ? 2.3f : 1.2f, true);
-                Breakable(go, MapProp.Sort.Crate, 60);
+                for (int i = 0; i < count; i++)
+                {
+                    if (!Spot(out Vector3 at, room)) continue;
+                    int pick = i + id * 3;
+                    Props.PropSkin skin = Props.PropCatalog.Pick(sort, pick);
+                    var k = new MeshKit();
+                    skin.Build(k, pick);
+                    GameObject go = Make(k, sort.ToString(), at, sort == MapProp.Sort.Crate ? random.Next(0, 90) : i * 60);
+                    Solid(go, radius, height, block);
+                    Breakable(go, sort, health);
+                    skin.Dress(go, pick);
+                    if (sort != MapProp.Sort.Lamp) continue;
+                    new MeshKit().Round(new Vector3(0f, 2.75f, 0f), new Vector3(0.6f, 0.4f, 0.6f), Pastel.White, 0.16f)
+                        .Build("Bulb", go.transform, MeshKit.Glow(night ? new Color(1f, 0.85f, 0.5f) : new Color(0.55f, 0.45f, 0.2f)));
+                    LightRig rig = director.GetComponent<LightRig>();
+                    if (rig != null) rig.AddLamp(go.transform);
+                }
             }
-            for (int i = 0; i < 6; i++)   // macetas con flor
-            {
-                if (!Spot(out Vector3 at, 0.8f)) continue;
-                var k = new MeshKit();
-                k.Tube(Vector3.zero, new Vector3(0f, 0.7f, 0f), 0.34f, 0.5f, i % 2 == 0 ? Pastel.Coral : Pastel.Teal, 10);
-                k.Tube(new Vector3(0f, 0.68f, 0f), new Vector3(0f, 0.82f, 0f), 0.56f, 0.56f, Pastel.Cream, 10);
-                k.Ball(new Vector3(0f, 0.95f, 0f), new Vector3(0.44f, 0.38f, 0.44f), Pastel.Leaf);
-                for (int f = 0; f < 4; f++)
-                    k.Ball(new Vector3(Mathf.Cos(f * 1.7f) * 0.3f, 1.25f + f % 2 * 0.12f, Mathf.Sin(f * 1.7f) * 0.3f), Vector3.one * 0.14f, f % 2 == 0 ? Pastel.Pink : Pastel.Lemon);
-                GameObject go = Make(k, "Pot", at, i * 60);
-                Solid(go, 0.45f, 1.4f, false);
-                Breakable(go, MapProp.Sort.Pot, 20);
-            }
-            int[] balloons = { Pastel.Pink, Pastel.Sky, Pastel.Lemon, Pastel.Mint, Pastel.Lavender, Pastel.Orange };
-            for (int i = 0; i < 6; i++)   // globos: se revientan de un tiro o al tocarlos
-            {
-                if (!Spot(out Vector3 at, 0.8f)) continue;
-                var k = new MeshKit();
-                k.Tube(Vector3.zero, new Vector3(0f, 1.5f, 0f), 0.02f, 0.02f, Pastel.Snow, 4);
-                k.Ball(new Vector3(0f, 2.1f, 0f), new Vector3(0.55f, 0.66f, 0.55f), balloons[i]);
-                k.Ball(new Vector3(-0.18f, 2.38f, -0.4f), new Vector3(0.12f, 0.16f, 0.08f), Pastel.Snow);
-                k.Tube(new Vector3(0f, 1.4f, 0f), new Vector3(0f, 1.52f, 0f), 0.14f, 0.04f, balloons[i], 6);
-                k.Round(new Vector3(0f, 0.1f, 0f), new Vector3(0.36f, 0.2f, 0.36f), Pastel.Slate, 0.08f);
-                GameObject go = Make(k, "Balloon", at, 0f);
-                Solid(go, 0.5f, 2.8f, false);
-                go.GetComponent<CapsuleCollider>().isTrigger = false;
-                Breakable(go, MapProp.Sort.Balloon, 1);
-                go.GetComponent<Wobble>().Sway = 5f;
-            }
-            for (int i = 0; i < (night ? 8 : 4); i++)   // faroles
-            {
-                if (!Spot(out Vector3 at, 0.8f)) continue;
-                var k = new MeshKit();
-                k.Tube(Vector3.zero, new Vector3(0f, 0.25f, 0f), 0.42f, 0.3f, Pastel.Navy, 8);
-                k.Tube(new Vector3(0f, 0.2f, 0f), new Vector3(0f, 2.5f, 0f), 0.09f, 0.07f, Pastel.Slate, 6);
-                k.Round(new Vector3(0f, 2.75f, 0f), new Vector3(0.55f, 0.55f, 0.55f), Pastel.Lemon, 0.18f);
-                k.Tube(new Vector3(0f, 3f, 0f), new Vector3(0f, 3.28f, 0f), 0.46f, 0.08f, Pastel.Berry, 8);
-                GameObject go = Make(k, "Lamp", at, 0f);
-                Solid(go, 0.3f, 3f, true);
-                var bulb = new MeshKit().Round(new Vector3(0f, 2.75f, 0f), new Vector3(0.6f, 0.4f, 0.6f), Pastel.White, 0.16f)
-                    .Build("Bulb", go.transform, MeshKit.Glow(night ? new Color(1f, 0.85f, 0.5f) : new Color(0.55f, 0.45f, 0.2f)));
-                Breakable(go, MapProp.Sort.Lamp, 30);
-                LightRig rig = director.GetComponent<LightRig>();
-                if (rig != null) rig.AddLamp(go.transform);
-            }
+            Scatter(MapProp.Sort.Tower, 3, 1.5f, 0.55f, 3.7f, true, 90);   // primero: son las que mas lugar necesitan
+            Scatter(MapProp.Sort.Crate, 7, 1.1f, 0.62f, 1.6f, true, 60);
+            Scatter(MapProp.Sort.Pot, 6, 0.8f, 0.45f, 1.4f, false, 20);
+            Scatter(MapProp.Sort.Balloon, 6, 0.8f, 0.5f, 2.8f, false, 1);
+            Scatter(MapProp.Sort.Lamp, night ? 8 : 4, 0.8f, 0.3f, 3f, true, 30);
             for (int i = 0; i < 4; i++)   // honguitos de goma: rebotan al recibir un golpe
             {
                 if (!Spot(out Vector3 at, 1.2f)) continue;
@@ -157,20 +128,10 @@ namespace Redes.Maps
             {
                 if (!Spot(out Vector3 at, 0.8f)) continue;
                 var k = new MeshKit();
-                k.Ball(Vector3.zero, Vector3.one * 0.55f, balloons[(i * 2 + 1) % 6], -1f, 12, 8);
+                k.Ball(Vector3.zero, Vector3.one * 0.55f, new[] { Pastel.Pink, Pastel.Sky, Pastel.Lemon, Pastel.Mint, Pastel.Lavender, Pastel.Orange }[(i * 2 + 1) % 6], -1f, 12, 8);
                 k.Ball(new Vector3(0f, 0.04f, 0f), new Vector3(0.57f, 0.14f, 0.57f), Pastel.Snow, -1f, 12, 4);
                 GameObject go = Make(k, "Ball", at + Vector3.up * 0.55f, 0f);
                 go.AddComponent<KickBall>().Radius = 0.55f;
-            }
-        }
-
-        private static void Crate(MeshKit k, float y, int wood)
-        {
-            k.Round(new Vector3(0f, y + 0.57f, 0f), new Vector3(1.12f, 1.12f, 1.12f), wood, 0.12f);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                k.Round(new Vector3(0f, y + 0.57f + s * 0.45f, 0f), new Vector3(1.2f, 0.16f, 1.2f), Pastel.Cocoa, 0.05f);
-                k.Round(new Vector3(s * 0.45f, y + 0.57f, 0f), new Vector3(0.16f, 1.2f, 1.2f), Pastel.Cocoa, 0.05f);
             }
         }
     }
@@ -178,7 +139,7 @@ namespace Redes.Maps
     /// <summary>Un objeto rompible del mapa.</summary>
     public class MapProp : MonoBehaviour, IDamageable
     {
-        public enum Sort { Crate, Pot, Balloon, Lamp }
+        public enum Sort { Crate, Pot, Balloon, Lamp, Tower }
         public int Index, Health, FullHealth;
         public Sort Kind;
         public bool IsAlive { get; private set; } = true;
@@ -187,6 +148,7 @@ namespace Redes.Maps
         {
             if (!IsAlive) return;
             Health -= amount;
+            if (Kind == Sort.Tower) MapDirector.Instance?.Zap(this);
             if (Health <= 0) MapDirector.Instance?.BreakProp(Index);
         }
 

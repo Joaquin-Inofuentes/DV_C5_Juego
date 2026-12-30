@@ -20,10 +20,10 @@ namespace Redes.Views.Screens
                 bool taken = (menu.TakenColors & (1 << i)) != 0;
                 var at = new Vector2((i % 4 - 1.5f) * 215f, i < 4 ? 65f : -115f);
                 if (i == Hues.Saved && !taken) UiKit.Box(panel, Color.white, at, new Vector2(204f, 164f));
-                Color color = taken ? Color.Lerp(Hues.Of(i), new Color(0.25f, 0.27f, 0.32f), 0.82f) : Hues.Of(i);
+                Color color = taken ? Color.Lerp(Hues.Of(i), new Color(0.2f, 0.22f, 0.27f), 0.86f) : Hues.Of(i);
                 var button = UiKit.Button(panel, color, at, new Vector2(192f, 152f), () => menu.PickColor(hue), "Color" + i);
                 bool dark = !taken && (i == 0 || i == 3 || i == 5 || i == 7);
-                UiKit.Label(button.transform, taken ? Names[i] + "\nOCUPADO" : Names[i], 27, Vector2.zero, new Vector2(190f, 80f), dark ? Color.black : Color.white);
+                UiKit.Label(button.transform, Names[i], 27, Vector2.zero, new Vector2(190f, 80f), taken ? new Color(1f, 1f, 1f, 0.25f) : dark ? Color.black : Color.white);
             }
         }
     }

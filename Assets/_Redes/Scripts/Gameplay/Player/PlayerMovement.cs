@@ -108,11 +108,12 @@ namespace Redes.Player
                         moveVelocity = Vector3.MoveTowards(current, moveVelocity, IceGrip * Runner.DeltaTime);
                     }
                     wind = map.Wind();
+                    if (map.Weather != null) moveVelocity = map.Weather.Water(transform.position, moveVelocity);
                 }
 
                 if (MatchSetup.Zombies)
                 {
-                    if (_self.HeldBy != 0) moveVelocity = _self.Pull;   // lo tienen agarrado: va adonde lo llevan
+                    if (_self.HeldBy != 0) { }   // agarrado: se resuelve abajo
                     else if (_self.Infected > 0) moveVelocity = _self.DashTimer.ExpiredOrNotRunning(Runner) ? moveVelocity * Modes.Versus.Speed(_self.Infected) : _self.Dash;
                     else
                     {
@@ -122,6 +123,7 @@ namespace Redes.Player
                     }
                 }
 
+                if (_self.HeldBy != 0) moveVelocity = _self.Pull;   // lo tienen agarrado (zombie o tornado): va adonde lo llevan
                 Vector3 own = moveVelocity;   // lo que camina, sin el empuje del viento
                 moveVelocity += wind;
 

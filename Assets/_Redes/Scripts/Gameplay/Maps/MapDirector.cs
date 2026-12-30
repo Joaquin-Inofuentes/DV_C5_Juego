@@ -24,6 +24,7 @@ namespace Redes.Maps
 
         public MapId Id { get; private set; }
         public MatchNetworkController Match => _match;
+        public Weather Weather { get; private set; }
         public bool Slippery => Id == MapId.FrozenLake || MapCatalog.HazardOf((int)Id) == MapHazard.Ice;
         private bool Windy => Id == MapId.FrozenLake || MapCatalog.HazardOf((int)Id) == MapHazard.Blizzard;
 
@@ -58,6 +59,7 @@ namespace Redes.Maps
             Instance._center = MapDefs.Center(id);
             Redes.Art.LightRig.Create(go, Instance._center, MapCatalog.IsNight((int)id));
             Instance.Build();
+            Instance.Weather = Weather.Create(Instance, Instance._center);
             MapProps.Build(Instance, Instance._center, Instance._props);
             foreach (var _ in Instance._props) Instance._propBack.Add(0f);
             go.AddComponent<PickupView>().Bind(match);
@@ -98,31 +100,6 @@ namespace Redes.Maps
             Solid(x, z, w, d, Mathf.Max(h, 2f));
         }
 
-        /// <summary>Matitas, piedritas y flores chatas sobre el piso: detalle que no tapa ni estorba.</summary>
-        private void Sprinkle(MeshKit kit, int floor)
-        {
-            var random = new System.Random((int)Id * 57 + 3);
-            bool grass = floor == Redes.Art.Pastel.Grass || floor == Redes.Art.Pastel.Moss || floor == Redes.Art.Pastel.Leaf || floor == Redes.Art.Pastel.Lime;
-            bool snow = floor == Redes.Art.Pastel.Snow || floor == Redes.Art.Pastel.Ice;
-            int[] blooms = { Redes.Art.Pastel.Pink, Redes.Art.Pastel.Lemon, Redes.Art.Pastel.Snow, Redes.Art.Pastel.Periwinkle };
-            for (int i = 0; i < 70; i++)
-            {
-                Vector3 at = At(random.Next(-205, 206) / 10f, 0f, random.Next(-160, 161) / 10f);
-                if (grass)
-                {
-                    for (int b = -1; b <= 1; b++)
-                        kit.Tube(at + new Vector3(b * 0.14f, 0f, 0f), at + new Vector3(b * 0.26f, 0.34f - Mathf.Abs(b) * 0.1f, 0f), 0.07f, 0.01f, Redes.Art.Pastel.Lime, 4);
-                    if (i % 3 == 0) kit.Ball(at + new Vector3(0.35f, 0.08f, 0.2f), Vector3.one * 0.13f, blooms[i % 4], 0f, 6, 2);
-                }
-                else
-                {
-                    int stone = snow ? Redes.Art.Pastel.Snow : i % 2 == 0 ? Redes.Art.Pastel.Pebble : Redes.Art.Pastel.Stone;
-                    kit.Ball(at, new Vector3(0.22f, 0.13f, 0.18f) * (1f + i % 3 * 0.35f), stone, 0f, 7, 2);
-                    if (i % 4 == 0) kit.Ball(at + new Vector3(0.3f, 0f, 0.14f), new Vector3(0.12f, 0.08f, 0.11f), stone, 0f, 6, 2);
-                }
-            }
-        }
-
         private void Build()
         {
             if (Id == MapId.City) return;
@@ -144,16 +121,10 @@ namespace Redes.Maps
                 floor = theme.Floor; detail = theme.Detail; wall = theme.Wall;
             }
 
-            // Piso en baldosas de dos tonos (se nota el movimiento) y un borde que sigue hasta fuera de camara.
-            kit.Box(At(0f, -0.6f, 0f), new Vector3(180f, 1f, 140f), Color.Lerp(wall, Color.black, 0.45f));
-            int tile = Redes.Art.Pastel.Nearest(floor), other = Redes.Art.Pastel.Nearest(detail);
-            // Piso apagado (parte baja de la muestra): soldados y cajas, mas claros y con borde, resaltan encima.
-            float second = tile == other ? 0f : 0.14f;
-            for (int i = 0; i < 11; i++)
-                for (int j = 0; j < 9; j++)
-                    kit.Round(At(-20f + i * 4f, -0.1f, j == 8 ? 15.5f : -16f + j * 4f), new Vector3(3.96f, 0.2f, j == 8 ? 2.96f : 3.96f),
-                              (i + j) % 2 == 0 ? tile : other, 0.07f, default, (i + j) % 2 == 0 ? 0.14f : second);
-            Sprinkle(kit, tile);
+            // Piso liso de un solo color, siempre oscuro y apagado: es lo que hace que soldados y objetos resalten.
+            int tile = Redes.Art.Pastel.Ground(floor);
+            kit.Round(At(0f, -0.6f, 0f), new Vector3(180f, 1f, 140f), tile, 0f, default, 0.05f);   // fuera del mapa, aun mas oscuro
+            kit.Round(At(0f, -0.06f, 0f), new Vector3(43.8f, 0.12f, 34f), tile, 0f);
             var ground = new GameObject("Ground").AddComponent<BoxCollider>();
             ground.transform.SetParent(transform, false);
             ground.transform.position = At(0f, -0.5f, 0f);
@@ -494,6 +465,7 @@ namespace Redes.Maps
             if (time > 0f) time += _match.Runner.LocalAlpha * _match.Runner.DeltaTime;
             else if (_drawn) return;   // termino la pelea: todo queda donde estaba
             _drawn |= time > 0f;
+            if (Weather != null && time > 0f) Weather.Draw(time);
             if (_train != null)
             {
                 float x = TrainX(time, out bool warning, out float direction);
@@ -525,6 +497,7 @@ namespace Redes.Maps
 
             if (_match == null || _match.Object == null || !_match.Object.IsValid) return;
             if (_barrels.Count > 0) ShowBarrels(_match.BarrelsDown);
+            ShowZaps();
             if (_match.PropsDown != _shownProps)
             {
                 _shownProps = _match.PropsDown;
@@ -642,6 +615,7 @@ namespace Redes.Maps
                     _match.BarrelsDown &= ~(1 << i);
 
             TrainCrush(time);
+            if (Weather != null) Weather.HostTick(time, deltaTime);
 
             foreach (NetworkPlayer p in PlayerRegistry.All)
             {
@@ -693,6 +667,75 @@ namespace Redes.Maps
                 foreach (MapProp prop in _props)
                     if (prop.IsAlive && (prop.transform.position - car).sqrMagnitude < 5f) BreakProp(prop.Index);
             }
+        }
+
+        // ---- torres electricas ----
+        private const int Towers = 4;
+        private readonly Dictionary<MapProp, float> _zapped = new Dictionary<MapProp, float>();
+        private readonly int[] _zapsSeen = new int[Towers];
+
+        private int TowerNumber(MapProp tower)
+        {
+            int n = 0;
+            foreach (MapProp prop in _props)
+            {
+                if (prop == tower) return n;
+                if (prop.Kind == MapProp.Sort.Tower) n++;
+            }
+            return -1;
+        }
+
+        /// <summary>Hacia donde salta el rayo numero i de la descarga: igual en todos los equipos.</summary>
+        private static Vector3 ZapEnd(MapProp tower, int count, int i)
+        {
+            var random = new System.Random(tower.Index * 131 + count * 17 + i);
+            float angle = (float)random.NextDouble() * Mathf.PI * 2f, far = 3f + (float)random.NextDouble() * 4f;
+            return tower.transform.position + new Vector3(Mathf.Cos(angle) * far, 0f, Mathf.Sin(angle) * far);
+        }
+
+        /// <summary>Host: la torre recibio un golpe y descarga tres rayos alrededor.</summary>
+        public void Zap(MapProp tower)
+        {
+            int n = TowerNumber(tower);
+            if (_match == null || !_match.Object.HasStateAuthority || n < 0 || n >= Towers) return;
+            if (_zapped.TryGetValue(tower, out float until) && Time.time < until) return;
+            _zapped[tower] = Time.time + 1.1f;
+            int count = _match.Zaps[n] + 1;
+            _match.Zaps.Set(n, count);
+            for (int i = 0; i < 3; i++) Blast(ZapEnd(tower, count, i), 1.6f, 22, -1);
+        }
+
+        private void ShowZaps()
+        {
+            int n = 0;
+            foreach (MapProp prop in _props)
+            {
+                if (prop.Kind != MapProp.Sort.Tower || n >= Towers) continue;
+                int count = _match.Zaps[n];
+                if (count != _zapsSeen[n])
+                {
+                    _zapsSeen[n] = count;
+                    Vector3 top = prop.transform.position + Vector3.up * 3.65f;
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector3 end = ZapEnd(prop, count, i);
+                        Bolts.Draw(top, end, 0.3f, 0.3f);
+                        Fx.Sparks(end + Vector3.up * 0.3f, new Color(0.7f, 0.9f, 1f), 18);
+                        Fx.Ring(end, new Color(0.6f, 0.85f, 1f, 0.8f), 3f, 0.3f);
+                    }
+                    Redes.Art.LightRig.Flash(prop.transform.position, 9f, new Color(0.7f, 1f, 1.5f), 0.25f);
+                }
+                n++;
+            }
+        }
+
+        /// <summary>El tornado destroza lo que encuentra a su paso.</summary>
+        public void Wreck(Vector3 at, float radius)
+        {
+            foreach (ExplosiveBarrel barrel in _barrels)
+                if (barrel.IsAlive && (barrel.transform.position - at).sqrMagnitude < radius * radius) Detonate(barrel.Index);
+            foreach (MapProp prop in _props)
+                if (prop.IsAlive && (prop.transform.position - at).sqrMagnitude < radius * radius) BreakProp(prop.Index);
         }
 
         private bool Hurt(NetworkPlayer p, int damage, Vector3 direction, float immunity)

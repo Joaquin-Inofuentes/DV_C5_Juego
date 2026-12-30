@@ -17,17 +17,17 @@ namespace Redes.Views
 
         public void ShowHealth(int health)
         {
-            if (_healthText != null) _healthText.text = $"Health: {health}";
+            if (_healthText != null) _healthText.text = $"Vida: {health}";
         }
 
         public void ShowAmmo(int ammo, int magazineSize)
         {
-            if (_ammoText != null) _ammoText.text = $"Ammo: {ammo}/{magazineSize}";
+            if (_ammoText != null) _ammoText.text = $"Balas: {ammo}/{magazineSize}";
         }
 
         public void ShowState(string state)
         {
-            if (_stateText != null) _stateText.text = $"State: {state}";
+            if (_stateText != null) _stateText.text = $"Estado: {state}";
         }
 
         public void ShowReloadProgress(float progress)
@@ -43,7 +43,7 @@ namespace Redes.Views
             if (_crouchText == null) return;
 
             _crouchText.gameObject.SetActive(isCrouching);
-            _crouchText.text = "CROUCHING";
+            _crouchText.text = "AGACHADO";
         }
 
         /// <summary>De todo el HUD solo queda el reloj, en una esquina.</summary>
@@ -65,7 +65,7 @@ namespace Redes.Views
         /// <summary>Arriba a la derecha; en pantalla partida las esquinas son de los sticks y va sobre la linea divisoria.</summary>
         private static void InCorner(RectTransform rect)
         {
-            Vector2 corner = !Core.SplitScreen.Split ? Vector2.one : Core.SplitScreen.Stacked ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 1f);
+            Vector2 corner = !Core.SplitScreen.Split ? Vector2.one : new Vector2(0.5f, 1f);
             rect.anchorMin = rect.anchorMax = rect.pivot = corner;
             rect.anchoredPosition = new Vector2(corner.x > 0.9f ? -36f : 0f, corner.y > 0.9f ? -10f : 0f);
             rect.localScale = Vector3.one * 0.75f;

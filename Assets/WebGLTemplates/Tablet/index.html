@@ -40,7 +40,17 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 #cmd{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:none;gap:8px;z-index:7}
 #cmd button{font:700 14px sans-serif;color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:10px;background:rgba(16,21,31,.75);min-height:48px;padding:10px 14px;touch-action:manipulation;cursor:pointer}
 #cmd button.off{opacity:.4}
-#cmd button{width:96px;padding:4px;font-size:13px;line-height:1.2;white-space:pre-line}
+#cmd button.txt{width:104px}
+#cmd button{width:72px;padding:4px;font-size:13px;line-height:1.1;white-space:pre-line;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#cmd svg,#cmd small{pointer-events:none}
+.bite{position:fixed;top:0;height:100%;z-index:30;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle,rgba(120,0,0,.25),rgba(90,0,0,.85));touch-action:none;animation:biteflash .22s steps(2) infinite}
+.bite .turn{display:flex;flex-direction:column;align-items:center;gap:2vmin}
+.bite img{width:min(70vmin,520px);animation:bitejerk .31s linear infinite;pointer-events:none}
+.bite button{font:900 7vmin system-ui,sans-serif;color:#fff;background:#e11;border:1vmin solid #fff;border-radius:6vmin;padding:2vmin 7vmin;box-shadow:0 0 4vmin #ff0;animation:bitebeat .28s infinite alternate}
+.bite button small{display:block;font-size:3.4vmin}
+@keyframes bitejerk{0%{transform:translate(0,0) rotate(0)}15%{transform:translate(-4vmin,2vmin) rotate(-7deg)}35%{transform:translate(3vmin,-3vmin) rotate(5deg)}55%{transform:translate(-2vmin,-1vmin) rotate(-3deg)}75%{transform:translate(4vmin,2vmin) rotate(8deg)}100%{transform:translate(0,0) rotate(0)}}
+@keyframes bitebeat{to{transform:scale(1.12)}}
+@keyframes biteflash{to{filter:brightness(1.35)}}
 #rot{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;background:#10151f;color:#fff;font:700 22px sans-serif;text-align:center;padding-top:40vh}
 @media (orientation:portrait){.touch #rot{display:block}}
 /* Pantallas bajas: atras y opciones en columna para no tapar los botones del juego. */
@@ -51,13 +61,13 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 @media (max-width:900px){.touch #cmd{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 356px);min-width:216px;gap:6px}
 .touch #cmd button{width:68px;min-height:44px;font-size:11px}}
 </style></head><body>
-<div id="rot" onclick="this.remove()">&#8635; ROTATE YOUR DEVICE<br><small>Tap to continue anyway</small></div>
-<div id="cmd"><button data-bit="1">SOLDIER&#10;50</button><button data-bit="2">TANK&#10;140</button><button data-bit="4">ORDER&#10;CAPTURE</button><button data-bit="128">GRENADIER&#10;80</button><button data-bit="256">MEDIC&#10;70</button><button data-bit="32">KNIFE</button><button data-bit="512">TELEPORT</button></div>
-<div id="nav"><button id="back" aria-label="Back">&#8592;</button><button id="opts" aria-label="Options">&#9881;</button></div>
-<div id="credits" role="dialog" aria-label="Credits"><div>Creador Joaquin Inofuentes</div>
+<div id="rot" onclick="this.remove()">&#8635; GIRA TU DISPOSITIVO<br><small>Toca para seguir igual</small></div>
+<div id="cmd"></div>
+<div id="nav"><button id="back" aria-label="Volver">&#8592;</button><button id="opts" aria-label="Opciones">&#9881;</button></div>
+<div id="credits" role="dialog" aria-label="Créditos"><div>Creador Joaquin Inofuentes</div>
 <a href="https://wa.me/541123504349" target="_blank" rel="noopener">WHATSAPP +54 11 2350 4349</a><button id="credits-close">CERRAR</button></div>
-<div id="menu" role="dialog" aria-label="Menu"><div>MENU</div>
-<button data-do="resume">RESUME</button><button data-do="main">MAIN MENU</button><button data-do="full">FULL SCREEN</button><button data-do="sound">SOUND: ON</button><button data-do="music" id="music">MUSIC: ON</button></div>
+<div id="menu" role="dialog" aria-label="Menú"><div>MENÚ</div>
+<button data-do="resume">CONTINUAR</button><button data-do="main">MENÚ PRINCIPAL</button><button data-do="full">PANTALLA COMPLETA</button><button data-do="sound">SONIDO: SÍ</button><button data-do="music" id="music">MÚSICA: SÍ</button></div>
 <canvas id="unity" tabindex="-1"></canvas>
 <div class="zone" id="move"><div class="base"></div><div class="knob"></div></div>
 <div class="zone" id="fire"><div class="base"></div><div class="knob"></div></div>
@@ -228,14 +238,14 @@ document.getElementById('back').onclick = back;
 document.getElementById('opts').onclick = function () { if (menu.classList.contains('open')) closeMenu(); else openMenu(); };
 // La musica se apaga aparte de los efectos y queda recordada.
 function setMusic(off) {
-  window.musicOff = off; document.getElementById('music').textContent = 'MUSIC: ' + (off ? 'OFF' : 'ON');
+  window.musicOff = off; document.getElementById('music').textContent = 'MÚSICA: ' + (off ? 'NO' : 'SÍ');
   try { localStorage.setItem('musicOff', off ? '1' : ''); } catch (e) {}
 }
 try { setMusic(!!localStorage.getItem('musicOff')); } catch (e) {}
 menu.addEventListener('click', function (e) {
   var what = e.target.getAttribute('data-do'); if (!what) return;
   if (what === 'sound') {
-    muted = !muted; e.target.textContent = 'SOUND: ' + (muted ? 'OFF' : 'ON');
+    muted = !muted; e.target.textContent = 'SONIDO: ' + (muted ? 'NO' : 'SÍ');
     // Se baja la salida en vez de suspender el contexto: suspendido, Unity guarda cada sonido hasta que vuelva y no libera sus voces.
     buses.forEach(function (b, c) { b.out.gain.setTargetAtTime(muted ? 0 : LEVEL, c.currentTime, 0.03); });
     return;
@@ -249,28 +259,47 @@ menu.addEventListener('click', function (e) {
   }
 });
 
-// ---- mando del RTS: el bit queda puesto un momento para que lo lea el siguiente paso del juego ----
-var rtsButtons = document.getElementById('cmd').innerHTML, lastSpec = '';
-window.showCommands = function (v) {
-  var cmd = document.getElementById('cmd');
-  window.commandBits = 0; lastSpec = '';
-  cmd.innerHTML = rtsButtons; cmd.style.display = v ? 'flex' : 'none';
+// ---- botones de mando ----
+// "@nombre" se dibuja como icono (con su costo si lo tiene); cualquier otro texto se muestra tal cual.
+var S = 'fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+var ICONS = {
+  soldier: '<path ' + S + ' d="M7 14a9 9 0 0 1 18 0M5 14h22M11 15v3a5 5 0 0 0 10 0v-3M7 29c1-6 5-7 9-7s8 1 9 7"/>',
+  tank: '<path ' + S + ' d="M11 16v-5h9v5M20 13h10M4 16h22l3 6H3zM6 22h20a3 3 0 0 1 0 6H6a3 3 0 0 1 0-6z"/><path fill="#fff" d="M8 25a1.6 1.6 0 1 0 .1 0M16 25a1.6 1.6 0 1 0 .1 0M24 25a1.6 1.6 0 1 0 .1 0"/>',
+  shotgun: '<path ' + S + ' d="M3 12h22M3 16h22M25 11v6l5 3v6l-6-2-4-7M11 16v4h6v-4M5 6l2 2M12 4v3M19 6l-2 2"/>',
+  medic: '<rect x="4" y="4" width="24" height="24" rx="6" fill="#fff"/><path fill="#e8404a" d="M13 8h6v5h5v6h-5v5h-6v-5H8v-6h5z"/>',
+  knife: '<path ' + S + ' d="M27 4L12 17l4 4C24 16 27 10 27 4zM10 17l6 6M12 21l-7 7"/>',
+  teleport: '<path ' + S + ' d="M18 3L7 18h8l-2 11 11-15h-8z"/>'
 };
-window.tabletLabels = function (spec) {
-  if (spec === lastSpec) return;
-  lastSpec = spec;
+function paint(b, text) {
+  var m = /^@(\w+)\s*(.*)$/.exec(text);
+  if (!m || !ICONS[m[1]]) { b.textContent = text; b.className = 'txt'; return; }
+  b.innerHTML = '<svg viewBox="0 0 32 32" width="30" height="30">' + ICONS[m[1]] + '</svg>' + (m[2] ? '<small>' + m[2] + '</small>' : '');
+  b.setAttribute('aria-label', m[1]);
+}
+var RTS = '1:@soldier 50|2:@tank 140|128:@shotgun 80|256:@medic 70|32:@knife|512:@teleport', lastSpec = null;
+function fill(spec) {
   var cmd = document.getElementById('cmd');
   cmd.textContent = '';
   spec.split('|').forEach(function (item) {
     var cut = item.indexOf(':'); if (cut < 0) return;
     var b = document.createElement('button');
-    b.setAttribute('data-bit', item.slice(0, cut)); b.textContent = item.slice(cut + 1);
+    b.setAttribute('data-bit', item.slice(0, cut)); paint(b, item.slice(cut + 1));
     cmd.appendChild(b);
   });
+}
+window.showCommands = function (v) {
+  window.commandBits = 0; lastSpec = null;
+  fill(RTS); document.getElementById('cmd').style.display = v ? 'flex' : 'none';
+};
+window.tabletLabels = function (spec) {
+  if (spec === lastSpec) return;
+  lastSpec = spec;
+  fill(spec);
+  var cmd = document.getElementById('cmd');
   cmd.style.display = cmd.children.length ? 'flex' : 'none';
 };
 document.getElementById('cmd').addEventListener('pointerdown', function (e) {
-  var bit = +e.target.getAttribute('data-bit'); if (!bit) return;
+  var target = e.target.closest ? e.target.closest('button') : e.target, bit = target ? +target.getAttribute('data-bit') : 0; if (!bit) return;
   e.preventDefault(); if (queued.length < 4) queued.push(bit); if (!pumping) pump();
 });
 // Los toques rapidos se encolan: el juego solo cuenta el momento en que un boton pasa a apretado.
@@ -280,12 +309,32 @@ function pump() {
   pumping = true; window.commandBits |= bit;
   setTimeout(function () { window.commandBits &= ~bit; setTimeout(pump, 130); }, 130);
 }
-window.commandState = function (gold, army, order) {
+window.commandState = function (gold, army) {
   var b = document.getElementById('cmd').children;
+  if (b.length < 2) return;
   b[0].className = gold < 50 || army >= 12 ? 'off' : '';
   b[1].className = gold < 140 || army >= 12 ? 'off' : '';
-  var o = 'ORDER\n' + ['ATTACK', 'CAPTURE', 'FOLLOW ME'][order];
-  if (b[2].textContent !== o) b[2].textContent = o;
+};
+
+// ---- perro mordiendo: pantalla vibrante con boton para soltarse ----
+var bites = [null, null], biteTaps = [0, 0], biteSent = [0, 0];
+// Entre toque y toque se devuelve un 0: el juego cuenta pulsaciones, no botones mantenidos (aun con pocos cuadros).
+window.tabletBiteTap = function (slot) { if (biteSent[slot] || !biteTaps[slot]) { biteSent[slot] = 0; return 0; } biteTaps[slot]--; return (biteSent[slot] = 1); };
+window.tabletBite = function (slot, left, facing) {
+  var el = bites[slot];
+  if (left < 0) { if (el) el.remove(); bites[slot] = null; biteTaps[slot] = 0; return; }
+  if (!el) {
+    el = bites[slot] = document.createElement('div');
+    el.className = 'bite';
+    el.innerHTML = '<div class="turn"><img src="bite.png" alt="Un perro te muerde el brazo"><button>¡SOLTATE!<small></small></button></div>';
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); biteTaps[slot] = Math.min(8, biteTaps[slot] + 1); });
+    document.body.appendChild(el);
+  }
+  var split = facing !== 0;
+  el.style.left = split && slot === 1 ? '50%' : '0';
+  el.style.width = split ? '50%' : '100%';
+  el.firstChild.style.transform = 'rotate(' + (-facing) + 'deg)';
+  el.querySelector('small').textContent = 'toca rápido · faltan ' + left;
 };
 
 // ---- Unity ----

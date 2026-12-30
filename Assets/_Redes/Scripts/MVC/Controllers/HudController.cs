@@ -59,11 +59,11 @@ namespace Redes.Controllers
 
         private string ResolveStateLabel()
         {
-            if (IsValid(_localPlayer.Crouch) && _localPlayer.Crouch.IsCrouching) return "Crouching";
-            if (IsValid(_localPlayer.Ammo) && _localPlayer.Ammo.IsReloading) return "Reloading";
-            if (_localPlayer.Shooting != null && _localPlayer.Shooting.IsShooting) return "Shooting";
-            if (_localPlayer.Movement != null && _localPlayer.Movement.NetworkVelocity.sqrMagnitude > MovingSpeedThreshold) return "Moving";
-            return "Idle";
+            if (IsValid(_localPlayer.Crouch) && _localPlayer.Crouch.IsCrouching) return "Agachado";
+            if (IsValid(_localPlayer.Ammo) && _localPlayer.Ammo.IsReloading) return "Recargando";
+            if (_localPlayer.Shooting != null && _localPlayer.Shooting.IsShooting) return "Disparando";
+            if (_localPlayer.Movement != null && _localPlayer.Movement.NetworkVelocity.sqrMagnitude > MovingSpeedThreshold) return "Moviéndose";
+            return "Quieto";
         }
 
         private static bool IsValid(Fusion.NetworkBehaviour behaviour)

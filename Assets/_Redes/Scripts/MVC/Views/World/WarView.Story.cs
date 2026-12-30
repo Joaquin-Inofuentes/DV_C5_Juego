@@ -38,6 +38,7 @@ namespace Redes.Views
             {
                 case UnitType.Rifleman: Man(1f, dark, team); Box(0.4f, 0.95f, 0.6f, 0.12f, 0.16f, 1.7f, black); Box(0f, 1.75f, 0f, 0.65f, 0.18f, 0.65f, olive); break;
                 case UnitType.Grenadier: Man(1.3f, olive, team); for (int n = -1; n <= 1; n++) Box(n * 0.28f, 0.75f, 0.3f, 0.22f, 0.22f, 0.22f, black); Box(0.6f, 1.3f, 0.1f, 0.34f, 0.34f, 0.34f, yellow); break;
+                case UnitType.Shotgunner: Man(1.2f, team, skin); Box(0f, 1.8f, 0f, 0.66f, 0.2f, 0.66f, dark); Box(0.32f, 0.95f, 0.75f, 0.14f, 0.14f, 1.2f, black); Box(0.5f, 0.95f, 0.75f, 0.14f, 0.14f, 1.2f, black); Box(0.41f, 0.9f, 0.25f, 0.34f, 0.22f, 0.4f, new Color(0.45f, 0.28f, 0.16f)); for (int n = -1; n <= 1; n++) Box(n * 0.2f, 0.85f + n * 0.1f, 0.27f, 0.12f, 0.2f, 0.06f, new Color(0.9f, 0.2f, 0.2f)); break;
                 case UnitType.Medic: Man(1f, white, skin); Box(0f, 1.78f, 0f, 0.62f, 0.2f, 0.62f, white); Box(0f, 0.8f, 0.26f, 0.45f, 0.14f, 0.04f, Color.red); Box(0f, 0.8f, 0.26f, 0.14f, 0.45f, 0.04f, Color.red); Box(0f, 1.95f, 0f, 0.3f, 0.12f, 0.12f, team); break;
                 case UnitType.Kamikaze: Man(0.8f, team, skin); Box(0f, 0.75f, 0.35f, 0.75f, 0.45f, 0.3f, yellow); Box(0f, 0.75f, 0.52f, 0.16f, 0.16f, 0.06f, Color.red); Box(-0.5f, 1.2f, 0.2f, 0.16f, 0.16f, 0.9f, skin); Box(0.5f, 1.2f, 0.2f, 0.16f, 0.16f, 0.9f, skin); break;
                 case UnitType.Hound:

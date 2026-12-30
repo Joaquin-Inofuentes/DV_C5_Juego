@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Redes.Core;
+using Redes.Maps;
 using Redes.Models;
 using Redes.Photon;
 using Redes.Views;
@@ -119,26 +120,22 @@ namespace Redes.Controllers
         // ---- lo que se toca ----
         public void PickColor(int hue)
         {
-            if ((TakenColors & (1 << hue)) != 0) { _view.Popup("Ese color ya está ocupado.\nElige otro, por favor."); return; }
+            if ((TakenColors & (1 << hue)) != 0) { Refuse(); return; }
             Hues.Saved = hue;
             _colorChosen = true;
             if (_pendingRoom is { } room) { _pendingRoom = null; Enter(room); }
             else _model.Reset(MenuStep.Home);
         }
 
+        /// <summary>Color ocupado: suena el "no" y aparece el aviso chico en rojo; no tapa la pantalla.</summary>
+        private void Refuse() { _view.Flash("¡Color ocupado! Elige otro"); UiSounds.Fail(); }
+
         public void ChangeColor() => _model.Go(MenuStep.Color);
         public void Credits() => TouchSticks.Credits();
         public void Play() => _model.Go(MenuStep.Play);
         public void Online() => _model.Go(MenuStep.Online);
         public void Solo() { _style = Style.Solo; _model.Go(MenuStep.Mode); }
-        public void Split() => _model.Go(MenuStep.Split);
-
-        public void Divide(bool stacked)
-        {
-            SplitScreen.Stacked = stacked;
-            _style = Style.Split;
-            _model.Go(MenuStep.Mode);
-        }
+        public void Split() { _style = Style.Split; _model.Go(MenuStep.Mode); }
 
         public void CreateRoom() { _style = Style.Room; _flow.CreateRoom(); }
         public void BrowseRooms() { Status = "Buscando salas..."; _flow.OpenLobby(); }
@@ -149,7 +146,7 @@ namespace Redes.Controllers
             {
                 _pendingRoom = room;
                 _model.Go(MenuStep.Color);
-                _view.Popup("Tu color está ocupado en esa sala.\nElige otro.");
+                Refuse();
                 return;
             }
             Enter(room);
@@ -167,6 +164,8 @@ namespace Redes.Controllers
 
         public void StartMatch()
         {
+            // Mapa al azar: se sortea recien al empezar, asi "otra partida" desde el menu vuelve a sortear.
+            if (MapDefs.Random) MapDefs.Selected = MapDefs.Choice(UnityEngine.Random.Range(0, MapDefs.Choices));
             if (_style == Style.Room) { _view.SetVisible(false); _model.Reset(MenuStep.None); _flow.LaunchRoom(); }
             else if (_style == Style.Split) _flow.StartSplit();
             else _flow.StartBot();

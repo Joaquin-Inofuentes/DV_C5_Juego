@@ -76,13 +76,13 @@ namespace Redes.Views
             {
                 if (isReady)
                 {
-                    _labelText.text = "TELEPORT\n[SPACE]";
+                    _labelText.text = "TELETRANSP.\n[ESPACIO]";
                     _labelText.color = Color.white;
                 }
                 else
                 {
                     float remaining = (1f - progress) * Core.GameConstants.TELEPORT_COOLDOWN;
-                    _labelText.text = $"TELEPORT\n{Mathf.CeilToInt(remaining)}s";
+                    _labelText.text = $"TELETRANSP.\n{Mathf.CeilToInt(remaining)}s";
                     _labelText.color = new Color(0.7f, 0.85f, 1f);
                 }
             }

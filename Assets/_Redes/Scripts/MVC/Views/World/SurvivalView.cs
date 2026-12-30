@@ -23,7 +23,7 @@ namespace Redes.Views
         private readonly int[] _three = new int[3];
         private readonly StringBuilder _text = new StringBuilder(), _labels = new StringBuilder();
         private static Texture2D _hole;
-        private static readonly string[] ColorNames = { "<color=#4a80ff>BLUE</color>", "<color=#ff4a3a>RED</color>", "<color=#40e060>GREEN</color>", "<color=#ffd030>YELLOW</color>" };
+        private static readonly string[] ColorNames = { "<color=#4a80ff>AZUL</color>", "<color=#ff4a3a>ROJO</color>", "<color=#40e060>VERDE</color>", "<color=#ffd030>AMARILLO</color>" };
 
         public void Bind(MatchNetworkController match)
         {
@@ -116,6 +116,7 @@ namespace Redes.Views
             _gear.fontSize = touch ? 30 : 22;
             _center.rectTransform.anchoredPosition = new Vector2(0f, touch ? 140f : -150f);
             _center.fontSize = touch ? 32 : 26;
+            Bites(playing);
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 0.15f;
             if (!playing)
@@ -126,9 +127,9 @@ namespace Redes.Views
             if (me.Infected > 0)
             {
                 bool ready = me.AbilityTimer.ExpiredOrNotRunning(me.Runner);
-                _gear.text = "<color=#ff7060>INFECTED: " + Enemies.All[me.Infected].Name + "</color>\n" + (ready ? Versus.Ability(me.Infected) + " READY" : Versus.Ability(me.Infected) + "...");
-                _center.text = me.Health.IsAlive ? "" : "You will return as another infected";
-                _code.text = TouchSticks.Active ? "Right stick: " + Versus.Ability(me.Infected) : "Mouse click: " + Versus.Ability(me.Infected) + "  ·  claws are automatic";
+                _gear.text = "<color=#ff7060>INFECTADO: " + Enemies.All[me.Infected].Name + "</color>\n" + (ready ? Versus.Ability(me.Infected) + " LISTO" : Versus.Ability(me.Infected) + "...");
+                _center.text = me.Health.IsAlive ? "" : "Volverás como otro infectado";
+                _code.text = TouchSticks.Active ? "Stick derecho: " + Versus.Ability(me.Infected) : "Clic: " + Versus.Ability(me.Infected) + "  ·  las garras son automáticas";
                 TouchSticks.Labels("");
                 return;
             }
@@ -139,13 +140,37 @@ namespace Redes.Views
             Buttons(me, picking);
         }
 
+        private readonly bool[] _bitten = new bool[2];
+
+        /// <summary>La pantalla del mordisco, para cada persona de este equipo que tenga un perro encima.</summary>
+        private void Bites(bool playing)
+        {
+            var seen = new bool[2];
+            var all = Redes.Player.PlayerRegistry.All;
+            for (int i = 0; playing && i < all.Count; i++)
+            {
+                NetworkPlayer p = all[i];
+                if (p == null || p.Object == null || p.IsBot || !p.Object.HasInputAuthority || p.HeldBy <= 0 || !p.Health.IsAlive) continue;
+                int holder = p.HeldBy - 1;
+                if (holder >= Modes.Zombies.Slots || Modes.Enemies.All[_match.ZombieKinds[holder]].Trait != Modes.Trait.Bite) continue;
+                int slot = SplitScreen.Split ? SplitScreen.Slot(p.Object.InputAuthority, p.Runner) : 0;
+                seen[slot] = true;
+                TouchSticks.Bite(slot, Mathf.Max(0, Modes.Zombies.MashNeeded - p.Escape));
+            }
+            for (int slot = 0; slot < 2; slot++)
+            {
+                if (_bitten[slot] && !seen[slot]) TouchSticks.Bite(slot, -1);
+                _bitten[slot] = seen[slot];
+            }
+        }
+
         private void Gear(NetworkPlayer me)
         {
             _text.Clear();
             var item = (Item)me.Carried;
             var thing = (Throwable)me.Thrown;
-            _text.Append("<color=#ffd040>$ ").Append(me.Coins).Append("</color>   ").Append(MeleeWeapons.Of(me).Name).Append("\nITEM: ").Append(item == Item.None ? "-" : Survivor.Name(item));
-            _text.Append("\nTHROW: ").Append(thing == Throwable.None ? "-" : Survivor.Name(thing));
+            _text.Append("<color=#ffd040>$ ").Append(me.Coins).Append("</color>   ").Append(MeleeWeapons.Of(me).Name).Append("\nOBJETO: ").Append(item == Item.None ? "-" : Survivor.Name(item));
+            _text.Append("\nLANZAR: ").Append(thing == Throwable.None ? "-" : Survivor.Name(thing));
             if (me.ModBits != 0) _text.Append("\n<color=#80d0ff>").Append(Mods.List(me)).Append("</color>");
             if (me.Downs > 0) _text.Append("\n<color=#ff8070>TRAUMA ").Append(me.Downs).Append("/3</color>");
             if (_match.Rule > 0) _text.Append("\n<color=#d0a0ff>").Append(Zombies.RuleNames[_match.Rule]).Append("</color>");
@@ -154,33 +179,35 @@ namespace Redes.Views
 
         private void Center(NetworkPlayer me, bool picking)
         {
-            if (me.HeldBy != 0)
-                _center.text = "<color=#ff6050>GRABBED!</color>\n" + (TouchSticks.Active ? "Tap " + MeleeWeapons.Of(me).Name + " to struggle — your team can free you" : "Press F to struggle — your team can free you");
+            if (me.HeldBy > 0 && me.HeldBy <= Modes.Zombies.Slots && Modes.Enemies.All[_match.ZombieKinds[me.HeldBy - 1]].Trait == Modes.Trait.Bite)
+                _center.text = "";   // la pantalla del mordisco ya explica que hacer
+            else if (me.HeldBy != 0)
+                _center.text = "<color=#ff6050>¡ATRAPADO!</color>\n" + (TouchSticks.Active ? "Toca " + MeleeWeapons.Of(me).Name + " para forcejear — tu equipo puede soltarte" : "Pulsa F para forcejear — tu equipo puede soltarte");
             else if (picking)
             {
                 Survivor.Offer(_match.CardRound, me, _three);
-                _text.Clear().Append("CHOOSE A CARD").Append(TouchSticks.Active ? "" : "  (keys 1, 2, 3)");
+                _text.Clear().Append("ELIGE UNA CARTA").Append(TouchSticks.Active ? "" : "  (teclas 1, 2, 3)");
                 for (int i = 0; i < 3 && !TouchSticks.Active; i++) _text.Append("\n").Append(i + 1).Append(" · ").Append(Survivor.Name((Card)_three[i]));
                 _center.text = _text.ToString();
             }
             else if (_match.Refuge && !(TouchSticks.Active && _match.Elapsed < 6f)) Store(me);   /* en telefono, despues de la ayuda inicial */
-            else _center.text = me.Carrying ? "CARRYING FUEL — you cannot shoot" : "";
+            else _center.text = me.Carrying ? "LLEVAS COMBUSTIBLE — no puedes disparar" : "";
         }
 
         private bool Inside(NetworkPlayer me) => _match.Refuge && Vector3.Distance(me.transform.position, _match.RefugeSpot) < Zombies.RefugeRadius + 1f;
 
         private void Store(NetworkPlayer me)
         {
-            _text.Clear().Append("<color=#50ff90>SAFE ROOM  ").Append(Mathf.CeilToInt(_match.RefugeLeft)).Append("s</color>");
-            if (!Inside(me)) _text.Append("\nGo to the green zone to shop and heal");
+            _text.Clear().Append("<color=#50ff90>REFUGIO  ").Append(Mathf.CeilToInt(_match.RefugeLeft)).Append("s</color>");
+            if (!Inside(me)) _text.Append("\nVe a la zona verde para comprar y curarte");
             else
                 for (int i = 0; i < Shop.PageSize && !TouchSticks.Active; i++)
                 {
                     Good good = Shop.At(me.ShopPage, i);
                     int price = Shop.Price(good, me);
-                    _text.Append("\n").Append(i + 1).Append(" · ").Append(Shop.Name(good, me)).Append(price < 0 ? "  (owned)" : "  $" + price);
+                    _text.Append("\n").Append(i + 1).Append(" · ").Append(Shop.Name(good, me)).Append(price < 0 ? "  (ya lo tienes)" : "  $" + price);
                 }
-            _text.Append("\n").Append(TouchSticks.Active ? (me.Ready ? "Waiting for the team…" : "Tap READY to leave") : "4: more items · 5: " + (me.Ready ? "waiting for the team…" : "ready"));
+            _text.Append("\n").Append(TouchSticks.Active ? (me.Ready ? "Esperando al equipo…" : "Toca LISTO para salir") : "4: más objetos · 5: " + (me.Ready ? "esperando al equipo…" : "listo"));
             _center.text = _text.ToString();
         }
 
@@ -188,7 +215,7 @@ namespace Redes.Views
         {
             _code.text = "";
             if (MatchSetup.Active != Mode.Campaign || Campaign.At(_match.Level).Goal != Goal.Code) return;
-            _text.Clear().Append("ORDER:");
+            _text.Clear().Append("ORDEN:");
             for (int k = 0; k < 4; k++)
                 _text.Append(k < _match.PuzzleStep ? "  ✓" : "  " + ColorNames[Zombies.CodeColor(_match.PuzzleSeed, k)]);
             _code.text = _text.ToString();
@@ -199,7 +226,7 @@ namespace Redes.Views
             if (picking)
             {
                 Survivor.Offer(_match.CardRound, me, _three);
-                TouchSticks.Labels($"1:{Short(_three[0])}|2:{Short(_three[1])}|4:{Short(_three[2])}|32:{MeleeWeapons.Of(me).Name}|512:TELEPORT");
+                TouchSticks.Labels($"1:{Short(_three[0])}|2:{Short(_three[1])}|4:{Short(_three[2])}|32:{MeleeWeapons.Of(me).Name}|512:@teleport");
                 return;
             }
             if (Inside(me))
@@ -211,13 +238,13 @@ namespace Redes.Views
                     int price = Shop.Price(good, me);
                     _labels.Append(1 << i).Append(':').Append(Shop.Name(good, me)).Append(price < 0 ? "" : "\n$" + price).Append('|');
                 }
-                TouchSticks.Labels(_labels.Append("128:MORE|256:READY|32:" + MeleeWeapons.Of(me).Name + "|512:TELEPORT").ToString());
+                TouchSticks.Labels(_labels.Append("128:MÁS|256:LISTO|32:" + MeleeWeapons.Of(me).Name + "|512:@teleport").ToString());
                 return;
             }
             var item = (Item)me.Carried;
             var thing = (Throwable)me.Thrown;
             TouchSticks.Labels((item == Item.None ? "" : $"8:{Survivor.Name(item)}|") + (thing == Throwable.None ? "" : $"16:{Survivor.Name(thing)}|") +
-                "32:" + MeleeWeapons.Of(me).Name + "|512:TELEPORT|64:MARK" + (_match.Refuge ? "|256:READY" : ""));
+                "32:" + MeleeWeapons.Of(me).Name + "|512:@teleport|64:MARCAR" + (_match.Refuge ? "|256:LISTO" : ""));
         }
 
         private static string Short(int card)

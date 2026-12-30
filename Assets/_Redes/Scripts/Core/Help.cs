@@ -7,27 +7,27 @@ namespace Redes.Core
         {
             switch (mode)
             {
-                case Mode.Solo: return "Everyone for themselves: reach the kill target first.";
-                case Mode.Teams: return "BLUE vs RED: every kill scores for your team.";
-                case Mode.Flags: return "BLUE vs RED: bring the enemy flag to your base, 3 times.";
-                case Mode.Moba: return "Push with your creeps, break a tower and destroy the enemy base.";
-                case Mode.Rts: return Modes.Story.At(level) != null ? Modes.Story.At(level).Brief : "Stand on the circles to earn gold, then buy SOLDIERS and TANKS.";
-                case Mode.Escort: return "BLUE escorts the limo, RED stops it.";
-                case Mode.Versus: return "BLUE survives 4 minutes; RED plays the infected. Sides swap on rematch.";
-                case Mode.Survival: return "Survive the waves. Revive partners and free anyone who gets grabbed.";
+                case Mode.Solo: return "Todos contra todos: llega primero a la meta de bajas.";
+                case Mode.Teams: return "AZUL vs ROJO: cada baja suma para tu equipo.";
+                case Mode.Flags: return "AZUL vs ROJO: lleva la bandera enemiga a tu base, 3 veces.";
+                case Mode.Moba: return "Avanza con tus súbditos, rompe una torre y destruye la base enemiga.";
+                case Mode.Rts: return Modes.Story.At(level) != null ? Modes.Story.At(level).Brief : "Párate en los círculos para ganar oro y compra SOLDADOS y TANQUES.";
+                case Mode.Escort: return "AZUL escolta la limusina, ROJO la frena.";
+                case Mode.Versus: return "AZUL aguanta 4 minutos; ROJO son infectados. Se cambian en la revancha.";
+                case Mode.Survival: return "Aguanta las oleadas. Revive compañeros y libera a los atrapados.";
                 default:
                     switch (Modes.Campaign.At(level).Goal)
                     {
-                        case Modes.Goal.Hold: return "Stay alive until the timer ends.";
-                        case Modes.Goal.Nests: return "Destroy 9 nests, three at a time.";
-                        case Modes.Goal.Samples: return "Stand on each green spot to take 9 samples, three at a time.";
-                        case Modes.Goal.Hunt: return "Hunt down the big ones.";
-                        case Modes.Goal.Boss: return "Take down the boss. Shielded foes: hit them from behind.";
-                        case Modes.Goal.Plates: return "Stand on every plate at the same time.";
-                        case Modes.Goal.Code: return "Step on the consoles in the colour order shown.";
-                        case Modes.Goal.Carry: return "Carry the fuel to the generator. Cover whoever carries.";
-                        case Modes.Goal.Escape: return "Hold out, then everyone gets to the zone together.";
-                        default: return "Clear the street of zombies.";
+                        case Modes.Goal.Hold: return "Sobrevive hasta que termine el reloj.";
+                        case Modes.Goal.Nests: return "Destruye 9 nidos, de a tres.";
+                        case Modes.Goal.Samples: return "Párate en cada punto verde y toma 9 muestras, de a tres.";
+                        case Modes.Goal.Hunt: return "Caza a los grandes.";
+                        case Modes.Goal.Boss: return "Derriba al jefe. A los de escudo, pégales por la espalda.";
+                        case Modes.Goal.Plates: return "Pisen todas las placas al mismo tiempo.";
+                        case Modes.Goal.Code: return "Pisa las consolas en el orden de colores indicado.";
+                        case Modes.Goal.Carry: return "Lleva el combustible al generador. Cubre al que carga.";
+                        case Modes.Goal.Escape: return "Aguanten y luego vayan juntos a la zona.";
+                        default: return "Limpia la calle de zombies.";
                     }
             }
         }
@@ -35,10 +35,10 @@ namespace Redes.Core
         public static string Controls(bool touch, bool split)
         {
             if (!touch && !split && MatchSetup.Zombies)
-                return "WASD + mouse · E item · Q throw · F hit · G mark · 1-5 cards/shop";
-            if (touch) return "Left stick: move   ·   Right stick: aim and shoot";
-            return split ? "P1: WASD + SPACE to shoot   ·   P2: ARROWS + ENTER to shoot"
-                : "WASD: move   ·   Mouse: aim and shoot   ·   R: reload   ·   CTRL: crouch   ·   SPACE: teleport";
+                return "WASD + ratón · E objeto · Q lanzar · F golpe · G marcar · 1-5 cartas/tienda";
+            if (touch) return "Stick izquierdo: mover   ·   Stick derecho: apuntar y disparar";
+            return split ? "J1: WASD + ESPACIO dispara   ·   J2: FLECHAS + ENTER dispara"
+                : "WASD: mover   ·   Ratón: apuntar y disparar   ·   R: recargar   ·   CTRL: agacharse   ·   ESPACIO: teletransporte";
         }
     }
 }

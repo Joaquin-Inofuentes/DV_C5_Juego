@@ -21,13 +21,13 @@ namespace Redes.Modes
 
         private static readonly string[] CardText =
         {
-            "TOUGH: +25 max health", "HUNTER: +25% damage", "SWIFT: +12% speed", "MEDIC: heal and revive faster",
-            "SCAVENGER: a throwable every round", "LEECH: kills heal you", "BRUISER: shove hits and kills",
-            "THICK SKIN: -25% damage taken", "ESCAPE ARTIST: break free alone", "ADRENALINE JUNKIE: fast after a kill",
-            "BANKER: +50% coins from kills", "SECOND WIND: recover when nearly down", "SLUGGER: +60% melee damage", "LIFELINE: revive teammates twice as fast"
+            "DURO: +25 de vida máxima", "CAZADOR: +25% de daño", "VELOZ: +12% de velocidad", "MÉDICO: cura y revive más rápido",
+            "SAQUEADOR: un arrojadizo por ronda", "SANGUIJUELA: las bajas te curan", "MATÓN: el empujón hiere y mata",
+            "PIEL DURA: -25% de daño recibido", "ESCAPISTA: te liberas solo", "ADRENALÍNICO: veloz tras matar",
+            "BANQUERO: +50% monedas por baja", "SEGUNDO AIRE: te repones casi caído", "BATEADOR: +60% cuerpo a cuerpo", "SALVAVIDAS: revives el doble de rápido"
         };
-        private static readonly string[] ItemText = { "", "MEDKIT", "PILLS", "ADRENALINE", "DEFIB" };
-        private static readonly string[] ThrowText = { "", "FIRE BOTTLE", "PIPE LURE", "FRAG" };
+        private static readonly string[] ItemText = { "", "BOTIQUÍN", "PASTILLAS", "ADRENALINA", "DESFIBRILAR" };
+        private static readonly string[] ThrowText = { "", "BOTELLA FUEGO", "CEBO SONORO", "GRANADA" };
 
         public static string Name(Card card) => CardText[(int)card];
         public static string Name(Item item) => ItemText[(int)item];

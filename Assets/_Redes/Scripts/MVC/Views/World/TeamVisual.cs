@@ -147,7 +147,8 @@ namespace Redes.Views
             if (!show) return;
             string text = _player.Nickname;
             if (_name.text != text) { _name.text = text; _shadow.text = text; }
-            _name.color = Color.white;
+            // Aliados (y uno mismo) en amarillo; enemigos en rojo.
+            _name.color = rival ? new Color(1f, 0.22f, 0.18f) : new Color(1f, 0.86f, 0.1f);
             Camera view = Camera.main;
             Quaternion facing = view != null ? view.transform.rotation : Quaternion.Euler(60f, 0f, 0f);
             Vector3 at = transform.position + new Vector3(0f, 0.3f, -1.9f);
@@ -161,7 +162,7 @@ namespace Redes.Views
             mesh.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             mesh.GetComponent<MeshRenderer>().sharedMaterial = mesh.font.material;
             mesh.fontSize = 48;
-            mesh.characterSize = 0.15f;
+            mesh.characterSize = 0.1f;
             mesh.fontStyle = FontStyle.Bold;
             mesh.anchor = TextAnchor.MiddleCenter;
             mesh.alignment = TextAlignment.Center;

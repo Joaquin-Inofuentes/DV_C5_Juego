@@ -20,7 +20,7 @@ namespace Redes.Views
         [SerializeField] private RawImage _winBackground;
         [SerializeField] private RawImage _loseBackground;
 
-        private const string OpponentLeftDetail = "The opponent left";
+        private const string OpponentLeftDetail = "El rival se fue";
 
         private bool _opponentLeft;
         private int _resultSize, _detailSize;
@@ -43,12 +43,12 @@ namespace Redes.Views
             if (_retryButton != null)
             {
                 var label = _retryButton.GetComponentInChildren<Text>(true);
-                bool next = MatchSetup.Active == Mode.Campaign && result == MatchResult.Win && title != "CAMPAIGN COMPLETE!";
+                bool next = MatchSetup.Active == Mode.Campaign && result == MatchResult.Win && title != "¡CAMPAÑA COMPLETA!";
                 if (label != null)
                 {
                     // En la historia del RTS el nivel ya avanzo al ganar: el titulo del ultimo capitulo lo dice.
-                bool chapter = MatchSetup.Active == Mode.Rts && result == MatchResult.Win && Modes.Story.At(MatchSetup.RtsLevel) != null && !detail.Contains("THE WAR IS OVER");
-                    label.text = next ? "NEXT LEVEL" : chapter ? "NEXT CHAPTER" : "RETRY";
+                bool chapter = MatchSetup.Active == Mode.Rts && result == MatchResult.Win && Modes.Story.At(MatchSetup.RtsLevel) != null && !detail.Contains("TERMINÓ LA GUERRA");
+                    label.text = next ? "SIGUIENTE NIVEL" : chapter ? "SIGUIENTE CAPÍTULO" : "REINTENTAR";
                     UiFxInstaller.StabilizeText(label);
                 }
             }

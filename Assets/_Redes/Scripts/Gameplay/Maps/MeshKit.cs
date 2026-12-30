@@ -194,6 +194,21 @@ namespace Redes.Maps
         private static Material[] _outlined;
 
         /// <summary>El material de siempre mas un borde oscuro: para soldados y destruibles, que se despeguen del piso.</summary>
+        private static Material[] _bright;
+
+        /// <summary>Contorno claro: los soldados se recortan contra los pisos oscuros.</summary>
+        public static Material[] Bright
+        {
+            get
+            {
+                if (_bright != null && _bright[1] != null) return _bright;
+                var rim = new Material(Resources.Load<Shader>("Outline"));
+                rim.SetColor("_Color", new Color(1f, 0.97f, 0.86f));
+                rim.SetFloat("_Width", 0.055f);
+                return _bright = new[] { Solid, rim };
+            }
+        }
+
         public static Material[] Outlined
         {
             get

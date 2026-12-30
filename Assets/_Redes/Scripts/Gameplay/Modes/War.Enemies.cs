@@ -199,6 +199,15 @@ namespace Redes.Modes
                     Effect(WarFx.Aim, at, target);
                     Later(PendingType.Snipe, 1.3f, side, at, target, 1f, damage, i);
                     break;
+                case UnitType.Shotgunner:
+                    // Perdigones: el blanco y hasta dos mas que esten pegados a el.
+                    wait = 1.3f;
+                    for (int n = -1; n <= 1; n++) Effect(WarFx.Tracer, at, target + new Vector3(n * 0.8f, 0f, -n * 0.8f), side == PlayerTeam.Red ? 2f : 1f);
+                    if (hero != null) { hero.Health.TakeHazard(damage, Flat(hero.transform.position - at).normalized); break; }
+                    for (int k = 0, extra = 0; k < Slots && extra < 2; k++)
+                        if (k != foe && _match.UnitKinds[k] != 0 && SideOf(_match.UnitKinds[k]) != side && Flat(_match.UnitSpots[k] - target).sqrMagnitude < 2.6f) { Hurt(k, damage, -1, side); extra++; }
+                    Hurt(foe, damage, -1, side);
+                    break;
                 default:
                     if (type == UnitType.Drone) wait = 0.8f;
                     else if (type == UnitType.Rifleman) wait = 1.2f;

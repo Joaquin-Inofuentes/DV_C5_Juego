@@ -63,12 +63,23 @@ namespace Redes.Views
             switch (War.TypeOf(kind))
             {
                 case UnitType.Soldier:
+                    // Subdito de cuerpo a cuerpo: cabezon, con casco del equipo, ojos, escudo y espada.
                     for (int x = -1; x <= 1; x += 2)
-                        kit.Box(new Vector3(x * 0.19f, 0.33f, 0f), new Vector3(0.27f, 0.55f, 0.3f), team)
-                            .Box(new Vector3(x * 0.19f, 0.09f, 0.07f), new Vector3(0.32f, 0.18f, 0.48f), new Color(0.3f, 0.28f, 0.42f));
-                    kit.Box(new Vector3(0f, 0.85f, 0f), new Vector3(0.72f, 0.56f, 0.46f), dark)
-                        .Box(new Vector3(0f, 1.45f, 0f), new Vector3(0.6f, 0.6f, 0.6f), team)
-                        .Box(new Vector3(0.45f, 0.9f, 0.4f), new Vector3(0.18f, 0.18f, 1f), steel);
+                        kit.Box(new Vector3(x * 0.18f, 0.24f, 0f), new Vector3(0.24f, 0.4f, 0.28f), dark)
+                            .Box(new Vector3(x * 0.18f, 0.08f, 0.08f), new Vector3(0.3f, 0.16f, 0.46f), new Color(0.2f, 0.18f, 0.3f));
+                    kit.Ball(new Vector3(0f, 0.68f, 0f), new Vector3(0.42f, 0.36f, 0.34f), Redes.Art.Pastel.Nearest(team));
+                    kit.Ball(new Vector3(0f, 1.24f, 0f), new Vector3(0.38f, 0.36f, 0.36f), Redes.Art.Pastel.Peach);
+                    kit.Ball(new Vector3(0f, 1.44f, -0.02f), new Vector3(0.45f, 0.3f, 0.43f), Redes.Art.Pastel.Nearest(team));
+                    for (int x = -1; x <= 1; x += 2)
+                    {
+                        kit.Ball(new Vector3(x * 0.14f, 1.22f, 0.34f), new Vector3(0.1f, 0.12f, 0.06f), Redes.Art.Pastel.Snow);
+                        kit.Ball(new Vector3(x * 0.13f, 1.21f, 0.39f), new Vector3(0.05f, 0.07f, 0.04f), Redes.Art.Pastel.Ink);
+                        kit.Tube(new Vector3(x * 0.3f, 1.55f, 0f), new Vector3(x * 0.55f, 1.85f, 0f), 0.09f, 0.01f, Redes.Art.Pastel.Cream, 6);
+                    }
+                    kit.Box(new Vector3(-0.52f, 0.72f, 0.2f), new Vector3(0.12f, 0.66f, 0.56f), dark)
+                        .Box(new Vector3(-0.6f, 0.72f, 0.2f), new Vector3(0.05f, 0.24f, 0.24f), Color.white)
+                        .Box(new Vector3(0.52f, 0.72f, 0.45f), new Vector3(0.1f, 0.1f, 0.9f), new Color(0.85f, 0.88f, 0.95f))
+                        .Box(new Vector3(0.52f, 0.72f, 0.05f), new Vector3(0.32f, 0.1f, 0.1f), new Color(0.95f, 0.75f, 0.2f));
                     break;
                 case UnitType.Tank:
                     kit.Box(new Vector3(0f, 0.55f, 0f), new Vector3(1.7f, 0.8f, 2.1f), dark)

@@ -110,7 +110,7 @@ namespace Redes.Views
             _hint.gameObject.SetActive(show);
             _hintPlate.gameObject.SetActive(show);
             if (!show) return;
-            string side = MatchSetup.War && !SplitScreen.Split && PlayerRegistry.Local != null ? (PlayerRegistry.Local.Team == PlayerTeam.Red ? "You are RED. " : "You are BLUE. ") : "";
+            string side = MatchSetup.War && !SplitScreen.Split && PlayerRegistry.Local != null ? (PlayerRegistry.Local.Team == PlayerTeam.Red ? "Eres ROJO. " : "Eres AZUL. ") : "";
             _hint.text = news ?? side + Help.Goal(MatchSetup.Active, match.Level) + "   ·   " + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
             _hint.fontSize = 15;
             if (_hint.preferredWidth > 1000f) _hint.fontSize = Mathf.FloorToInt(15f * 1000f / _hint.preferredWidth);
@@ -139,8 +139,8 @@ namespace Redes.Views
             bool red = me.Team == PlayerTeam.Red;
             int level = red ? match.LevelRed : match.LevelBlue;
             int ours = Modes.War.Towers(match, me.Team), theirs = Modes.War.Towers(match, red ? PlayerTeam.Blue : PlayerTeam.Red);
-            string news = theirs < _theirTowers ? "ENEMY TOWER DOWN - ATTACK THE BASE" : ours < _ourTowers ? "WE LOST A TOWER"
-                : level > _level && MatchSetup.Active == Mode.Moba ? $"LEVEL {level}! MORE DAMAGE" : null;
+            string news = theirs < _theirTowers ? "TORRE ENEMIGA CAÍDA - ATACA LA BASE" : ours < _ourTowers ? "PERDIMOS UNA TORRE"
+                : level > _level && MatchSetup.Active == Mode.Moba ? $"¡NIVEL {level}! MÁS DAÑO" : null;
             _level = level; _ourTowers = ours; _theirTowers = theirs;
             if (news != null) { _news = news; _newsUntil = Time.unscaledTime + 2.5f; }
             return Time.unscaledTime < _newsUntil ? _news : null;
@@ -348,6 +348,7 @@ namespace Redes.Views
             if (!show || Time.unscaledTime < _nextScore) return;
             _nextScore = Time.unscaledTime + 0.2f;
 
+            LimoBar(match);
             string text = Text(match);
             if (text == _scored) return;
             _scored = _score.text = text;
@@ -356,11 +357,11 @@ namespace Redes.Views
             _score.fontSize = two ? 26 : 22;
             float high = two ? 64f : 30f;
             var rect = _score.rectTransform;
-            var corner = !SplitScreen.Split ? new Vector2(1f, 1f) : SplitScreen.Stacked ? new Vector2(1f, 0.5f) : new Vector2(0.5f, 1f);
+            var corner = !SplitScreen.Split ? new Vector2(1f, 1f) : new Vector2(0.5f, 1f);
             rect.anchorMin = rect.anchorMax = rect.pivot = corner;
             _score.alignment = corner.x < 1f ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
             rect.sizeDelta = new Vector2(MatchSetup.War ? 620f : 220f, high);
-            rect.anchoredPosition = !SplitScreen.Split ? (MatchSetup.War && Screen.width > Screen.height ? new Vector2(-112f, -8f) : new Vector2(-10f, -96f)) : SplitScreen.Stacked ? new Vector2(-8f, -51f - high / 2f) : new Vector2(0f, -96f);
+            rect.anchoredPosition = !SplitScreen.Split ? (MatchSetup.War && Screen.width > Screen.height ? new Vector2(-112f, -8f) : new Vector2(-10f, -96f)) : new Vector2(0f, -96f);
 
             var plate = _scorePlate.rectTransform;
             float width = _score.preferredWidth + 14f;
@@ -369,62 +370,101 @@ namespace Redes.Views
             plate.anchoredPosition = rect.anchoredPosition + new Vector2(corner.x < 1f ? 0f : 7f, 0f);
         }
 
+        private Image _limoBack, _limoFill;
+        private Text _limoName;
+
+        /// <summary>La vida de la limusina: una barra fina arriba, al centro.</summary>
+        private void LimoBar(Photon.MatchNetworkController match)
+        {
+            bool show = MatchSetup.Active == Mode.Escort && match.Phase == MatchPhase.Playing;
+            if (_limoBack == null)
+            {
+                if (!show) return;
+                _limoBack = Box(_canvas.transform, "Limo Bar", new Color(0f, 0f, 0f, 0.6f));
+                _limoFill = Box(_limoBack.transform, "Fill", Color.white);
+                _limoName = new GameObject("Name", typeof(Text)).GetComponent<Text>();
+                _limoName.transform.SetParent(_limoBack.transform, false);
+                _limoName.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                _limoName.fontSize = 11;
+                _limoName.fontStyle = FontStyle.Bold;
+                _limoName.alignment = TextAnchor.MiddleCenter;
+                _limoName.horizontalOverflow = HorizontalWrapMode.Overflow;
+                _limoName.verticalOverflow = VerticalWrapMode.Overflow;
+                _limoName.rectTransform.sizeDelta = new Vector2(300f, 14f);
+                _limoName.rectTransform.anchoredPosition = new Vector2(0f, -12f);
+                _limoName.gameObject.AddComponent<Outline>();
+                var back = _limoBack.rectTransform;
+                back.anchorMin = back.anchorMax = back.pivot = new Vector2(0.5f, 1f);
+                back.anchoredPosition = new Vector2(0f, -4f);
+                back.sizeDelta = new Vector2(420f, 8f);
+                var fill = _limoFill.rectTransform;
+                fill.anchorMin = fill.anchorMax = fill.pivot = new Vector2(0f, 0.5f);
+                fill.anchoredPosition = new Vector2(1f, 0f);
+            }
+            _limoBack.gameObject.SetActive(show);
+            if (!show) return;
+            float part = Mathf.Clamp01(match.LimoHealth / (float)Modes.Objectives.LimoMaxHealth);
+            _limoFill.rectTransform.sizeDelta = new Vector2(418f * part, 6f);
+            _limoFill.color = Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.35f, 0.9f, 0.4f), part);
+            _limoName.text = "LIMUSINA " + Mathf.CeilToInt(part * 100f) + "%";
+        }
+
         private static string Text(Photon.MatchNetworkController match)
         {
             int goal = MatchSetup.ScoreToWin;
             switch (MatchSetup.Active)
             {
-                case Mode.Teams: return $"<color=#6fc3ff>BLUE {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} RED</color>  · FIRST TO {goal}";
-                case Mode.Flags: return $"FLAGS <color=#6fc3ff>BLUE {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} RED</color>  · FIRST TO {goal}";
+                case Mode.Teams: return $"<color=#6fc3ff>AZUL {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} ROJO</color>  · META {goal}";
+                case Mode.Flags: return $"BANDERAS <color=#6fc3ff>AZUL {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} ROJO</color>  · META {goal}";
                 case Mode.Escort:
-                    return $"LIMO HP {match.LimoHealth * 100 / Modes.Objectives.LimoMaxHealth}% · ROUTE {Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength)}%";
+                    return $"RECORRIDO {Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength)}%";
                 case Mode.Moba:
-                    return $"BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>  · LV {match.LevelBlue} - {match.LevelRed}";
+                    return $"BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>  · NV {match.LevelBlue} - {match.LevelRed}";
                 case Mode.Rts:
                     var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.Team : PlayerTeam.Blue;
                     int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine), held = Modes.War.Held(match, mine);
-                    Photon.TouchSticks.CommandState(gold, army, Modes.War.OrderOf(match, mine));
+                    Photon.TouchSticks.CommandState(gold, army);
                     var story = Modes.Story.At(match.Level);
                     if (story != null)
                     {
                         int boss = 0;
                         for (int i = 0; i < Modes.War.Slots; i++)
                             if (match.UnitKinds[i] != 0 && Modes.War.TypeOf(match.UnitKinds[i]) == Modes.UnitType.General) boss = Mathf.CeilToInt(match.UnitHealth[i] * 100f / Modes.War.MaxHealth(match.UnitKinds[i]));
-                        string aim = story.Goal == Modes.StoryGoal.Survive ? $"SURVIVE {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Capture ? $"HOLD ALL 3 · {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Boss ? $"IRON GENERAL {boss}%" : $"ENEMY BASE <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
-                        return $"GOLD {gold} +{6 + 2 * held}/s · ARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color>\n{aim}";
+                        string aim = story.Goal == Modes.StoryGoal.Survive ? $"AGUANTA {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Capture ? $"TOMA LOS 3 · {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Boss ? $"GENERAL DE HIERRO {boss}%" : $"BASE ENEMIGA <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                        return $"ORO {gold} +{6 + 2 * held}/s · TROPAS {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color>\n{aim}";
                     }
-                    return $"GOLD {gold} +{6 + 2 * held}/s · POINTS <color=#6fc3ff>{Modes.War.Held(match, PlayerTeam.Blue)}</color> - <color=#ff6a55>{Modes.War.Held(match, PlayerTeam.Red)}</color>\nARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                    return $"ORO {gold} +{6 + 2 * held}/s · PUNTOS <color=#6fc3ff>{Modes.War.Held(match, PlayerTeam.Blue)}</color> - <color=#ff6a55>{Modes.War.Held(match, PlayerTeam.Red)}</color>\nTROPAS {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
                 case Mode.Campaign when match.Refuge:
                 case Mode.Survival when match.Refuge:
-                    return "<color=#50ff90>SAFE ROOM</color>";
+                    return "<color=#50ff90>REFUGIO</color>";
                 case Mode.Versus:
                     int up = 0, total = 0;
                     foreach (NetworkPlayer p in PlayerRegistry.All)
                         if (Valid(p) && p.Infected == 0) { total++; if (p.Health.IsAlive) up++; }
-                    return $"<color=#6fc3ff>SURVIVORS {up}/{total}</color>";
+                    return $"<color=#6fc3ff>SOBREVIVIENTES {up}/{total}</color>";
                 case Mode.Survival:
-                    if (match.Wave == 0) return "FIRST WAVE COMING";
-                    return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";
+                    if (match.Wave == 0) return "SE VIENE LA PRIMERA OLEADA";
+                    return match.ZombiesLeft > 0 ? $"OLEADA {match.Wave} · QUEDAN {match.ZombiesLeft}" : $"OLEADA {match.Wave} SUPERADA · VIENE OTRA";
                 case Mode.Campaign:
                     var chapter = Modes.Campaign.At(match.Level);
                     switch (chapter.Goal)
                     {
-                        case Modes.Goal.Hold: return $"HOLD {Mathf.CeilToInt(match.ObjectiveSeconds)}s";
-                        case Modes.Goal.Nests: return $"NESTS {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Samples: return $"SAMPLES {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Hunt: return $"BRUTES {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Boss: return match.MissionDone > 0 ? $"BOSS HP {match.MissionDone}%" : Modes.Enemies.All[chapter.Boss].Name;
-                        case Modes.Goal.Plates: return $"DOORS {match.MissionDone}/{chapter.Target} · PLATES {match.PuzzleStep}";
-                        case Modes.Goal.Code: return $"CODE {match.MissionDone}/{chapter.Target} · {match.PuzzleStep}/4";
-                        case Modes.Goal.Carry: return $"FUEL {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Escape: return match.ObjectiveSeconds > 0f ? $"HELICOPTER IN {Mathf.CeilToInt(match.ObjectiveSeconds)}s" : "GET TO THE ZONE!";
-                        default: return $"ZOMBIES LEFT {match.ZombiesLeft}";
+                        case Modes.Goal.Hold: return $"AGUANTA {Mathf.CeilToInt(match.ObjectiveSeconds)}s";
+                        case Modes.Goal.Nests: return $"NIDOS {match.MissionDone}/{chapter.Target}";
+                        case Modes.Goal.Samples: return $"MUESTRAS {match.MissionDone}/{chapter.Target}";
+                        case Modes.Goal.Hunt: return $"BRUTOS {match.MissionDone}/{chapter.Target}";
+                        case Modes.Goal.Boss: return match.MissionDone > 0 ? $"JEFE {match.MissionDone}%" : Modes.Enemies.All[chapter.Boss].Name;
+                        case Modes.Goal.Plates: return $"PUERTAS {match.MissionDone}/{chapter.Target} · PLACAS {match.PuzzleStep}";
+                        case Modes.Goal.Code: return $"CÓDIGO {match.MissionDone}/{chapter.Target} · {match.PuzzleStep}/4";
+                        case Modes.Goal.Carry: return $"COMBUSTIBLE {match.MissionDone}/{chapter.Target}";
+                        case Modes.Goal.Escape: return match.ObjectiveSeconds > 0f ? $"HELICÓPTERO EN {Mathf.CeilToInt(match.ObjectiveSeconds)}s" : "¡VE A LA ZONA!";
+                        default: return $"QUEDAN ZOMBIES {match.ZombiesLeft}";
                     }
                 default:
                     var local = PlayerRegistry.Local;
                     int top = 0;
                     foreach (NetworkPlayer p in PlayerRegistry.All) if (Valid(p)) top = Mathf.Max(top, p.Kills);
-                    return SplitScreen.Split || local == null ? $"BEST {top} /{goal}" : $"YOU {local.Kills} · BEST {top} · FIRST TO {goal}";
+                    return SplitScreen.Split || local == null ? $"MEJOR {top} /{goal}" : $"TÚ {local.Kills} · MEJOR {top} · META {goal}";
             }
         }
 

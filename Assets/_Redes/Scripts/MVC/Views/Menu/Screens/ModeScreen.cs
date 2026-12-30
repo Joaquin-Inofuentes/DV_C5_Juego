@@ -1,10 +1,11 @@
 using Redes.Controllers;
 using Redes.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Redes.Views.Screens
 {
-    /// <summary>El modo de juego: una tarjeta por modo con una animacion de como se juega.</summary>
+    /// <summary>El modo de juego: una tarjeta por modo con un dibujo simple que lo identifica.</summary>
     public class ModeScreen : IMenuScreen
     {
         private static readonly string[] Names = { "SOLOS", "EQUIPOS", "BANDERAS", "LA LIMUSINA", "SUPERVIVENCIA", "HISTORIA ZOMBIE", "CARRILES (MOBA)", "ESTRATEGIA (RTS)", "VERSUS" };
@@ -32,7 +33,12 @@ namespace Redes.Views.Screens
                 bool chosen = MatchSetup.Selected == mode;
                 var at = new Vector2(i < 5 ? (i - 2) * 196f : (i - 6.5f) * 196f, i < 5 ? 148f : -36f);
                 var card = UiKit.Button(panel, chosen ? UiKit.Accent : UiKit.Card, at, new Vector2(188f, 172f), () => menu.ChooseMode(mode), "Mode" + i);
-                ModePreview.Add(card.transform, i, new Vector2(0f, 20f), new Vector2(176f, 118f));
+                var icon = new GameObject("Icon", typeof(RawImage)).GetComponent<RawImage>();
+                icon.transform.SetParent(card.transform, false);
+                icon.raycastTarget = false;
+                icon.texture = Resources.Load<Texture2D>("ModeIcons/mode" + i);
+                icon.rectTransform.sizeDelta = new Vector2(176f, 118f);
+                icon.rectTransform.anchoredPosition = new Vector2(0f, 20f);
                 UiKit.Label(card.transform, Names[i], 16, new Vector2(0f, -63f), new Vector2(184f, 40f));
             }
             UiKit.Label(panel, About[(int)MatchSetup.Selected], 21, new Vector2(0f, -160f), new Vector2(960f, 34f), UiKit.Soft);

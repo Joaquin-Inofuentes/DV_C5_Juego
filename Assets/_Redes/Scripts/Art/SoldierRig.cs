@@ -44,6 +44,12 @@ namespace Redes.Art
 
         public bool Dead => _dead;
         public Renderer Body => _skin;
+
+        // Lanzado por los aires (tornado): altura y vuelco del cuerpo entero alrededor de la cintura.
+        private float _lift;
+        private Quaternion _tumble = Quaternion.identity;
+        public int TossState;
+        public void Toss(float lift, Quaternion tumble) { _lift = lift; _tumble = tumble; if (lift == 0f && tumble == Quaternion.identity) TossState = 0; }
         /// <summary>Sube en cada apoyo de un pie (para el sonido del paso).</summary>
         public int Steps { get; private set; }
 
@@ -68,7 +74,7 @@ namespace Redes.Art
                 _bones[i].SetParent(_root, false);
             }
             _skin = _root.gameObject.AddComponent<SkinnedMeshRenderer>();
-            _skin.sharedMaterials = MeshKit.Outlined;
+            _skin.sharedMaterials = MeshKit.Bright;
             _skin.bones = _bones;
             _skin.rootBone = _root;
             _skin.localBounds = new Bounds(new Vector3(0f, 1.5f, 0f), new Vector3(9f, 6f, 9f));
@@ -88,7 +94,7 @@ namespace Redes.Art
         {
             Build();
             int variant = ((seat % 8) + 8) % 8, key = variant * 2 + (red ? 1 : 0);
-            if (!Meshes.TryGetValue(key, out Mesh mesh) || mesh == null) Meshes[key] = mesh = Model(red ? Pastel.Coral : Pastel.Blue, variant);
+            if (!Meshes.TryGetValue(key, out Mesh mesh) || mesh == null) Meshes[key] = mesh = Model(red ? Pastel.TeamRed : Pastel.TeamBlue, variant);
             _skin.sharedMesh = mesh;
             Animate(0f);
         }
@@ -393,7 +399,14 @@ namespace Redes.Art
         {
             Vector3 feet = transform.position;
             feet.y = _dead ? _floor : feet.y;
-            _bones[bone].SetPositionAndRotation(feet + (position - feet) * Size, rotation);
+            Vector3 placed = feet + (position - feet) * Size;
+            if (_lift != 0f || _tumble != Quaternion.identity)
+            {
+                Vector3 waist = feet + Vector3.up * 1.2f;
+                placed = waist + _tumble * (placed - waist) + Vector3.up * _lift;
+                rotation = _tumble * rotation;
+            }
+            _bones[bone].SetPositionAndRotation(placed, rotation);
             float thick = bone == BGun ? Size * 1.22f : Size;
             _bones[bone].localScale = new Vector3(thick, thick, Size);
         }

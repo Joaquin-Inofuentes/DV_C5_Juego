@@ -24,7 +24,7 @@ namespace Redes.Views
             public bool Reloading, Frenzy;
             public float StepAt, AuraAt, ReloadStart, FireStart;
             public Vector3 Last;
-            public LineRenderer Ring, Blade;
+            public LineRenderer Ring, Blade, Rope;
             public float SwingStart, SwingYaw;
         }
 
@@ -102,7 +102,7 @@ namespace Redes.Views
             if (_storm.enabled) _storm.color = new Color(0.4f, 0.5f, 0.7f, 0.34f * strength);
             bool show = warning || strength > 0f;
             _stormText.enabled = show && (!warning || Mathf.Repeat(Time.time, 0.5f) < 0.35f);
-            if (show) _stormText.text = side > 0f ? (warning ? "BLIZZARD COMING  >>>" : "BLIZZARD  >>>") : (warning ? "<<<  BLIZZARD COMING" : "<<<  BLIZZARD");
+            if (show) _stormText.text = side > 0f ? (warning ? "SE VIENE LA VENTISCA  >>>" : "VENTISCA  >>>") : (warning ? "<<<  SE VIENE LA VENTISCA" : "<<<  VENTISCA");
             NetworkPlayer me = PlayerRegistry.Local;
             if (strength <= 0f || me == null) return;
             for (int i = 0; i < Mathf.CeilToInt(strength * 4f); i++)
@@ -125,7 +125,7 @@ namespace Redes.Views
             if (!MatchSetup.Zombies && MatchSetup.Active != Mode.Rts && Time.time >= _labelAt)
             {
                 _labelAt = Time.time + 0.25f;
-                TouchSticks.Labels(_match.Phase == MatchPhase.Playing ? "32:KNIFE|512:TELEPORT" : "");
+                TouchSticks.Labels(_match.Phase == MatchPhase.Playing ? "32:@knife|512:@teleport" : "");
             }
         }
 
@@ -206,6 +206,8 @@ namespace Redes.Views
 
                 Reload(s, p, at, local);
 
+                Rope(s, p, at);
+
                 Vector3 moved = at - s.Last;
                 s.Last = at;
                 moved.y = 0f;
@@ -226,6 +228,32 @@ namespace Redes.Views
         }
 
         private const float SwingSeconds = 0.28f;
+
+        /// <summary>El lazo (o la lengua) que une al zombie con quien tiene atrapado.</summary>
+        private void Rope(Seen s, NetworkPlayer p, Vector3 at)
+        {
+            int holder = p.HeldBy - 1;
+            var trait = holder >= 0 && holder < Modes.Zombies.Slots ? Modes.Enemies.All[_match.ZombieKinds[holder]].Trait : Modes.Trait.Melee;
+            bool tied = p.Health.IsAlive && (trait == Modes.Trait.Lasso || trait == Modes.Trait.Tongue);
+            if (s.Rope == null)
+            {
+                if (!tied) return;
+                s.Rope = new GameObject("Rope").AddComponent<LineRenderer>();
+                s.Rope.transform.SetParent(transform, false);
+                s.Rope.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                s.Rope.positionCount = 12;
+            }
+            s.Rope.enabled = tied;
+            if (!tied) return;
+            s.Rope.sharedMaterial = MeshKit.Glow(trait == Modes.Trait.Lasso ? new Color(0.85f, 0.6f, 0.25f) : new Color(0.9f, 0.3f, 0.45f));
+            s.Rope.widthMultiplier = 0.16f;
+            Vector3 from = _match.ZombieSpots[holder] + Vector3.up * 1.6f, to = at + Vector3.up * 1f;
+            for (int i = 0; i < 12; i++)
+            {
+                float k = i / 11f;
+                s.Rope.SetPosition(i, Vector3.Lerp(from, to, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * Mathf.Sin(Time.time * 18f) * 0.25f);
+            }
+        }
 
         /// <summary>Estela del filo: un arco que barre de un lado al otro, grueso en la punta.</summary>
         private void Swing(Seen s, Vector3 at, int melee)
@@ -273,7 +301,7 @@ namespace Redes.Views
                 {
                     s.ReloadStart = Time.time;
                     Fx.Chips(at + Vector3.up * 1.2f + p.transform.forward * 0.5f, new Color(0.2f, 0.22f, 0.26f), 2);
-                    Fx.Text(at + Vector3.up * 3.3f, "RELOAD", new Color(1f, 0.85f, 0.3f), local ? 1.8f : 1.1f, p.Ammo.Duration + 0.15f);
+                    Fx.Text(at + Vector3.up * 3.3f, "RECARGA", new Color(1f, 0.85f, 0.3f), local ? 1.8f : 1.1f, p.Ammo.Duration + 0.15f);
                 }
                 else if (p.Health.IsAlive)
                 {
@@ -313,7 +341,7 @@ namespace Redes.Views
             bool frenzy = p.InFrenzy;
             if (frenzy && !s.Frenzy && _ready)
             {
-                Fx.Text(at + Vector3.up * 5.5f, "FRENZY!", new Color(1f, 0.2f, 0.9f), 2.6f, 2f);
+                Fx.Text(at + Vector3.up * 5.5f, "¡FRENESÍ!", new Color(1f, 0.2f, 0.9f), 2.6f, 2f);
                 Fx.Explosion(at, 2.5f);
                 if (local) CameraShake.Trigger(0.8f, 0.5f);
             }
@@ -324,17 +352,17 @@ namespace Redes.Views
             {
                 if (streak > s.Streak)
                 {
-                    string[] names = { "DOUBLE KILL", "TRIPLE KILL", "QUADRA KILL", "PENTA KILL" };
+                    string[] names = { "BAJA DOBLE", "BAJA TRIPLE", "BAJA CUÁDRUPLE", "PENTA BAJA" };
                     if (streak % 10 == 0)
                     {
-                        Fx.Text(at + Vector3.up * 5f, "ACHIEVEMENT: " + streak + " IN A ROW", new Color(1f, 0.85f, 0.15f), 1.9f, 2f);
+                        Fx.Text(at + Vector3.up * 5f, "LOGRO: " + streak + " SEGUIDAS", new Color(1f, 0.85f, 0.15f), 1.9f, 2f);
                         Fx.Ring(at, new Color(1f, 0.85f, 0.15f), 2.2f, 0.9f);
                         Fx.Firework(at + Vector3.up * 4f);
                     }
                     else if (streak >= 2 && streak <= 5) Fx.Text(at + Vector3.up * 4.5f, names[streak - 2], new Color(1f, 0.55f, 0.1f), 1.3f + streak * 0.12f, 1.1f);
                     else if (streak > 5) Fx.Text(at + Vector3.up * 4.5f, "x" + streak, new Color(1f, 0.55f, 0.1f), 1.4f, 0.7f);
                 }
-                else if (streak == 0 && s.Streak >= 3) Fx.Text(at + Vector3.up * 4.5f, "STREAK LOST (" + s.Streak + ")", new Color(0.75f, 0.75f, 0.8f), 1f, 1.1f);
+                else if (streak == 0 && s.Streak >= 3) Fx.Text(at + Vector3.up * 4.5f, "RACHA PERDIDA (" + s.Streak + ")", new Color(0.75f, 0.75f, 0.8f), 1f, 1.1f);
             }
             s.Streak = streak;
         }
@@ -445,13 +473,13 @@ namespace Redes.Views
                 {
                     Vector3 at = PlayerRegistry.Local.transform.position;
                     Fx.Sparkle(at, new Color(0.3f, 0.9f, 1f), 40);
-                    Fx.Text(at + Vector3.up * 4.5f, "OBJECTIVE!", new Color(0.4f, 0.9f, 1f), 1.5f, 1.3f);
+                    Fx.Text(at + Vector3.up * 4.5f, "¡OBJETIVO!", new Color(0.4f, 0.9f, 1f), 1.5f, 1.3f);
                 }
                 _mission = _match.MissionDone;
             }
             if (MatchSetup.Active == Mode.Survival && _match.Wave != _wave)
             {
-                if (_ready && PlayerRegistry.Local != null) Fx.Text(PlayerRegistry.Local.transform.position + Vector3.up * 4.5f, "WAVE " + _match.Wave, new Color(1f, 0.8f, 0.2f), 2f, 1.8f);
+                if (_ready && PlayerRegistry.Local != null) Fx.Text(PlayerRegistry.Local.transform.position + Vector3.up * 4.5f, "OLEADA " + _match.Wave, new Color(1f, 0.8f, 0.2f), 2f, 1.8f);
                 _wave = _match.Wave;
             }
             if (_match.Refuge && PlayerRegistry.Local != null && Random.value < 0.35f)
@@ -498,16 +526,16 @@ namespace Redes.Views
             string theme = MapCatalog.Is(map) ? MapCatalog.Theme(map).Name : MapDefs.Name(map);
             switch (theme)
             {
-                case "CEMETERY": Fx.Mote(at, Random.insideUnitSphere * 0.5f, new Color(0.7f, 1f, 0.4f, 0.8f), 0.18f, 2.2f); break;
-                case "FOREST": Fx.Mote(at + Vector3.up * 3f, new Vector3(1f, -1.4f, 0f), new Color(0.6f, 0.75f, 0.2f, 0.9f), 0.22f, 2.5f); break;
-                case "SEWERS": Fx.Mote(at + Vector3.up * 3f, Vector3.down * 6f, new Color(0.5f, 0.8f, 0.7f, 0.7f), 0.12f, 0.8f); break;
-                case "REFINERY":
-                case "LAVA FORGE": Fx.Mote(at, new Vector3(0.6f, 1.6f, 0f), new Color(1f, 0.55f, 0.15f, 0.9f), 0.14f, 1.8f); break;
-                case "FACTORY": Fx.Puff(at, new Color(0.6f, 0.6f, 0.62f, 0.18f), 1.2f, 2f); break;
+                case "CEMENTERIO": Fx.Mote(at, Random.insideUnitSphere * 0.5f, new Color(0.7f, 1f, 0.4f, 0.8f), 0.18f, 2.2f); break;
+                case "BOSQUE": Fx.Mote(at + Vector3.up * 3f, new Vector3(1f, -1.4f, 0f), new Color(0.6f, 0.75f, 0.2f, 0.9f), 0.22f, 2.5f); break;
+                case "CLOACAS": Fx.Mote(at + Vector3.up * 3f, Vector3.down * 6f, new Color(0.5f, 0.8f, 0.7f, 0.7f), 0.12f, 0.8f); break;
+                case "REFINERÍA":
+                case "FUNDICIÓN": Fx.Mote(at, new Vector3(0.6f, 1.6f, 0f), new Color(1f, 0.55f, 0.15f, 0.9f), 0.14f, 1.8f); break;
+                case "FÁBRICA": Fx.Puff(at, new Color(0.6f, 0.6f, 0.62f, 0.18f), 1.2f, 2f); break;
                 case "HOSPITAL":
-                case "LASER LAB": Fx.Mote(at, Vector3.up * 0.3f, new Color(0.6f, 0.95f, 1f, 0.5f), 0.12f, 1.8f); break;
-                case "SNOWFIELD":
-                case "FROZEN LAKE": Fx.Mote(at + Vector3.up * 3f, new Vector3(0.8f, -1.8f, 0f), new Color(1f, 1f, 1f, 0.9f), 0.14f, 2.4f); break;
+                case "LAB LÁSER": Fx.Mote(at, Vector3.up * 0.3f, new Color(0.6f, 0.95f, 1f, 0.5f), 0.12f, 1.8f); break;
+                case "NEVADA":
+                case "LAGO HELADO": Fx.Mote(at + Vector3.up * 3f, new Vector3(0.8f, -1.8f, 0f), new Color(1f, 1f, 1f, 0.9f), 0.14f, 2.4f); break;
                 default: Fx.Mote(at, new Vector3(0.5f, 0.1f, 0f), new Color(0.85f, 0.8f, 0.7f, 0.3f), 0.16f, 2f); break;
             }
         }

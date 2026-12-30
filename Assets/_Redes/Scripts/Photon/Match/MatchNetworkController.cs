@@ -46,6 +46,8 @@ namespace Redes.Photon
         [Networked, Capacity(Maps.Pickups.Slots)] public NetworkArray<Vector3> PickupSpots => default;
         [Networked] public int BarrelsDown { get; set; }
         [Networked] public long PropsDown { get; set; }
+        /// <summary>Descargas de cada torre electrica: al subir, todos dibujan los rayos.</summary>
+        [Networked, Capacity(4)] public NetworkArray<int> Zaps => default;
 
         [Networked] public int ScoreBlue { get; set; }
         [Networked] public int ScoreRed { get; set; }
@@ -84,8 +86,6 @@ namespace Redes.Photon
         [Networked] public int StoryLeft { get; set; }
         [Networked] public int GoldBlue { get; set; }
         [Networked] public int GoldRed { get; set; }
-        [Networked] public int OrderBlue { get; set; }
-        [Networked] public int OrderRed { get; set; }
         [Networked] public int LevelBlue { get; set; }
         [Networked] public int LevelRed { get; set; }
 
@@ -491,8 +491,8 @@ namespace Redes.Photon
                 PlayerPrefs.SetInt("rts", MatchSetup.RtsLevel);
                 PlayerPrefs.Save();
             }
-            string detail = story != null ? $"CHAPTER {Level} · {story.Name}" + (won && Level == Story.Chapters ? " · THE WAR IS OVER" : "") : MatchSetup.Active == Mode.Versus ? (won ? "THE SURVIVORS HELD OUT" : "THE INFECTED TOOK THEM ALL") : MatchSetup.Active == Mode.Survival ? $"WAVE {Wave}" : MatchSetup.Active == Mode.Campaign ? report : MatchSetup.War ? $"BASES  BLUE {War.CoreHealth(this, PlayerTeam.Blue)}%  -  {War.CoreHealth(this, PlayerTeam.Red)}% RED" : MatchSetup.Active == Mode.Solo ? $"FIRST TO {MatchSetup.ScoreToWin} KILLS" :
-                MatchSetup.Active == Mode.Escort ? (won ? "THE LIMO ARRIVED" : "THE LIMO WAS STOPPED") : $"BLUE {ScoreBlue}  -  {ScoreRed} RED";
+            string detail = story != null ? $"CAPÍTULO {Level} · {story.Name}" + (won && Level == Story.Chapters ? " · TERMINÓ LA GUERRA" : "") : MatchSetup.Active == Mode.Versus ? (won ? "LOS SOBREVIVIENTES AGUANTARON" : "LOS INFECTADOS GANARON") : MatchSetup.Active == Mode.Survival ? $"OLEADA {Wave}" : MatchSetup.Active == Mode.Campaign ? report : MatchSetup.War ? $"BASES  AZUL {War.CoreHealth(this, PlayerTeam.Blue)}%  -  {War.CoreHealth(this, PlayerTeam.Red)}% ROJO" : MatchSetup.Active == Mode.Solo ? $"META: {MatchSetup.ScoreToWin} BAJAS" :
+                MatchSetup.Active == Mode.Escort ? (won ? "LLEGÓ LA LIMUSINA" : "FRENARON LA LIMUSINA") : $"AZUL {ScoreBlue}  -  {ScoreRed} ROJO";
             RedesLog.Warn(RedesLog.MATCH, $"Announcing result: team={winnerTeam} seat={winnerSeat} draw={draw} {detail}");
             RpcAnnounceResult(winnerTeam, winnerSeat, draw, Level, detail, played);
         }
@@ -503,7 +503,7 @@ namespace Redes.Photon
             string name = Modes.Campaign.At(Level).Name;
             if (!won) return name;
             int seconds = Mathf.RoundToInt(Elapsed), stars = _downs == 0 ? 3 : _downs <= 3 ? 2 : 1;
-            return $"{name} · {seconds / 60}:{seconds % 60:00} · {stars}/3 STARS";
+            return $"{name} · {seconds / 60}:{seconds % 60:00} · {stars}/3 ESTRELLAS";
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -518,11 +518,11 @@ namespace Redes.Photon
 
             string Title(bool mine)
             {
-                if (draw) return "DRAW";
+                if (draw) return "EMPATE";
                 if (MatchSetup.Coop)
-                    return !mine ? "OVERRUN" : MatchSetup.Active == Mode.Survival ? "YOU SURVIVED!" :
-                        level + 1 >= MatchSetup.CampaignLevels ? "CAMPAIGN COMPLETE!" : $"LEVEL {level + 1} COMPLETE!";
-                return mine ? "YOU WIN!" : "YOU LOSE";
+                    return !mine ? "ARRASADOS" : MatchSetup.Active == Mode.Survival ? "¡SOBREVIVISTE!" :
+                        level + 1 >= MatchSetup.CampaignLevels ? "¡CAMPAÑA COMPLETA!" : $"¡NIVEL {level + 1} COMPLETO!";
+                return mine ? "¡GANASTE!" : "PERDISTE";
             }
 
             var view = ResolveMatchController();
@@ -666,7 +666,7 @@ namespace Redes.Photon
         private void RpcBroadcastOpponentReady(PlayerRef readyPlayer)
         {
             if (Runner.LocalPlayer == readyPlayer || (readyPlayer.IsNone && Object.HasStateAuthority)) return;
-            ResolveMatchController()?.UpdateRematchStatus("Rematch? Press Retry");
+            ResolveMatchController()?.UpdateRematchStatus("¿Revancha? Pulsa Reintentar");
         }
 
         public void NotifyReturnToLobby()
@@ -681,7 +681,7 @@ namespace Redes.Photon
             // Solo si se va el anfitrion se acaba la sala para todos.
             if (Object.HasStateAuthority || Runner.LocalPlayer == info.Source || (!info.Source.IsNone && info.Source != HostRef)) return;
 
-            ResolveMatchController()?.UpdateRematchStatus("The host left");
+            ResolveMatchController()?.UpdateRematchStatus("El anfitrión se fue");
             StartCoroutine(ReturnToLobbyAfterDelay());
         }
 
@@ -695,10 +695,10 @@ namespace Redes.Photon
 
         private IEnumerator RematchSequence()
         {
-            RpcBroadcastRematchStatus("Please wait, loading...");
+            RpcBroadcastRematchStatus("Espera, cargando...");
             yield return new WaitForSeconds(RematchLoadingSeconds);
 
-            RpcBroadcastRematchStatus("Match restarted");
+            RpcBroadcastRematchStatus("Partida reiniciada");
             yield return new WaitForSeconds(RematchStartSeconds);
 
             ReadyForRematchCount = 0;

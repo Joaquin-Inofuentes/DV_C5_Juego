@@ -55,7 +55,7 @@ namespace Redes.Player
             {
                 bool wantsTeleport = data.Buttons.IsSet(Photon.InputButton.Teleport);
 
-                if (wantsTeleport && TeleportCooldown.ExpiredOrNotRunning(Runner))
+                if (wantsTeleport && TeleportCooldown.ExpiredOrNotRunning(Runner) && (_player == null || _player.HeldBy == 0))
                 {
                     ExecuteTeleport(data);
                 }

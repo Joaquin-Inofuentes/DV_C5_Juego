@@ -184,7 +184,7 @@ namespace Redes.Controllers
             FindAnyObjectByType<ResultView>()?.HideResult();
 
             _model.SetPhase(GamePhase.MainMenu);
-            LoadingScreenView.Instance?.ShowLoading("RETURNING TO MENU...");
+            LoadingScreenView.Instance?.ShowLoading("VOLVIENDO AL MENÚ...");
             GameMessages.ReturnedToMenu();
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }

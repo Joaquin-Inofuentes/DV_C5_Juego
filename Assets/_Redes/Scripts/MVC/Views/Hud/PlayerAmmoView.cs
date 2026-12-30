@@ -88,7 +88,7 @@ namespace Redes.Views
 
             if (_ammoText != null)
             {
-                _ammoText.text = $"AMMO: {currentAmmo}/{maxAmmo}";
+                _ammoText.text = $"BALAS: {currentAmmo}/{maxAmmo}";
                 _ammoText.color = currentAmmo > 0 ? _normalColor : _emptyColor;
             }
 
@@ -114,7 +114,7 @@ namespace Redes.Views
 
             if (_ammoText != null)
             {
-                _ammoText.text = "RELOADING...";
+                _ammoText.text = "RECARGANDO...";
                 _ammoText.color = Color.yellow;
             }
             TriggerBounce(1.2f, 0.25f, Color.yellow);
