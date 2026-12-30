@@ -21,7 +21,7 @@ namespace Redes.Player
         public bool IsReloading => _ammo != null && _ammo.IsReloading;
 
         [Networked, OnChangedRender(nameof(OnNicknameChangedRender))] private NetworkString<_32> NetNickname { get; set; }
-        public string Nickname => string.IsNullOrEmpty(NetNickname.ToString()) ? $"Player {Object.InputAuthority.PlayerId}" : Hue > 0 && (Hues.IsName(NetNickname.ToString()) || (!IsBot && NetNickname.ToString().StartsWith("PLAYER "))) ? Hues.Names[Hue - 1] : NetNickname.ToString();
+        public string Nickname => string.IsNullOrEmpty(NetNickname.ToString()) ? $"Jugador {Object.InputAuthority.PlayerId}" : Hue > 0 && (Hues.IsName(NetNickname.ToString()) || (!IsBot && NetNickname.ToString().StartsWith("JUGADOR "))) ? Hues.Names[Hue - 1] : NetNickname.ToString();
 
         /// <summary>Color propio + 1 (0 = todavia sin repartir). No hay dos soldados con el mismo.</summary>
         [Networked] public int Hue { get; set; }
@@ -186,7 +186,7 @@ namespace Redes.Player
         {
             // Host resolves duplicates so every player ends up with a unique nickname.
             nickname = MatchSetup.CleanName(nickname);
-            if (nickname.Length == 0) nickname = $"Player {Object.InputAuthority.PlayerId}";
+            if (nickname.Length == 0) nickname = $"Jugador {Object.InputAuthority.PlayerId}";
             string finalNickname = nickname;
             int attempts = 1;
             while (!Hues.IsName(nickname) && IsNicknameTaken(finalNickname))
@@ -247,7 +247,7 @@ namespace Redes.Player
                 _eventBus.TriggerSpawned();
             }
 
-            if (Object.HasStateAuthority && (IsBot || SplitScreen.Enabled)) NetNickname = IsBot ? $"BOT {Seat + 1}" : $"PLAYER {Seat + 1}";
+            if (Object.HasStateAuthority && (IsBot || SplitScreen.Enabled)) NetNickname = IsBot ? $"BOT {Seat + 1}" : $"JUGADOR {Seat + 1}";
             else if (SplitScreen.Enabled) { }
             else if (Object.HasInputAuthority)
             {

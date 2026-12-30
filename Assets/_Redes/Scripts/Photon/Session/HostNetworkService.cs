@@ -217,7 +217,7 @@ namespace Redes.Photon
             {
                 RedesLog.Error(RedesLog.NET, $"StartSession({mode}) threw: {ex.Message}");
                 if (this == null || game != _gameRunner) return;
-                FailAndReturnToLobby($"Connection error: {ex.Message}");
+                FailAndReturnToLobby($"Error de conexión: {ex.Message}");
             }
         }
 
@@ -403,7 +403,7 @@ namespace Redes.Photon
             if (runner != _gameRunner) return;
 
             RedesLog.Error(RedesLog.NET, $"Connect failed: {reason}");
-            FailAndReturnToLobby($"Connection failed: {reason}");
+            FailAndReturnToLobby($"No se pudo conectar: {reason}");
         }
 
         public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
@@ -427,7 +427,7 @@ namespace Redes.Photon
             FindAnyObjectByType<GameFlowController>()?.TriggerReturnToLobby();
 
             if (shutdownReason != ShutdownReason.Ok && shutdownReason != ShutdownReason.GameClosed)
-                OnConnectionFailed?.Invoke($"Session ended: {shutdownReason}");
+                OnConnectionFailed?.Invoke($"La partida terminó: {shutdownReason}");
         }
 
         public void OnInput(NetworkRunner runner, NetworkInput input)

@@ -28,7 +28,7 @@ namespace Redes.Modes
 
         public static float PoolRadius(PoolKind kind) => kind == PoolKind.Frag ? 4f : kind == PoolKind.Warning || kind == PoolKind.Flames ? 3f : kind == PoolKind.Lure ? 1f : 2.2f;
 
-        public static readonly string[] RuleNames = { "", "FRENZY: the dead are faster", "HARDENED: the dead are tougher", "DARKNESS: you can barely see", "SCARCITY: fewer supplies", "RESTLESS: hordes come more often" };
+        public static readonly string[] RuleNames = { "", "FRENESÍ: los muertos corren más", "CURTIDOS: los muertos resisten más", "OSCURIDAD: casi no se ve", "ESCASEZ: menos suministros", "INQUIETOS: hordas más seguidas" };
 
         /// <summary>Avisos por radio del director; viaja solo el numero.</summary>
         public static readonly Line[] Calls =

@@ -7,8 +7,8 @@ namespace Redes.Modes
     /// <summary>Accesorios del arma: se compran en el refugio, valen para cualquier arma y duran la partida.</summary>
     public static class Mods
     {
-        private static readonly string[] Names = { "EXT MAG", "QUICK LOADER", "HOLLOW POINT", "PIERCING", "RAPID TRIGGER" };
-        private static readonly string[] Short = { "MAG", "LOADER", "HOLLOW", "PIERCE", "RAPID" };
+        private static readonly string[] Names = { "CARGADOR AMPLIADO", "RECARGA RÁPIDA", "PUNTA HUECA", "PERFORANTE", "GATILLO RÁPIDO" };
+        private static readonly string[] Short = { "CARG.", "RECARGA", "HUECA", "PERFORA", "RÁPIDO" };
         public static readonly int[] Prices = { 50, 40, 70, 60, 70 };
 
         public static string Name(Mod mod) => Names[(int)mod];

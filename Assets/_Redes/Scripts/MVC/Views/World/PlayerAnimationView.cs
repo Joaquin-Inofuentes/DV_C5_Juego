@@ -188,7 +188,7 @@ namespace Redes.Views
 
         private string OwnerLabel()
         {
-            return _netPlayer.Object.HasInputAuthority ? "LOCAL" : "REMOTE";
+            return _netPlayer.Object.HasInputAuthority ? "LOCAL" : "REMOTO";
         }
 
         private void UpdateOfflineFootsteps()

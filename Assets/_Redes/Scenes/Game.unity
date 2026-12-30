@@ -446,7 +446,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: QUIT
+  m_Text: SALIR
 --- !u!222 &84502343
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2359,7 +2359,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: LOADING...
+  m_Text: CARGANDO...
 --- !u!222 &504345300
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2818,7 +2818,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'Health: 100'
+  m_Text: 'Vida: 100'
 --- !u!222 &545370326
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3045,7 +3045,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'State: Idle'
+  m_Text: 'Estado: en espera'
 --- !u!222 &596640115
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3219,7 +3219,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: CREATE ROOM
+  m_Text: CREAR SALA
 --- !u!222 &649224536
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3314,7 +3314,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: PLAY
+  m_Text: JUGAR
 --- !u!222 &662019012
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3768,7 +3768,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Enter your name
+  m_Text: Escribe tu nombre
 --- !u!222 &791084479
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -4331,7 +4331,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: CROUCHING
+  m_Text: AGACHADO
 --- !u!222 &830536029
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -5274,7 +5274,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'Ammo: 6/6'
+  m_Text: 'Balas: 6/6'
 --- !u!222 &996091859
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8661,7 +8661,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: RESULT
+  m_Text: RESULTADO
 --- !u!222 &1171967300
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8736,7 +8736,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Your name
+  m_Text: Tu nombre
 --- !u!222 &1172530925
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8835,7 +8835,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: BACK
+  m_Text: VOLVER
 --- !u!222 &1179542516
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -9289,7 +9289,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: BACK TO MENU
+  m_Text: "VOLVER AL MEN\xDA"
 --- !u!222 &1248199404
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -16503,7 +16503,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: RETRY
+  m_Text: REVANCHA
 --- !u!222 &1657688908
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -19491,7 +19491,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Create a room or join one
+  m_Text: "Crea una sala o \xFAnete a una"
 --- !u!222 &1864482549
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -19918,7 +19918,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'Players: 0/2'
+  m_Text: 'Jugadores: 0/2'
 --- !u!222 &1943968505
 CanvasRenderer:
   m_ObjectHideFlags: 0

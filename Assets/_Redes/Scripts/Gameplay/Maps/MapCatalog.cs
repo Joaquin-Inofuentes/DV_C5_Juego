@@ -33,19 +33,19 @@ namespace Redes.Maps
 
         private static readonly MapTheme[] All =
         {
-            new MapTheme { Name = "CEMETERY", Floor = Rgb(100, 142, 112), Detail = Rgb(100, 142, 112), Wall = Rgb(58, 58, 66), PropA = Rgb(150, 150, 160), PropB = Rgb(92, 74, 58), Hazard = MapHazard.None },
+            new MapTheme { Name = "CEMENTERIO", Floor = Rgb(100, 142, 112), Detail = Rgb(100, 142, 112), Wall = Rgb(58, 58, 66), PropA = Rgb(150, 150, 160), PropB = Rgb(92, 74, 58), Hazard = MapHazard.None },
             new MapTheme { Name = "HOSPITAL", Floor = Rgb(196, 204, 200), Detail = Rgb(178, 190, 188), Wall = Rgb(110, 150, 146), PropA = Rgb(240, 240, 236), PropB = Rgb(90, 160, 190), Hazard = MapHazard.Acid },
-            new MapTheme { Name = "DOCKS", Floor = Rgb(120, 112, 100), Detail = Rgb(106, 98, 88), Wall = Rgb(40, 70, 96), PropA = Rgb(180, 70, 50), PropB = Rgb(60, 110, 150), Hazard = MapHazard.Barrels },
-            new MapTheme { Name = "FOREST", Floor = Rgb(158, 206, 118), Detail = Rgb(126, 200, 120), Wall = Rgb(60, 76, 44), PropA = Rgb(52, 110, 62), PropB = Rgb(122, 92, 62), Hazard = MapHazard.None, Round = true },
-            new MapTheme { Name = "FACTORY", Floor = Rgb(94, 92, 94), Detail = Rgb(82, 80, 84), Wall = Rgb(120, 70, 42), PropA = Rgb(210, 165, 45), PropB = Rgb(110, 120, 132), Hazard = MapHazard.Geysers, Round = true },
-            new MapTheme { Name = "SEWERS", Floor = Rgb(70, 84, 74), Detail = Rgb(60, 72, 66), Wall = Rgb(48, 56, 50), PropA = Rgb(110, 124, 110), PropB = Rgb(150, 110, 70), Hazard = MapHazard.Acid, Round = true },
-            new MapTheme { Name = "SNOWFIELD", Floor = Rgb(216, 228, 238), Detail = Rgb(198, 214, 230), Wall = Rgb(120, 140, 168), PropA = Rgb(146, 190, 220), PropB = Rgb(120, 86, 60), Hazard = MapHazard.Blizzard },
-            new MapTheme { Name = "REFINERY", Floor = Rgb(116, 98, 78), Detail = Rgb(104, 86, 68), Wall = Rgb(66, 46, 40), PropA = Rgb(190, 190, 176), PropB = Rgb(170, 60, 40), Hazard = MapHazard.Lava, Round = true },
+            new MapTheme { Name = "MUELLES", Floor = Rgb(120, 112, 100), Detail = Rgb(106, 98, 88), Wall = Rgb(40, 70, 96), PropA = Rgb(180, 70, 50), PropB = Rgb(60, 110, 150), Hazard = MapHazard.Barrels },
+            new MapTheme { Name = "BOSQUE", Floor = Rgb(158, 206, 118), Detail = Rgb(126, 200, 120), Wall = Rgb(60, 76, 44), PropA = Rgb(52, 110, 62), PropB = Rgb(122, 92, 62), Hazard = MapHazard.None, Round = true },
+            new MapTheme { Name = "FÁBRICA", Floor = Rgb(94, 92, 94), Detail = Rgb(82, 80, 84), Wall = Rgb(120, 70, 42), PropA = Rgb(210, 165, 45), PropB = Rgb(110, 120, 132), Hazard = MapHazard.Geysers, Round = true },
+            new MapTheme { Name = "CLOACAS", Floor = Rgb(70, 84, 74), Detail = Rgb(60, 72, 66), Wall = Rgb(48, 56, 50), PropA = Rgb(110, 124, 110), PropB = Rgb(150, 110, 70), Hazard = MapHazard.Acid, Round = true },
+            new MapTheme { Name = "NEVADA", Floor = Rgb(216, 228, 238), Detail = Rgb(198, 214, 230), Wall = Rgb(120, 140, 168), PropA = Rgb(146, 190, 220), PropB = Rgb(120, 86, 60), Hazard = MapHazard.Blizzard },
+            new MapTheme { Name = "REFINERÍA", Floor = Rgb(116, 98, 78), Detail = Rgb(104, 86, 68), Wall = Rgb(66, 46, 40), PropA = Rgb(190, 190, 176), PropB = Rgb(170, 60, 40), Hazard = MapHazard.Lava, Round = true },
             // Ambiente de luces: de noche, solo se ve bien donde cae la luz.
-            new MapTheme { Name = "LANTERN NIGHT", Floor = Rgb(120, 128, 160), Detail = Rgb(88, 96, 140), Wall = Rgb(128, 98, 142), PropA = Rgb(194, 168, 240), PropB = Rgb(96, 190, 184), Hazard = MapHazard.None }
+            new MapTheme { Name = "NOCHE DE FAROLES", Floor = Rgb(120, 128, 160), Detail = Rgb(88, 96, 140), Wall = Rgb(128, 98, 142), PropA = Rgb(194, 168, 240), PropB = Rgb(96, 190, 184), Hazard = MapHazard.None }
         };
 
-        private static readonly string[] LayoutNames = { "SQUARE", "AVENUES", "CROSSING", "MAZE", "RING", "OUTSKIRTS" };
+        private static readonly string[] LayoutNames = { "PLAZA", "AVENIDAS", "CRUCE", "LABERINTO", "ANILLO", "AFUERAS" };
 
         public static bool Is(int id) => id >= First && id <= Last;
         public static bool IsNight(int id) => Is(id) && (id - First) / Layouts == 8;

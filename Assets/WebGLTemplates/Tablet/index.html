@@ -51,13 +51,13 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 @media (max-width:900px){.touch #cmd{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 356px);min-width:216px;gap:6px}
 .touch #cmd button{width:68px;min-height:44px;font-size:11px}}
 </style></head><body>
-<div id="rot" onclick="this.remove()">&#8635; ROTATE YOUR DEVICE<br><small>Tap to continue anyway</small></div>
-<div id="cmd"><button data-bit="1">SOLDIER&#10;50</button><button data-bit="2">TANK&#10;140</button><button data-bit="4">ORDER&#10;CAPTURE</button><button data-bit="128">GRENADIER&#10;80</button><button data-bit="256">MEDIC&#10;70</button><button data-bit="32">KNIFE</button><button data-bit="512">TELEPORT</button></div>
+<div id="rot" onclick="this.remove()">&#8635; GIRA TU DISPOSITIVO<br><small>Toca para seguir igual</small></div>
+<div id="cmd"><button data-bit="1">SOLDADO&#10;50</button><button data-bit="2">TANQUE&#10;140</button><button data-bit="4">ORDEN&#10;CAPTURAR</button><button data-bit="128">GRANADERO&#10;80</button><button data-bit="256">MÉDICO&#10;70</button><button data-bit="32">CUCHILLO</button><button data-bit="512">TELETRANS.</button></div>
 <div id="nav"><button id="back" aria-label="Back">&#8592;</button><button id="opts" aria-label="Options">&#9881;</button></div>
-<div id="credits" role="dialog" aria-label="Credits"><div>Creador Joaquin Inofuentes</div>
+<div id="credits" role="dialog" aria-label="Créditos"><div>Creador Joaquin Inofuentes</div>
 <a href="https://wa.me/541123504349" target="_blank" rel="noopener">WHATSAPP +54 11 2350 4349</a><button id="credits-close">CERRAR</button></div>
-<div id="menu" role="dialog" aria-label="Menu"><div>MENU</div>
-<button data-do="resume">RESUME</button><button data-do="main">MAIN MENU</button><button data-do="full">FULL SCREEN</button><button data-do="sound">SOUND: ON</button><button data-do="music" id="music">MUSIC: ON</button></div>
+<div id="menu" role="dialog" aria-label="Menú"><div>MENÚ</div>
+<button data-do="resume">SEGUIR</button><button data-do="main">MENÚ PRINCIPAL</button><button data-do="full">PANTALLA COMPLETA</button><button data-do="sound">SONIDO: SÍ</button><button data-do="music" id="music">MÚSICA: SÍ</button></div>
 <canvas id="unity" tabindex="-1"></canvas>
 <div class="zone" id="move"><div class="base"></div><div class="knob"></div></div>
 <div class="zone" id="fire"><div class="base"></div><div class="knob"></div></div>
@@ -89,7 +89,7 @@ window.deviceName = (function (ua) {
   var android = ua.match(/Android [^;)]*; ([^;)]+?)(?: Build|\))/);
   if (android && android[1] !== 'K') return brandName(android[1]);
   if (android) return 'Android';
-  if (/Windows/.test(ua)) return 'PC Windows';
+  if (/Windows/.test(ua)) return 'PC Windows ' + (/Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox/.test(ua) ? 'Firefox' : 'Chrome');
   if (/Macintosh/.test(ua)) return 'Apple Mac';
   if (/CrOS/.test(ua)) return 'Chromebook';
   return /Linux/.test(ua) ? 'PC Linux' : 'PC';
@@ -228,14 +228,14 @@ document.getElementById('back').onclick = back;
 document.getElementById('opts').onclick = function () { if (menu.classList.contains('open')) closeMenu(); else openMenu(); };
 // La musica se apaga aparte de los efectos y queda recordada.
 function setMusic(off) {
-  window.musicOff = off; document.getElementById('music').textContent = 'MUSIC: ' + (off ? 'OFF' : 'ON');
+  window.musicOff = off; document.getElementById('music').textContent = 'MÚSICA: ' + (off ? 'NO' : 'SÍ');
   try { localStorage.setItem('musicOff', off ? '1' : ''); } catch (e) {}
 }
 try { setMusic(!!localStorage.getItem('musicOff')); } catch (e) {}
 menu.addEventListener('click', function (e) {
   var what = e.target.getAttribute('data-do'); if (!what) return;
   if (what === 'sound') {
-    muted = !muted; e.target.textContent = 'SOUND: ' + (muted ? 'OFF' : 'ON');
+    muted = !muted; e.target.textContent = 'SONIDO: ' + (muted ? 'NO' : 'SÍ');
     // Se baja la salida en vez de suspender el contexto: suspendido, Unity guarda cada sonido hasta que vuelva y no libera sus voces.
     buses.forEach(function (b, c) { b.out.gain.setTargetAtTime(muted ? 0 : LEVEL, c.currentTime, 0.03); });
     return;
@@ -284,7 +284,7 @@ window.commandState = function (gold, army, order) {
   var b = document.getElementById('cmd').children;
   b[0].className = gold < 50 || army >= 12 ? 'off' : '';
   b[1].className = gold < 140 || army >= 12 ? 'off' : '';
-  var o = 'ORDER\n' + ['ATTACK', 'CAPTURE', 'FOLLOW ME'][order];
+  var o = 'ORDEN\n' + ['ATACAR', 'CAPTURAR', 'SÍGUEME'][order];
   if (b[2].textContent !== o) b[2].textContent = o;
 };
 

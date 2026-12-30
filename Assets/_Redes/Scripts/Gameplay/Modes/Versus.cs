@@ -29,7 +29,7 @@ namespace Redes.Modes
         public static int Health(int kind) => kind == 7 ? 150 : kind == 14 ? 130 : kind == 12 ? 300 : kind == 9 ? 170 : kind == 16 ? 90 : 700;
         public static float Speed(int kind) => kind == 7 ? 1.15f : kind == 16 ? 0.9f : kind == 20 ? 0.9f : 1f;
         private static float Cooldown(int kind) => kind == 7 ? 4f : kind == 14 ? 5f : kind == 12 ? 6f : kind == 9 ? 7f : kind == 16 ? 2f : 4f;
-        public static string Ability(int kind) => kind == 7 ? "POUNCE" : kind == 14 ? "SPIT" : kind == 12 ? "CHARGE" : kind == 9 ? "LASH" : kind == 16 ? "BURST" : "ROCK";
+        public static string Ability(int kind) => kind == 7 ? "ABALANZARSE" : kind == 14 ? "ESCUPIR" : kind == 12 ? "EMBESTIR" : kind == 9 ? "LATIGAZO" : kind == 16 ? "REVENTAR" : "PIEDRA";
 
         public static void Reset()
         {

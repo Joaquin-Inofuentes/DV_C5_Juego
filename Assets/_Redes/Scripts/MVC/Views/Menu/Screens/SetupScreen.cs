@@ -98,8 +98,8 @@ namespace Redes.Views.Screens
                 for (int i = 0; i < entries.Length; i++)
                 {
                     Ranking.Entry e = entries[i];
-                    text.Append(i + 1).Append(".   ").Append(e.name).Append("   ·   ").Append(e.kills).Append(" kills   ·   best streak ").Append(e.streak)
-                        .Append("   ·   ").Append(e.won == 1 ? "WON" : "-").Append("   ·   ").Append(System.DateTimeOffset.FromUnixTimeSeconds(e.at).ToString("yyyy-MM-dd")).Append('\n');
+                    text.Append(i + 1).Append(".   ").Append(e.name).Append("   ·   ").Append(e.kills).Append(" bajas   ·   mejor racha ").Append(e.streak)
+                        .Append("   ·   ").Append(e.won == 1 ? "GANADAS" : "-").Append("   ·   ").Append(System.DateTimeOffset.FromUnixTimeSeconds(e.at).ToString("yyyy-MM-dd")).Append('\n');
                 }
                 list.text = text.ToString();
             }));
@@ -111,7 +111,7 @@ namespace Redes.Views.Screens
             int deck = Modes.Survivor.SavedDeck, count = 0;
             for (int i = 0; i < Modes.Survivor.Cards; i++) count += (deck >> i) & 1;
             Label("TU MAZO", 34, new Vector2(0f, 255f), new Vector2(600f, 46f));
-            string note = count == 0 ? "Empty deck: any card can show up" : count < Modes.Survivor.DeckMin ? $"{count}/{Modes.Survivor.DeckSize} · pick at least {Modes.Survivor.DeckMin}" : $"{count}/{Modes.Survivor.DeckSize} cards";
+            string note = count == 0 ? "Mazo vacío: puede salir cualquier carta" : count < Modes.Survivor.DeckMin ? $"{count}/{Modes.Survivor.DeckSize} · elige al menos {Modes.Survivor.DeckMin}" : $"{count}/{Modes.Survivor.DeckSize} cards";
             Label(note, 20, new Vector2(0f, 212f), new Vector2(900f, 28f), UiKit.Soft);
             for (int i = 0; i < Modes.Survivor.Cards; i++)
             {

@@ -110,7 +110,7 @@ namespace Redes.Views
             _hint.gameObject.SetActive(show);
             _hintPlate.gameObject.SetActive(show);
             if (!show) return;
-            string side = MatchSetup.War && !SplitScreen.Split && PlayerRegistry.Local != null ? (PlayerRegistry.Local.Team == PlayerTeam.Red ? "You are RED. " : "You are BLUE. ") : "";
+            string side = MatchSetup.War && !SplitScreen.Split && PlayerRegistry.Local != null ? (PlayerRegistry.Local.Team == PlayerTeam.Red ? "Eres ROJO. " : "Eres AZUL. ") : "";
             _hint.text = news ?? side + Help.Goal(MatchSetup.Active, match.Level) + "   ·   " + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
             _hint.fontSize = 15;
             if (_hint.preferredWidth > 1000f) _hint.fontSize = Mathf.FloorToInt(15f * 1000f / _hint.preferredWidth);
@@ -139,8 +139,8 @@ namespace Redes.Views
             bool red = me.Team == PlayerTeam.Red;
             int level = red ? match.LevelRed : match.LevelBlue;
             int ours = Modes.War.Towers(match, me.Team), theirs = Modes.War.Towers(match, red ? PlayerTeam.Blue : PlayerTeam.Red);
-            string news = theirs < _theirTowers ? "ENEMY TOWER DOWN - ATTACK THE BASE" : ours < _ourTowers ? "WE LOST A TOWER"
-                : level > _level && MatchSetup.Active == Mode.Moba ? $"LEVEL {level}! MORE DAMAGE" : null;
+            string news = theirs < _theirTowers ? "CAYÓ UNA TORRE ENEMIGA - ATACA LA BASE" : ours < _ourTowers ? "PERDIMOS UNA TORRE"
+                : level > _level && MatchSetup.Active == Mode.Moba ? $"¡NIVEL {level}! MÁS DAÑO" : null;
             _level = level; _ourTowers = ours; _theirTowers = theirs;
             if (news != null) { _news = news; _newsUntil = Time.unscaledTime + 2.5f; }
             return Time.unscaledTime < _newsUntil ? _news : null;
@@ -374,12 +374,12 @@ namespace Redes.Views
             int goal = MatchSetup.ScoreToWin;
             switch (MatchSetup.Active)
             {
-                case Mode.Teams: return $"<color=#6fc3ff>BLUE {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} RED</color>  · FIRST TO {goal}";
-                case Mode.Flags: return $"FLAGS <color=#6fc3ff>BLUE {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} RED</color>  · FIRST TO {goal}";
+                case Mode.Teams: return $"<color=#6fc3ff>AZUL {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} ROJO</color>  · A {goal}";
+                case Mode.Flags: return $"BANDERAS <color=#6fc3ff>AZUL {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} ROJO</color>  · A {goal}";
                 case Mode.Escort:
-                    return $"LIMO HP {match.LimoHealth * 100 / Modes.Objectives.LimoMaxHealth}% · ROUTE {Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength)}%";
+                    return $"LIMUSINA {match.LimoHealth * 100 / Modes.Objectives.LimoMaxHealth}% · RUTA {Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength)}%";
                 case Mode.Moba:
-                    return $"BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>  · LV {match.LevelBlue} - {match.LevelRed}";
+                    return $"BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>  · NV {match.LevelBlue} - {match.LevelRed}";
                 case Mode.Rts:
                     var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.Team : PlayerTeam.Blue;
                     int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine), held = Modes.War.Held(match, mine);
@@ -390,41 +390,41 @@ namespace Redes.Views
                         int boss = 0;
                         for (int i = 0; i < Modes.War.Slots; i++)
                             if (match.UnitKinds[i] != 0 && Modes.War.TypeOf(match.UnitKinds[i]) == Modes.UnitType.General) boss = Mathf.CeilToInt(match.UnitHealth[i] * 100f / Modes.War.MaxHealth(match.UnitKinds[i]));
-                        string aim = story.Goal == Modes.StoryGoal.Survive ? $"SURVIVE {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Capture ? $"HOLD ALL 3 · {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Boss ? $"IRON GENERAL {boss}%" : $"ENEMY BASE <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
-                        return $"GOLD {gold} +{6 + 2 * held}/s · ARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color>\n{aim}";
+                        string aim = story.Goal == Modes.StoryGoal.Survive ? $"AGUANTA {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Capture ? $"TOMA LOS 3 · {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Boss ? $"GENERAL DE HIERRO {boss}%" : $"BASE ENEMIGA <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                        return $"ORO {gold} +{6 + 2 * held}/s · TROPAS {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color>\n{aim}";
                     }
-                    return $"GOLD {gold} +{6 + 2 * held}/s · POINTS <color=#6fc3ff>{Modes.War.Held(match, PlayerTeam.Blue)}</color> - <color=#ff6a55>{Modes.War.Held(match, PlayerTeam.Red)}</color>\nARMY {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                    return $"ORO {gold} +{6 + 2 * held}/s · PUNTOS <color=#6fc3ff>{Modes.War.Held(match, PlayerTeam.Blue)}</color> - <color=#ff6a55>{Modes.War.Held(match, PlayerTeam.Red)}</color>\nTROPAS {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
                 case Mode.Campaign when match.Refuge:
                 case Mode.Survival when match.Refuge:
-                    return "<color=#50ff90>SAFE ROOM</color>";
+                    return "<color=#50ff90>REFUGIO</color>";
                 case Mode.Versus:
                     int up = 0, total = 0;
                     foreach (NetworkPlayer p in PlayerRegistry.All)
                         if (Valid(p) && p.Infected == 0) { total++; if (p.Health.IsAlive) up++; }
-                    return $"<color=#6fc3ff>SURVIVORS {up}/{total}</color>";
+                    return $"<color=#6fc3ff>SOBREVIVIENTES {up}/{total}</color>";
                 case Mode.Survival:
-                    if (match.Wave == 0) return "FIRST WAVE COMING";
-                    return match.ZombiesLeft > 0 ? $"WAVE {match.Wave} · {match.ZombiesLeft} LEFT" : $"WAVE {match.Wave} CLEARED · NEXT ONE COMING";
+                    if (match.Wave == 0) return "LLEGA LA PRIMERA OLEADA";
+                    return match.ZombiesLeft > 0 ? $"OLEADA {match.Wave} · QUEDAN {match.ZombiesLeft}" : $"OLEADA {match.Wave} SUPERADA · VIENE OTRA";
                 case Mode.Campaign:
                     var chapter = Modes.Campaign.At(match.Level);
                     switch (chapter.Goal)
                     {
-                        case Modes.Goal.Hold: return $"HOLD {Mathf.CeilToInt(match.ObjectiveSeconds)}s";
-                        case Modes.Goal.Nests: return $"NESTS {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Samples: return $"SAMPLES {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Hunt: return $"BRUTES {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Boss: return match.MissionDone > 0 ? $"BOSS HP {match.MissionDone}%" : Modes.Enemies.All[chapter.Boss].Name;
-                        case Modes.Goal.Plates: return $"DOORS {match.MissionDone}/{chapter.Target} · PLATES {match.PuzzleStep}";
-                        case Modes.Goal.Code: return $"CODE {match.MissionDone}/{chapter.Target} · {match.PuzzleStep}/4";
-                        case Modes.Goal.Carry: return $"FUEL {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Escape: return match.ObjectiveSeconds > 0f ? $"HELICOPTER IN {Mathf.CeilToInt(match.ObjectiveSeconds)}s" : "GET TO THE ZONE!";
-                        default: return $"ZOMBIES LEFT {match.ZombiesLeft}";
+                        case Modes.Goal.Hold: return $"AGUANTA {Mathf.CeilToInt(match.ObjectiveSeconds)}s";
+                        case Modes.Goal.Nests: return $"NIDOS {match.MissionDone}/{chapter.Target}";
+                        case Modes.Goal.Samples: return $"MUESTRAS {match.MissionDone}/{chapter.Target}";
+                        case Modes.Goal.Hunt: return $"BRUTOS {match.MissionDone}/{chapter.Target}";
+                        case Modes.Goal.Boss: return match.MissionDone > 0 ? $"VIDA DEL JEFE {match.MissionDone}%" : Modes.Enemies.All[chapter.Boss].Name;
+                        case Modes.Goal.Plates: return $"PUERTAS {match.MissionDone}/{chapter.Target} · PLACAS {match.PuzzleStep}";
+                        case Modes.Goal.Code: return $"CÓDIGO {match.MissionDone}/{chapter.Target} · {match.PuzzleStep}/4";
+                        case Modes.Goal.Carry: return $"COMBUSTIBLE {match.MissionDone}/{chapter.Target}";
+                        case Modes.Goal.Escape: return match.ObjectiveSeconds > 0f ? $"HELICÓPTERO EN {Mathf.CeilToInt(match.ObjectiveSeconds)}s" : "¡A LA ZONA!";
+                        default: return $"QUEDAN {match.ZombiesLeft} ZOMBIES";
                     }
                 default:
                     var local = PlayerRegistry.Local;
                     int top = 0;
                     foreach (NetworkPlayer p in PlayerRegistry.All) if (Valid(p)) top = Mathf.Max(top, p.Kills);
-                    return SplitScreen.Split || local == null ? $"BEST {top} /{goal}" : $"YOU {local.Kills} · BEST {top} · FIRST TO {goal}";
+                    return SplitScreen.Split || local == null ? $"MEJOR {top} /{goal}" : $"TÚ {local.Kills} · MEJOR {top} · A {goal}";
             }
         }
 

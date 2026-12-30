@@ -30,7 +30,7 @@ namespace Redes.Core
         /// <summary>Atajo de pruebas: -modo, -jug, -bots y -nivel (o ?modo=... en la pagina).</summary>
         private static int Arg(string name, int fallback) => int.TryParse(RedesLog.ReadArgument(name), out int value) ? value : fallback;
 
-        private static readonly string[] Names = { "SOLOS", "TEAMS", "CAPTURE THE FLAG", "PROTECT THE LIMO", "ZOMBIE SURVIVAL", "ZOMBIE CAMPAIGN", "MOBA LANES", "RTS COMMAND", "VERSUS" };
+        private static readonly string[] Names = { "SOLOS", "EQUIPOS", "BANDERAS", "LA LIMUSINA", "SUPERVIVENCIA ZOMBIE", "CAMPAÑA ZOMBIE", "CARRILES MOBA", "ESTRATEGIA RTS", "VERSUS" };
 
         public static string Name(Mode mode) => Names[(int)mode];
 
@@ -94,8 +94,8 @@ namespace Redes.Core
 
         public static string Summary(Mode mode, int size, bool bots)
         {
-            if (mode == Mode.Rts && RtsLevel > 0) return "RTS STORY " + RtsLevel + "  " + size + " VS " + size + (bots ? "  +AI" : "");
-            string people = mode == Mode.Solo ? size + " PLAYERS" : IsCoop(mode) ? size + " SURVIVORS" : (size + 1) / 2 + " VS " + size / 2;
+            if (mode == Mode.Rts && RtsLevel > 0) return "HISTORIA RTS " + RtsLevel + "  " + size + " VS " + size + (bots ? "  +AI" : "");
+            string people = mode == Mode.Solo ? size + " JUGADORES" : IsCoop(mode) ? size + " SOBREVIVIENTES" : (size + 1) / 2 + " VS " + size / 2;
             return Name(mode) + "  " + people + (bots ? "  +AI" : "");
         }
     }

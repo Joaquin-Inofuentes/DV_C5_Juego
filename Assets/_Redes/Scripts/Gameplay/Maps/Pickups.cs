@@ -25,11 +25,11 @@ namespace Redes.Maps
         /// <summary>Indice = PickupKind de las armas (0 = la pistola de siempre).</summary>
         public static readonly Weapon[] All =
         {
-            new Weapon("PISTOL", 0, 25, 1, 0.2f, 42f, 0f, 3f, 0f, false, Color.white),
-            new Weapon("SHOTGUN", 6, 14, 5, 0.45f, 38f, 8f, 0.32f, 0f, false, new Color(1f, 0.55f, 0.1f)),
-            new Weapon("MACHINE GUN", 35, 11, 1, 0.11f, 46f, 0f, 1.2f, 0f, true, new Color(0.3f, 0.9f, 0.3f)),
-            new Weapon("SNIPER", 4, 70, 1, 0.5f, 90f, 0f, 1f, 0f, false, new Color(0.3f, 0.65f, 1f)),
-            new Weapon("ROCKET", 3, 45, 1, 0.5f, 22f, 0f, 2f, 3.2f, false, new Color(1f, 0.2f, 0.2f)),
+            new Weapon("PISTOLA", 0, 25, 1, 0.2f, 42f, 0f, 3f, 0f, false, Color.white),
+            new Weapon("ESCOPETA", 6, 14, 5, 0.45f, 38f, 8f, 0.32f, 0f, false, new Color(1f, 0.55f, 0.1f)),
+            new Weapon("AMETRALLADORA", 35, 11, 1, 0.11f, 46f, 0f, 1.2f, 0f, true, new Color(0.3f, 0.9f, 0.3f)),
+            new Weapon("FRANCOTIRADOR", 4, 70, 1, 0.5f, 90f, 0f, 1f, 0f, false, new Color(0.3f, 0.65f, 1f)),
+            new Weapon("COHETE", 3, 45, 1, 0.5f, 22f, 0f, 2f, 3.2f, false, new Color(1f, 0.2f, 0.2f)),
             new Weapon("TRIPLE", 10, 20, 3, 0.35f, 40f, 12f, 1f, 0f, false, new Color(0.95f, 0.35f, 1f)),
         };
     }
@@ -48,18 +48,18 @@ namespace Redes.Maps
         {
             switch (kind)
             {
-                case PickupKind.Health: return "HEALTH +50";
-                case PickupKind.Speed: return "SPEED BOOST";
-                case PickupKind.Damage: return "DOUBLE DAMAGE";
-                case PickupKind.Teleport: return "TELEPORT!";
+                case PickupKind.Health: return "VIDA +50";
+                case PickupKind.Speed: return "VELOCIDAD";
+                case PickupKind.Damage: return "DOBLE DAÑO";
+                case PickupKind.Teleport: return "¡TELETRANSPORTE!";
                 case PickupKind.None: return "";
-                case PickupKind.Medkit: return "MEDKIT";
-                case PickupKind.Pills: return "PILLS";
-                case PickupKind.Adrenaline: return "ADRENALINE";
-                case PickupKind.Defib: return "DEFIBRILLATOR";
-                case PickupKind.FireBottle: return "FIRE BOTTLE";
-                case PickupKind.Lure: return "PIPE LURE";
-                case PickupKind.Frag: return "FRAG";
+                case PickupKind.Medkit: return "BOTIQUÍN";
+                case PickupKind.Pills: return "PASTILLAS";
+                case PickupKind.Adrenaline: return "ADRENALINA";
+                case PickupKind.Defib: return "DESFIBRILADOR";
+                case PickupKind.FireBottle: return "BOMBA MOLOTOV";
+                case PickupKind.Lure: return "TUBO SEÑUELO";
+                case PickupKind.Frag: return "GRANADA";
                 default: return Weapon.All[(int)kind].Name;
             }
         }

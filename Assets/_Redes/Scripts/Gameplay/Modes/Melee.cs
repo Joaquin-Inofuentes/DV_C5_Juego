@@ -27,12 +27,12 @@ namespace Redes.Modes
 
         public static readonly MeleeWeapon[] All =
         {
-            new MeleeWeapon("SHOVE", 10, 2.8f, 120f, 0.5f, 2.2f, 0, new Color(0.8f, 0.85f, 0.9f)),
-            new MeleeWeapon("KNIFE", 45, 2.5f, 90f, 0.25f, 0.6f, 0, new Color(0.75f, 0.95f, 1f)),
-            new MeleeWeapon("BAT", 60, 3f, 130f, 0.45f, 3f, 40, new Color(0.95f, 0.7f, 0.35f)),
+            new MeleeWeapon("EMPUJÓN", 10, 2.8f, 120f, 0.5f, 2.2f, 0, new Color(0.8f, 0.85f, 0.9f)),
+            new MeleeWeapon("CUCHILLO", 45, 2.5f, 90f, 0.25f, 0.6f, 0, new Color(0.75f, 0.95f, 1f)),
+            new MeleeWeapon("BATE", 60, 3f, 130f, 0.45f, 3f, 40, new Color(0.95f, 0.7f, 0.35f)),
             new MeleeWeapon("MACHETE", 95, 3.1f, 110f, 0.4f, 1.2f, 70, new Color(0.6f, 1f, 0.6f)),
             new MeleeWeapon("KATANA", 130, 3.7f, 160f, 0.45f, 1.6f, 110, new Color(1f, 0.45f, 0.8f)),
-            new MeleeWeapon("FIRE AXE", 200, 3.5f, 150f, 0.5f, 2.8f, 160, new Color(1f, 0.35f, 0.2f))
+            new MeleeWeapon("HACHA", 200, 3.5f, 150f, 0.5f, 2.8f, 160, new Color(1f, 0.35f, 0.2f))
         };
 
         public static MeleeWeapon Of(NetworkPlayer p) => All[Mathf.Clamp(p.Melee, 0, All.Length - 1)];

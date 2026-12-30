@@ -99,9 +99,9 @@ namespace Redes.Controllers
 
         private void HandleRetryClicked()
         {
-            LoadingScreenView.Instance?.ShowLoading("PREPARING REMATCH...");
+            LoadingScreenView.Instance?.ShowLoading("PREPARANDO LA REVANCHA...");
             _resultView?.SetRetryButtonInteractable(false);
-            _resultView?.ShowRematchStatus("Waiting for the other player...");
+            _resultView?.ShowRematchStatus("Esperando al otro jugador...");
 
             MatchNetworkController network = NetworkController;
             if (network == null)
@@ -115,7 +115,7 @@ namespace Redes.Controllers
 
         private void HandleLobbyClicked()
         {
-            LoadingScreenView.Instance?.ShowLoading("RETURNING TO MENU...");
+            LoadingScreenView.Instance?.ShowLoading("VOLVIENDO AL MENÚ...");
             NetworkController?.NotifyReturnToLobby();
             StartCoroutine(ExitAfterNotificationIsSent());
         }

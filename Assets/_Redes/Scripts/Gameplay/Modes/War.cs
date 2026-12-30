@@ -20,7 +20,7 @@ namespace Redes.Modes
         public const int Slots = 48, Points = 3, ArmyCap = 12;
         public const int SoldierCost = 50, TankCost = 140, GrenadierCost = 80, MedicCost = 70;
         public const int Attack = 0, Capture = 1, Follow = 2;
-        public static readonly string[] OrderNames = { "ATTACK", "CAPTURE", "FOLLOW ME" };
+        public static readonly string[] OrderNames = { "ATACAR", "CAPTURAR", "SÍGUEME" };
         private readonly float[] _lastCommand = { -99f, -99f };
         private const float WaveEvery = 15f, IncomeEvery = 1f;
 

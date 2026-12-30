@@ -43,7 +43,7 @@ namespace Redes.Views
             if (_crouchText == null) return;
 
             _crouchText.gameObject.SetActive(isCrouching);
-            _crouchText.text = "CROUCHING";
+            _crouchText.text = "AGACHADO";
         }
 
         /// <summary>De todo el HUD solo queda el reloj, en una esquina.</summary>
