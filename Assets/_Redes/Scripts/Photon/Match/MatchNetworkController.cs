@@ -738,6 +738,11 @@ namespace Redes.Photon
             StartCoroutine(DuckMusic());
         }
 
+        public void MuteMusic(bool mute)
+        {
+            if (_audioSource != null) _audioSource.mute = mute;
+        }
+
         /// <summary>La musica baja mientras suenan las campanas del resultado (estan en otro tono) y despues vuelve.</summary>
         private System.Collections.IEnumerator DuckMusic()
         {
