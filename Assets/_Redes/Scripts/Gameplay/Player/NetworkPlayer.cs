@@ -192,6 +192,9 @@ namespace Redes.Player
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
         private void RpcSetHue(int hue) => TakeHue(Mathf.Clamp(hue, 0, Hues.Count - 1));
 
+        /// <summary>Apreto SIGUIENTE en la tabla del final.</summary>
+        [Networked] public NetworkBool ReadyNext { get; set; }
+
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
         private void RpcSetDeck(int deck) => Deck = deck;
 
@@ -201,13 +204,8 @@ namespace Redes.Player
             // Host resolves duplicates so every player ends up with a unique nickname.
             nickname = MatchSetup.CleanName(nickname);
             if (nickname.Length == 0) nickname = $"Jugador {Object.InputAuthority.PlayerId}";
-            string finalNickname = nickname;
-            int attempts = 1;
-            while (!Hues.IsName(nickname) && IsNicknameTaken(finalNickname))
-            {
-                attempts++;
-                finalNickname = $"{nickname} {attempts}";
-            }
+            // Nombres unicos en la sala: si ya esta, le toca otro de la lista.
+            string finalNickname = IsNicknameTaken(nickname) ? PlayerName.Other(nickname, IsNicknameTaken) : nickname;
 
             NetNickname = finalNickname;
             RedesLog.Info(RedesLog.PLAYER, $"Player {Object.InputAuthority} nickname set to '{finalNickname}'");
@@ -261,12 +259,12 @@ namespace Redes.Player
                 _eventBus.TriggerSpawned();
             }
 
-            if (Object.HasStateAuthority && (IsBot || SplitScreen.Enabled)) NetNickname = IsBot ? $"BOT {Seat + 1}" : $"JUGADOR {Seat + 1}";
+            if (Object.HasStateAuthority && (IsBot || SplitScreen.Enabled)) NetNickname = IsBot ? $"BOT {Seat + 1}" : SplitScreen.Split && Seat == 1 ? PlayerName.Other(PlayerName.Current) : PlayerName.Current;
             else if (SplitScreen.Enabled) { }
             else if (Object.HasInputAuthority)
             {
                 RedesLog.Info(RedesLog.PLAYER, $"Sending nickname '{GameFlowController.LocalUsername}' for player {Object.InputAuthority} to the host");
-                RpcSetNickname(GameFlowController.LocalUsername == "Player" ? Hues.Names[Hues.Saved] : GameFlowController.LocalUsername);
+                RpcSetNickname(PlayerName.Current);
                 RpcSetDeck(Modes.Survivor.SavedDeck);
                 RpcSetHue(Hues.Saved);
             }
@@ -275,7 +273,7 @@ namespace Redes.Player
             {
                 Team = MatchSetup.TeamOf(Seat);
                 if (IsBot) TakeHue((Seat + Hues.Saved) % Hues.Count);
-                else if (SplitScreen.Enabled) TakeHue(Seat == 0 ? Hues.Saved : (Hues.Saved + 1) % Hues.Count);
+                else if (SplitScreen.Enabled) TakeHue(SplitScreen.Split && Seat == 1 ? (Hues.Saved + 1) % Hues.Count : Hues.Saved);
                 if (Melee == 0) Melee = Modes.MeleeWeapons.Start;
                 if (!IsBot && SplitScreen.Enabled) Deck = Modes.Survivor.SavedDeck;
             }

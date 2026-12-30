@@ -15,6 +15,7 @@ mergeInto(LibraryManager.library, {
     stringToUTF8(name, at, size);
     return at;
   },
+  TabletEditName: function (s) { if (window.editName) window.editName(UTF8ToString(s)); },
   TabletCredits: function () { if (window.openCredits) window.openCredits(); },
   TabletMusicOff: function () { return window.musicOff ? 1 : 0; },
   TabletState: function (s) { window.gameState = UTF8ToString(s); }

@@ -12,7 +12,7 @@ RATE = 22050
 WINDOW = RATE // 20                      # 50 ms
 BAND = (2500, 5500)                      # Kumar et al. 2008, JASA 124(6): zona de sonidos desagradables
 PEAK_MAX, SPREAD_MAX, BAND_MAX, MIX_MAX = -1.0, 6.0, 15.0, -3.0   # criterios propios
-SYNTH = ('fail', 'punch', 'spree')
+SYNTH = ('fail', 'punch', 'spree', 'tick', 'levelup', 'rankup', 'rankdown', 'go')
 MUSIC, SHOTS, ALERTS, CODE = 'Música', 'Disparos y golpes', 'Avisos', 'Hechos por código'
 
 

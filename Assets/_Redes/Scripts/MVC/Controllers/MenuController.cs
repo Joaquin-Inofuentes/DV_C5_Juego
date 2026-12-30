@@ -60,6 +60,11 @@ namespace Redes.Controllers
         }
 
         /// <summary>Atras (boton de la pantalla o del navegador). false si no habia a donde volver.</summary>
+        public static void Refresh() { if (_instance != null) _instance.Render(); }
+
+        public void EditName() => NameEditor.Open(PlayerName.Current);
+        public void RandomName() { PlayerName.Set(PlayerName.Other(PlayerName.Current)); Render(); }
+
         public static bool TryBack()
         {
             if (_instance == null || !_instance._view.Visible || !_instance.CanGoBack) return false;

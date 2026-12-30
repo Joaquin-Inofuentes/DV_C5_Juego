@@ -46,6 +46,11 @@ internal static class Sim
         Wav("fail", SoundShapes.Fail(22050));
         Wav("punch", SoundShapes.Punch(22050));
         Wav("spree", SoundShapes.Spree(22050));
+        Wav("tick", SoundShapes.Tick(22050));
+        Wav("levelup", SoundShapes.LevelUp(22050));
+        Wav("rankup", SoundShapes.RankUp(22050));
+        Wav("rankdown", SoundShapes.RankDown(22050));
+        Wav("go", SoundShapes.Go(22050));
 
         if (!check) return 0;
         Checks(timeline);

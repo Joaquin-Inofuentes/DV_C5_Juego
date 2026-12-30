@@ -36,6 +36,16 @@ namespace Redes.Views
             else TabletOpenMenu();
         }
 
+        /// <summary>Lo escrito en el cuadro de nombre de la pagina (vacio = cancelo).</summary>
+        public void SetName(string name)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WebGLInput.captureAllKeyboardInput = true;
+#endif
+            Core.PlayerName.Set(name);
+            MenuController.Refresh();
+        }
+
         public void ToMenu()
         {
             var flow = FindAnyObjectByType<GameFlowController>();

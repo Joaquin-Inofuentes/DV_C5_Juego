@@ -36,6 +36,11 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 #credits a,#credits button{font:700 20px sans-serif;color:#fff;text-decoration:none;border:2px solid rgba(255,255,255,.6);border-radius:10px;padding:16px;width:min(340px,80vw);box-sizing:border-box;background:#1d8f4e;cursor:pointer}
 #credits button{background:rgba(16,21,31,.8)}
 #menu button{width:min(320px,80vw);padding:14px}
+#namebox{position:fixed;left:0;top:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8vh;gap:12px;background:rgba(10,13,20,.95);color:#fff;font:700 24px sans-serif;z-index:10}
+#namebox.open{display:flex}
+#namebox input{font:700 26px sans-serif;text-align:center;width:min(420px,86vw);padding:12px;border-radius:10px;border:2px solid #f2801f;background:#10151f;color:#fff}
+#namebox button{font:700 18px sans-serif;width:min(320px,80vw);padding:13px;color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:10px;background:#1d8f4e;cursor:pointer}
+#namebox #name-no{background:#10151f}
 @media (max-height:460px){#menu{gap:6px}#menu button{padding:8px}}
 #cmd{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:none;gap:8px;z-index:7}
 #cmd button{font:700 14px sans-serif;color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:10px;background:rgba(16,21,31,.75);min-height:48px;padding:10px 14px;touch-action:manipulation;cursor:pointer}
@@ -68,6 +73,8 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 <div id="nav"><button id="back" aria-label="Volver">&#8592;</button><button id="opts" aria-label="Opciones">&#9881;</button></div>
 <div id="credits" role="dialog" aria-label="Créditos"><div>Creador Joaquin Inofuentes</div>
 <a href="https://wa.me/541123504349" target="_blank" rel="noopener">WHATSAPP +54 11 2350 4349</a><button id="credits-close">CERRAR</button></div>
+<div id="namebox" role="dialog" aria-label="Tu nombre"><label for="namein">TU NOMBRE</label><input id="namein" maxlength="22" autocomplete="off">
+<button id="name-ok">GUARDAR</button><button id="name-no">CANCELAR</button></div>
 <div id="menu" role="dialog" aria-label="Menú"><div>MENÚ</div>
 <button data-do="resume">CONTINUAR</button><button data-do="main">MENÚ PRINCIPAL</button><button data-do="full">PANTALLA COMPLETA</button><button data-do="sound">SONIDO: SÍ</button><button data-do="music" id="music">MÚSICA: SÍ</button></div>
 <canvas id="unity" tabindex="-1"></canvas>
@@ -223,10 +230,17 @@ AudioNode.prototype.connect = function (to) {
 var credits = document.getElementById('credits');
 window.openCredits = function () { credits.classList.add('open'); };
 document.getElementById('credits-close').onclick = function () { credits.classList.remove('open'); };
+var namebox = document.getElementById('namebox'), namein = document.getElementById('namein');
+window.editName = function (current) { namein.value = current; namebox.classList.add('open'); namein.focus(); namein.select(); };
+function closeName(value) { if (!namebox.classList.contains('open')) return; namebox.classList.remove('open'); namein.blur(); window.unity.SendMessage('[Nav]', 'SetName', value); }
+document.getElementById('name-ok').onclick = function () { closeName(namein.value); };
+document.getElementById('name-no').onclick = function () { closeName(''); };
+namein.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') closeName(namein.value); if (e.key === 'Escape') closeName(''); };
 window.openMenu = function () { menu.classList.add('open'); };
 function closeMenu() { menu.classList.remove('open'); }
 function back() {
-  if (credits.classList.contains('open')) credits.classList.remove('open');
+  if (namebox.classList.contains('open')) closeName('');
+  else if (credits.classList.contains('open')) credits.classList.remove('open');
   else if (menu.classList.contains('open')) closeMenu();
   else if (window.unity && window.unityNav) window.unity.SendMessage('[Nav]', 'Back');
   else openMenu();

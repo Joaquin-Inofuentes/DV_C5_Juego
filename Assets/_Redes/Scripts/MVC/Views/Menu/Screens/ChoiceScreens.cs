@@ -11,6 +11,11 @@ namespace Redes.Views.Screens
 
         public void Build(RectTransform panel, MenuController menu)
         {
+            // Arriba, el nombre: tocarlo lo edita y el boton de al lado sortea otro.
+            var name = UiKit.Button(panel, UiKit.Card, new Vector2(-95f, 52f), new Vector2(470f, 72f), menu.EditName, "Name");
+            UiKit.Label(name.transform, Core.PlayerName.Current, 34, new Vector2(0f, 9f), new Vector2(450f, 42f));
+            UiKit.Label(name.transform, "toca para cambiar tu nombre", 15, new Vector2(0f, -22f), new Vector2(450f, 20f), UiKit.Soft);
+            UiKit.TextButton(panel, "AL AZAR", false, new Vector2(255f, 52f), new Vector2(200f, 72f), 26, menu.RandomName);
             UiKit.TextButton(panel, "CRÉDITOS", false, new Vector2(190f, -90f), new Vector2(340f, 110f), 34, menu.Credits);
             UiKit.TextButton(panel, "JUGAR", true, new Vector2(-190f, -90f), new Vector2(340f, 110f), 44, menu.Play);
             var chip = UiKit.Button(panel, Hues.Of(Hues.Saved), new Vector2(400f, 250f), new Vector2(150f, 52f), menu.ChangeColor, "ChangeColor");

@@ -99,7 +99,6 @@ namespace Redes.Controllers
 
         private void HandleRetryClicked()
         {
-            LoadingScreenView.Instance?.ShowLoading("PREPARANDO LA REVANCHA...");
             _resultView?.SetRetryButtonInteractable(false);
             _resultView?.ShowRematchStatus("Esperando al otro jugador...");
 

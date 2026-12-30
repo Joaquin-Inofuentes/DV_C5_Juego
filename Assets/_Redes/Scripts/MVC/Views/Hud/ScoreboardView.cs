@@ -1,136 +1,233 @@
+using System;
 using System.Collections.Generic;
 using Redes.Balance;
-using Redes.Core;
-using Redes.Maps;
-using Redes.Photon;
-using Redes.Player;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Redes.Views
 {
     /// <summary>
-    /// Al terminar: bajas, muertes, racha y puntos de todos, quien va ganando en la sesion y el record de la mision.
-    /// Es solo vista: los numeros salen de los soldados y las reglas de Balance/ScoreRules.
+    /// La tabla del final, solo vista: las filas entran, los puntos se cuentan, las barras de nivel se llenan,
+    /// cada uno se corre a su nuevo puesto y abajo corre la cuenta para la siguiente partida.
     /// </summary>
     public class ScoreboardView : MonoBehaviour
     {
-        private struct Row { public string Name; public int Kills, Deaths, Streak, Points; public bool Won, Local; public Color Team; }
-
-        private class Tally { public int Wins, Points; }
-
-        private static readonly Dictionary<string, Tally> Session = new Dictionary<string, Tally>();
-
-        private GameObject _root;
-        private ResultView _result;
-        private float _since;
-        private bool _shown;
-
-        [RuntimeInitializeOnLoadMethod]
-        private static void Install()
+        private class Row
         {
-            var go = new GameObject("[Scoreboard]");
-            DontDestroyOnLoad(go);
-            go.AddComponent<ScoreboardView>();
+            public Standing Data;
+            public RectTransform Root;
+            public Text Points, Total, Level, Change;
+            public RectTransform Fill;
+            public Image Arrow;
+            public float FromY, ToY;
+            public bool Leveled, Ranked;
+        }
+
+        private class Spark { public Image Image; public Vector2 Speed; public float Life; }
+
+        private const float RowHeight = 40f, Top = 150f, BarWidth = 130f, CountAt = 0.6f, CountSeconds = 1.2f, MoveAt = 2f;
+        private static Sprite _triangle;
+
+        private readonly List<Row> _rows = new List<Row>();
+        private readonly Spark[] _sparks = new Spark[80];
+        private Transform _back;
+        private Text _countdown, _button;
+        private RectTransform _clock;
+        private Button _next;
+        private float _age, _tickAt, _total = 1f;
+        private int _nextSpark;
+        private bool _pressed;
+
+        public static ScoreboardView Create(Transform parent, string title, string record, List<Standing> table, Action next, Action menu)
+        {
+            var go = new GameObject("Scoreboard", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            go.transform.SetParent(parent, false);
+            var canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 200;
+            var scaler = go.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            scaler.referenceResolution = new Vector2(1024f, 600f);
+            var view = go.AddComponent<ScoreboardView>();
+            view.Build(title, record, table, next, menu);
+            return view;
+        }
+
+        private void Build(string title, string record, List<Standing> table, Action next, Action menu)
+        {
+            var back = UiKit.Box(transform, new Color(0.04f, 0.05f, 0.1f, 1f), Vector2.zero, new Vector2(4000f, 3000f), "Back");
+            back.raycastTarget = true;
+            _back = back.transform;
+            UiKit.Label(_back, title, 40, new Vector2(0f, 262f), new Vector2(700f, 50f), title.StartsWith("¡") ? UiKit.Accent : Color.white);
+            UiKit.Label(_back, record, 17, new Vector2(0f, 228f), new Vector2(900f, 24f), UiKit.Soft);
+            string[] head = { "PUESTO", "SOLDADO", "BAJAS", "MUERTES", "RACHA", "PUNTOS", "NIVEL", "PARTIDAS", "SESIÓN" };
+            float[] x = { -440f, -310f, -188f, -126f, -62f, 12f, 130f, 278f, 415f };
+            for (int i = 0; i < head.Length; i++) UiKit.Label(_back, head[i], 14, new Vector2(x[i], 190f), new Vector2(120f, 20f), UiKit.Soft);
+
+            // Como mucho ocho filas; la propia siempre entra.
+            var shown = table.GetRange(0, Mathf.Min(8, table.Count));
+            Standing mine = table.Find(s => s.Match.Local);
+            if (mine != null && !shown.Contains(mine)) shown[shown.Count - 1] = mine;
+            var before = new List<Standing>(shown);
+            before.Sort((a, b) => (a.RankBefore == 0 ? a.RankNow : a.RankBefore).CompareTo(b.RankBefore == 0 ? b.RankNow : b.RankBefore));
+            for (int i = 0; i < shown.Count; i++) _rows.Add(MakeRow(shown[i], x, Top - before.IndexOf(shown[i]) * RowHeight, Top - i * RowHeight));
+
+            _countdown = UiKit.Label(_back, "", 18, new Vector2(0f, -188f), new Vector2(700f, 26f), UiKit.Soft);
+            UiKit.Box(_back, new Color(1f, 1f, 1f, 0.12f), new Vector2(0f, -208f), new Vector2(600f, 10f), "Track");
+            _clock = UiKit.Box(_back, UiKit.Accent, new Vector2(-300f, -208f), new Vector2(600f, 10f), "Clock").rectTransform;
+            _clock.pivot = new Vector2(0f, 0.5f);
+            UiKit.TextButton(_back, "MENÚ", false, new Vector2(-250f, -256f), new Vector2(220f, 64f), 26, menu);
+            _next = UiKit.TextButton(_back, "SIGUIENTE", true, new Vector2(110f, -256f), new Vector2(440f, 64f), 32, () =>
+            {
+                if (_pressed) return;
+                _pressed = true;
+                Burst(new Vector2(110f, -256f), 30);
+                next();
+            });
+            _button = _next.GetComponentInChildren<Text>();
+        }
+
+        private Row MakeRow(Standing s, float[] x, float fromY, float toY)
+        {
+            var box = UiKit.Box(_back, s.Match.Local ? new Color(1f, 0.75f, 0.2f, 0.24f) : new Color(1f, 1f, 1f, 0.07f), new Vector2(1200f, fromY), new Vector2(980f, RowHeight - 4f), "Row");
+            var row = new Row { Data = s, Root = box.rectTransform, FromY = fromY, ToY = toY };
+            Transform t = box.transform;
+            Color side = s.Match.Side == 2 ? new Color(1f, 0.45f, 0.4f) : s.Match.Side == 1 ? new Color(0.45f, 0.75f, 1f) : Color.white;
+            UiKit.Label(t, s.RankNow + "º", 22, new Vector2(x[0] - 16f, 0f), new Vector2(60f, 30f));
+            row.Arrow = UiKit.Box(t, Color.clear, new Vector2(x[0] + 18f, 0f), new Vector2(14f, 14f), "Arrow");
+            row.Arrow.sprite = Triangle();
+            row.Change = UiKit.Label(t, "", 14, new Vector2(x[0] + 40f, 0f), new Vector2(34f, 20f));
+            var name = UiKit.Label(t, s.Match.Local ? s.Match.Name + " (tú)" : s.Match.Name, 19, new Vector2(x[1], 0f), new Vector2(170f, 30f), side);
+            name.resizeTextForBestFit = true;
+            name.resizeTextMinSize = 11;
+            name.resizeTextMaxSize = 19;
+            UiKit.Label(t, s.Match.Kills.ToString(), 19, new Vector2(x[2], 0f), new Vector2(60f, 30f));
+            UiKit.Label(t, s.Match.Deaths.ToString(), 19, new Vector2(x[3], 0f), new Vector2(60f, 30f));
+            UiKit.Label(t, s.Match.Streak.ToString(), 19, new Vector2(x[4], 0f), new Vector2(60f, 30f));
+            row.Points = UiKit.Label(t, "0", 22, new Vector2(x[5], 0f), new Vector2(90f, 30f), UiKit.Soft);
+            row.Level = UiKit.Label(t, "NV " + s.LevelBefore, 15, new Vector2(x[6], 7f), new Vector2(160f, 18f));
+            UiKit.Box(t, new Color(0f, 0f, 0f, 0.45f), new Vector2(x[6], -9f), new Vector2(BarWidth, 8f), "Track");
+            row.Fill = UiKit.Box(t, new Color(0.3f, 0.9f, 0.5f), new Vector2(x[6] - BarWidth * 0.5f, -9f), new Vector2(BarWidth, 8f), "Fill").rectTransform;
+            row.Fill.pivot = new Vector2(0f, 0.5f);
+            row.Fill.localScale = new Vector3(s.FillBefore, 1f, 1f);
+            // Como le fue en cada partida de la sesion: una barrita por partida, la ultima resaltada.
+            int most = 1;
+            foreach (int points in s.History) most = Mathf.Max(most, points);
+            for (int i = 0; i < s.History.Length; i++)
+            {
+                float height = Mathf.Max(3f, 28f * s.History[i] / most);
+                UiKit.Box(t, i == s.History.Length - 1 ? UiKit.Accent : new Color(1f, 1f, 1f, 0.35f),
+                    new Vector2(x[7] - 48f + i * 13f, -14f + height * 0.5f), new Vector2(10f, height), "Bar");
+            }
+            row.Total = UiKit.Label(t, s.Before.ToString(), 19, new Vector2(x[8], 6f), new Vector2(120f, 24f));
+            UiKit.Label(t, s.Wins + "/" + s.Matches + " ganadas", 11, new Vector2(x[8], -12f), new Vector2(120f, 16f), UiKit.Soft);
+            return row;
+        }
+
+        public void Tick(float remaining, int ready, int people, bool advancing)
+        {
+            _total = Mathf.Max(_total, remaining);
+            _clock.localScale = new Vector3(Mathf.Clamp01(remaining / _total), 1f, 1f);
+            _countdown.text = advancing ? "¡A LA SIGUIENTE!" : $"Siguiente partida en {Mathf.CeilToInt(remaining)} s" + (people > 1 ? $"  ·  listos {ready}/{people}" : "");
+            _button.text = advancing ? "CARGANDO..." : _pressed && people > 1 ? "ESPERANDO A LOS DEMÁS..." : "SIGUIENTE";
+            _button.fontSize = _pressed && people > 1 ? 24 : 32;
         }
 
         private void Update()
         {
-            var match = MatchNetworkController.Instance;
-            bool finished = match != null && match.Object != null && match.Object.IsValid && match.Phase == MatchPhase.Finished;
-            if (finished && _result == null) _result = FindAnyObjectByType<ResultView>();
-            if (!finished || _result == null || !_result.IsShowing)
+            float delta = Time.unscaledDeltaTime;
+            _age += delta;
+            float count = Mathf.Clamp01((_age - CountAt) / CountSeconds), move = Mathf.SmoothStep(0f, 1f, (_age - MoveAt) / 0.7f);
+            if (count > 0f && count < 1f && _age >= _tickAt) { _tickAt = _age + 0.09f; UiSounds.Play(Cue.Tick); }
+            for (int i = 0; i < _rows.Count; i++)
             {
-                if (_root != null) Destroy(_root);
-                _shown = false;
-                _since = 0f;
-                return;
+                Row row = _rows[i];
+                Standing s = row.Data;
+                float enter = Mathf.SmoothStep(0f, 1f, (_age - i * 0.07f) / 0.4f);
+                row.Root.anchoredPosition = new Vector2((1f - enter) * 1200f, Mathf.Lerp(row.FromY, row.ToY, move));
+                row.Points.text = Mathf.RoundToInt(s.Match.Points * count).ToString();
+                row.Total.text = (s.Before + Mathf.RoundToInt(Mathf.Max(0, s.Match.Points) * count)).ToString();
+                Level(row, count);
+                if (!row.Ranked && _age >= MoveAt) Rank(row);
+                if (row.Ranked) row.Arrow.rectTransform.localScale = Vector3.one * (1f + 0.35f * Mathf.Max(0f, 1f - (_age - MoveAt) * 2f));
             }
-            if (_shown) return;
-            _since += Time.unscaledDeltaTime;
-            if (_since < 1.2f) return;   // deja llegar los ultimos numeros y leer si se gano
-            _shown = true;
-            Show();
+            _next.transform.localScale = Vector3.one * (_pressed ? 1f : 1f + 0.035f * Mathf.Sin(_age * 5f));
+            for (int i = 0; i < _sparks.Length; i++)
+            {
+                Spark spark = _sparks[i];
+                if (spark == null || spark.Life <= 0f) continue;
+                spark.Life -= delta;
+                spark.Speed.y -= 500f * delta;
+                spark.Image.rectTransform.anchoredPosition += spark.Speed * delta;
+                spark.Image.rectTransform.Rotate(0f, 0f, 400f * delta);
+                Color c = spark.Image.color;
+                c.a = Mathf.Clamp01(spark.Life * 2f);
+                spark.Image.color = c;
+                if (spark.Life <= 0f) spark.Image.enabled = false;
+            }
         }
 
-        private static List<Row> Collect()
+        /// <summary>La barra avanza con los puntos; si da la vuelta, sube el nivel con fuegos.</summary>
+        private void Level(Row row, float count)
         {
-            var rows = new List<Row>();
-            var result = MatchNetworkController.Result;
-            var all = PlayerRegistry.All;
-            for (int i = 0; i < all.Count; i++)
+            Standing s = row.Data;
+            float from = s.LevelBefore + s.FillBefore, to = s.LevelNow + s.FillNow, now = Mathf.Lerp(from, to, count);
+            int level = count >= 1f ? s.LevelNow : Mathf.FloorToInt(now);
+            row.Fill.localScale = new Vector3(Mathf.Clamp01(count >= 1f ? s.FillNow : now - level), 1f, 1f);
+            if (level > s.LevelBefore)
             {
-                var p = all[i];
-                if (p == null || p.Object == null || !p.Object.IsValid) continue;
-                bool won = !result.draw && (result.team != PlayerTeam.None ? MatchSetup.TeamOf(p.Seat) == result.team : p.Seat == result.seat);
-                rows.Add(new Row
-                {
-                    Name = !p.IsBot && p.Object.HasInputAuthority && !SplitScreen.Split ? "TÚ" : p.Nickname, Kills = p.Kills, Deaths = p.Deaths, Streak = p.BestStreak, Won = won, Local = !p.IsBot && p.Object.HasInputAuthority,
-                    Points = ScoreRules.Points(p.Kills, p.Deaths, p.BestStreak, won),
-                    Team = p.Team == PlayerTeam.Red ? new Color(1f, 0.45f, 0.4f) : p.Team == PlayerTeam.Blue ? new Color(0.45f, 0.75f, 1f) : Color.white
-                });
+                row.Level.text = "¡SUBE DE NIVEL! " + level;
+                row.Level.color = new Color(1f, 0.85f, 0.2f);
+                row.Level.transform.localScale = Vector3.one * (1f + 0.12f * Mathf.Abs(Mathf.Sin(_age * 6f)));
+                if (row.Leveled) return;
+                row.Leveled = true;
+                Burst(row.Root.anchoredPosition + new Vector2(130f, 0f), 18);
+                if (s.Match.Local) UiSounds.Play(Cue.LevelUp);
             }
-            rows.Sort((a, b) => b.Points.CompareTo(a.Points));
-            return rows;
+            else row.Level.text = "NV " + level;
         }
 
-        private void Show()
+        private void Rank(Row row)
         {
-            List<Row> rows = Collect();
-            string record = "";
-            foreach (Row row in rows)
+            row.Ranked = true;
+            int climbed = row.Data.Climbed;
+            if (climbed == 0) return;
+            bool up = climbed > 0;
+            Color color = up ? new Color(0.3f, 0.95f, 0.45f) : new Color(1f, 0.35f, 0.35f);
+            row.Arrow.color = color;
+            row.Arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, up ? 0f : 180f);
+            row.Change.text = Mathf.Abs(climbed).ToString();
+            row.Change.color = color;
+            if (row.Data.Match.Local) UiSounds.Play(up ? Cue.RankUp : Cue.RankDown);
+            if (up) Burst(new Vector2(-440f, row.ToY), 10);
+        }
+
+        /// <summary>Papelitos; son siempre los mismos, se reciclan.</summary>
+        private void Burst(Vector2 at, int count)
+        {
+            for (int n = 0; n < count; n++)
             {
-                if (!Session.TryGetValue(row.Name, out Tally tally)) Session[row.Name] = tally = new Tally();
-                tally.Points += row.Points;
-                if (row.Won) tally.Wins++;
-                if (!row.Local || record != "") continue;
-                // Record de esta mision: modo + mapa (o nivel).
-                Mode mode = MatchSetup.Active;
-                int place = mode == Mode.Campaign ? MatchNetworkController.Result.level : mode == Mode.Rts ? MatchSetup.RtsLevel : MapDefs.UsesPicker(mode) ? (int)MapDefs.Active : 0;
-                string key = $"record_{(int)mode}_{place}";
-                int best = PlayerPrefs.GetInt(key, 0);
-                if (row.Points > best)
-                {
-                    PlayerPrefs.SetInt(key, row.Points);
-                    PlayerPrefs.Save();
-                    record = $"¡NUEVO RÉCORD EN ESTA MISIÓN! {row.Points}";
-                }
-                else record = $"Récord en esta misión: {best}  ·  tú: {row.Points}";
+                int i = _nextSpark++ % _sparks.Length;
+                Spark spark = _sparks[i] ?? (_sparks[i] = new Spark { Image = UiKit.Box(_back, Color.white, at, new Vector2(8f, 8f), "Spark") });
+                spark.Image.enabled = true;
+                spark.Image.transform.SetAsLastSibling();
+                spark.Image.color = Color.HSVToRGB(UnityEngine.Random.value, 0.65f, 1f);
+                spark.Image.rectTransform.anchoredPosition = at;
+                spark.Speed = new Vector2(UnityEngine.Random.Range(-190f, 190f), UnityEngine.Random.Range(60f, 300f));
+                spark.Life = UnityEngine.Random.Range(0.5f, 1f);
             }
+        }
 
-            _root = new GameObject("Scoreboard", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            _root.transform.SetParent(transform, false);
-            var canvas = _root.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 200;
-            var scaler = _root.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            scaler.referenceResolution = new Vector2(1024f, 600f);
-
-            var back = UiKit.Box(_root.transform, new Color(0.04f, 0.05f, 0.1f, 0.96f), Vector2.zero, new Vector2(4000f, 3000f), "Back");
-            back.raycastTarget = true;
-            UiKit.Label(back.transform, "PUNTAJES", 34, new Vector2(0f, 262f), new Vector2(600f, 44f));
-            UiKit.Label(back.transform, record, 18, new Vector2(0f, 228f), new Vector2(900f, 26f), UiKit.Soft);
-            float[] x = { -330f, -130f, -30f, 70f, 180f, 330f };
-            string[] head = { "SOLDADO", "BAJAS", "MUERTES", "RACHA", "PUNTOS", "SESIÓN (ganadas · puntos)" };
-            for (int c = 0; c < head.Length; c++) UiKit.Label(back.transform, head[c], 15, new Vector2(x[c], 196f), new Vector2(c == 5 ? 260f : 200f, 22f), UiKit.Soft);
-
-            string leader = "";
-            int most = -1;
-            for (int r = 0; r < rows.Count && r < 8; r++)
-            {
-                Row row = rows[r];
-                float y = 158f - r * 44f;
-                UiKit.Box(back.transform, row.Local ? new Color(1f, 0.75f, 0.2f, 0.22f) : new Color(1f, 1f, 1f, r % 2 == 0 ? 0.07f : 0.03f), new Vector2(0f, y), new Vector2(940f, 40f), "Row");
-                Tally tally = Session[row.Name];
-                string[] cells = { (r + 1) + ". " + row.Name + (row.Won ? "  ★" : ""), row.Kills.ToString(), row.Deaths.ToString(), row.Streak.ToString(), row.Points.ToString(), tally.Wins + " · " + tally.Points };
-                for (int c = 0; c < cells.Length; c++) UiKit.Label(back.transform, cells[c], 19, new Vector2(x[c], y), new Vector2(c == 0 ? 280f : 200f, 36f), c == 0 ? row.Team : Color.white);
-            }
-            foreach (var entry in Session)
-                if (entry.Value.Points > most) { most = entry.Value.Points; leader = entry.Key; }
-            if (leader != "") UiKit.Label(back.transform, "Va ganando la sesión: " + leader, 20, new Vector2(0f, -208f), new Vector2(900f, 30f), UiKit.Soft);
-            UiKit.TextButton(back.transform, "SEGUIR", true, new Vector2(0f, -256f), new Vector2(300f, 62f), 28, () => back.gameObject.SetActive(false));
+        private static Sprite Triangle()
+        {
+            if (_triangle != null) return _triangle;
+            var texture = new Texture2D(16, 16, TextureFormat.RGBA32, false);
+            for (int y = 0; y < 16; y++)
+                for (int x = 0; x < 16; x++)
+                    texture.SetPixel(x, y, Mathf.Abs(x - 7.5f) <= (15 - y) * 0.5f ? Color.white : Color.clear);
+            texture.Apply();
+            return _triangle = Sprite.Create(texture, new Rect(0f, 0f, 16f, 16f), new Vector2(0.5f, 0.5f));
         }
     }
 }

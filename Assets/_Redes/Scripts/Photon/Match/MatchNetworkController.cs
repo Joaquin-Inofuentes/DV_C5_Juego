@@ -38,6 +38,11 @@ namespace Redes.Photon
         public static MatchNetworkController Instance { get; private set; }
 
         [Networked] public int ReadyForRematchCount { get; set; }
+        /// <summary>Cuenta para pasar sola a la siguiente partida, y si ya esta pasando.</summary>
+        [Networked] private TickTimer NextTimer { get; set; }
+        [Networked] public NetworkBool Advancing { get; set; }
+        private const float NextSeconds = 15f, OutroSeconds = 15f;
+        public float NextRemaining => Runner == null ? 0f : NextTimer.RemainingTime(Runner) ?? 0f;
         [Networked, OnChangedRender(nameof(OnPhaseReplicated))] public MatchPhase Phase { get; set; }
         [Networked] private TickTimer PhaseTimer { get; set; }
 
@@ -238,7 +243,7 @@ namespace Redes.Photon
             RoomSize = MatchSetup.Size;
 
             // Si quien faltaba se desconecta, la revancha no queda esperando para siempre.
-            if (Phase == MatchPhase.Finished) CheckRematch();
+            if (Phase == MatchPhase.Finished && !CheckRematch() && NextTimer.Expired(Runner)) Advance();
 
             var spawner = Spawner;
             switch (Phase)
@@ -476,6 +481,8 @@ namespace Redes.Photon
             EnterPhase(MatchPhase.Finished, 0f);
 
             bool won = winnerTeam == PlayerTeam.Blue;
+            // La historia muestra antes su escena final: se le suma ese rato.
+            NextTimer = TickTimer.CreateFromSeconds(Runner, NextSeconds + (MatchSetup.Active == Mode.Campaign && won ? OutroSeconds : 0f));
             if (MatchSetup.Active == Mode.Versus)
             {
                 _nextSides = 1 - Sides;
@@ -662,9 +669,24 @@ namespace Redes.Photon
             _rematch.RemoveWhere(p => !p.IsNone && !Runner.ActivePlayers.Contains(p));
             ReadyForRematchCount = _rematch.Count;
             if (_rematch.Count < (SplitScreen.Enabled ? 1 : Humans)) return false;
-            _rematching = true;
-            StartCoroutine(RematchSequence());
+            Advance();
             return true;
+        }
+
+        private void Advance()
+        {
+            _rematching = true;
+            Advancing = true;
+            StartCoroutine(RematchSequence());
+        }
+
+        /// <summary>La siguiente partida va en otro mapa (la historia ya avanzo de nivel al ganar).</summary>
+        private static void NextMap()
+        {
+            if (!Maps.MapDefs.UsesPicker(MatchSetup.Active)) return;
+            var maps = Maps.MapDefs.AllChoices;
+            Maps.MapDefs.Selected = MapHistory.Pick(maps);
+            MapHistory.Played(Maps.MapDefs.Selected, maps);
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -707,6 +729,7 @@ namespace Redes.Photon
             yield return new WaitForSeconds(RematchStartSeconds);
 
             ReadyForRematchCount = 0;
+            NextMap();
             int sceneIndex = SceneManager.GetActiveScene().buildIndex;
             RedesLog.Info(RedesLog.MATCH, $"Reloading scene {sceneIndex} for the rematch");
             _restartAfterReload = true;

@@ -19,13 +19,15 @@ namespace Redes.Views.Screens
                 bool chosen = MatchSetup.PreferredTeam == team;
                 var card = UiKit.Button(panel, i == 0 ? new Color(0.1f, 0.45f, 0.95f) : new Color(0.9f, 0.18f, 0.18f),
                     new Vector2(i == 0 ? -220f : 220f, 0f), new Vector2(400f, 360f), () => menu.PickTeam(team), "Team" + i);
+                // El que ya estaba elegido lleva marco blanco.
+                if (chosen) { var frame = card.gameObject.AddComponent<Outline>(); frame.effectColor = Color.white; frame.effectDistance = new Vector2(7f, 7f); }
                 var icon = new GameObject("Icon", typeof(RawImage)).GetComponent<RawImage>();
                 icon.transform.SetParent(card.transform, false);
                 icon.raycastTarget = false;
                 icon.texture = Resources.Load<Texture2D>("ModeIcons/team" + i);
                 icon.rectTransform.sizeDelta = new Vector2(280f, 250f);
                 icon.rectTransform.anchoredPosition = new Vector2(0f, 34f);
-                UiKit.Label(card.transform, (i == 0 ? "AZUL" : "ROJO") + (chosen ? "  ✓" : ""), 46, new Vector2(0f, -136f), new Vector2(380f, 60f));
+                UiKit.Label(card.transform, i == 0 ? "AZUL" : "ROJO", 46, new Vector2(0f, -136f), new Vector2(380f, 60f));
             }
         }
     }

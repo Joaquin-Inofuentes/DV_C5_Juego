@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Redes.Views
 {
-    public enum Cue { Fail, Punch, Spree }
+    public enum Cue { Fail, Punch, Spree, Tick, LevelUp, RankUp, RankDown, Go }
 
     /// <summary>
     /// Sonidos hechos por codigo (las formas estan en Balance/SoundShapes).
@@ -24,11 +24,25 @@ namespace Redes.Views
             if (!Clips.TryGetValue(cue, out AudioClip clip) || clip == null)
             {
                 clip = Resources.Load<AudioClip>("Skins/Sounds/" + cue);
-                if (clip == null) clip = cue == Cue.Punch ? Make("Punch", SoundShapes.Punch(Rate))
-                    : cue == Cue.Spree ? Make("Spree", SoundShapes.Spree(Rate)) : Make("Fail", SoundShapes.Fail(Rate));
+                if (clip == null) clip = Make(cue.ToString(), Shape(cue));
                 Clips[cue] = clip;
             }
             Sfx.Play(clip, cue == Cue.Punch ? 0.85f : 0.7f, null, cue == Cue.Punch ? 0.12f : 0f, true);
+        }
+
+        private static float[] Shape(Cue cue)
+        {
+            switch (cue)
+            {
+                case Cue.Punch: return SoundShapes.Punch(Rate);
+                case Cue.Spree: return SoundShapes.Spree(Rate);
+                case Cue.Tick: return SoundShapes.Tick(Rate);
+                case Cue.LevelUp: return SoundShapes.LevelUp(Rate);
+                case Cue.RankUp: return SoundShapes.RankUp(Rate);
+                case Cue.RankDown: return SoundShapes.RankDown(Rate);
+                case Cue.Go: return SoundShapes.Go(Rate);
+                default: return SoundShapes.Fail(Rate);
+            }
         }
 
         private static AudioClip Make(string name, float[] samples)

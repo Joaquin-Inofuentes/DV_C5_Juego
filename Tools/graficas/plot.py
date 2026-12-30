@@ -22,7 +22,7 @@ NAMES = {
     'Shot1': 'Disparo 1', 'Shot2': 'Disparo 2', 'Shot3': 'Disparo 3', 'Hit': 'Golpe', 'Bomb': 'Bomba',
     'ObstacleHit': 'Golpe a obstáculo', 'TakeDamage1': 'Daño recibido 1', 'TakeDamage2': 'Daño recibido 2',
     'TakeDamage3': 'Daño recibido 3', 'TakeDamage4': 'Daño recibido 4', 'UiClick': 'Clic', 'Reloading': 'Recarga',
-    'Win': 'Victoria', 'Lose': 'Derrota', 'fail': 'No se puede', 'punch': 'Puñetazo', 'spree': 'Sube la racha',
+    'Win': 'Victoria', 'Lose': 'Derrota', 'fail': 'No se puede', 'punch': 'Puñetazo', 'spree': 'Sube la racha', 'tick': 'Contador', 'levelup': 'Sube de nivel', 'rankup': 'Sube de puesto', 'rankdown': 'Baja de puesto', 'go': 'A la siguiente',
 }
 plt.rcParams.update({
     'font.family': 'DejaVu Sans', 'font.size': 11, 'axes.edgecolor': '#cccccc', 'axes.labelcolor': SOFT,

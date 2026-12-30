@@ -101,3 +101,12 @@ Sonidos (`Sfx`), rayos (`Bolts`), partículas (`PooledParticleHelper`, `Fx`) y o
 - Banderas, limusina, refugio, puzzles y cuerpos de los efectos están modelados dentro de las vistas, sin catálogo.
 - `TeamVisual` y `PlayerCrouch`/`SoldierFade` tocan materiales de cualquier animador de soldado: uno nuevo debe admitir
   `_Color`, `_BaseColor` y `_EmissionColor`.
+
+## Final de partida y nombres
+| Capa | Archivo |
+|---|---|
+| Modelo (puro) | `Balance/Ladder.cs`: puntos de la sesión, niveles, puestos y quién cuenta (bots solo si hay una persona) |
+| Controlador | `MVC/Controllers/EndScreenController.cs` |
+| Vista | `MVC/Views/Hud/ScoreboardView.cs` (cambiar animaciones o diseño acá) |
+| Avance | `MatchNetworkController`: cuenta de 15 s o todos listos; el anfitrión elige el siguiente mapa |
+| Nombres | `Core/PlayerName.cs` (lista de 60); el cuadro para escribir está en `WebGLTemplates/Tablet/index.html` |

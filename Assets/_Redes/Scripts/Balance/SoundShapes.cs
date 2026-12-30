@@ -44,6 +44,26 @@ namespace Redes.Balance
             return wave * 0.22f * Clamp01(local * 120f) * Exp(-local * (note == 2 ? 9f : 16f)) * Clamp01((0.42f - t) * 30f);
         });
 
+        /// <summary>Contador de puntos: un toque corto y blando.</summary>
+        public static float[] Tick(int rate) => Notes(rate, 0.06f, 0.06f, 0.14f, 60f, 620f);
+        /// <summary>Sube de nivel: cuatro notas alegres.</summary>
+        public static float[] LevelUp(int rate) => Notes(rate, 0.62f, 0.11f, 0.2f, 9f, 392f, 523f, 659f, 784f);
+        /// <summary>Sube en la tabla: dos notas hacia arriba.</summary>
+        public static float[] RankUp(int rate) => Notes(rate, 0.3f, 0.1f, 0.2f, 14f, 440f, 660f);
+        /// <summary>Baja en la tabla: dos notas hacia abajo, suaves.</summary>
+        public static float[] RankDown(int rate) => Notes(rate, 0.34f, 0.12f, 0.18f, 12f, 330f, 247f);
+        /// <summary>A la siguiente: un arpegio corto.</summary>
+        public static float[] Go(int rate) => Notes(rate, 0.4f, 0.07f, 0.2f, 14f, 330f, 440f, 554f, 660f);
+
+        private static float[] Notes(int rate, float seconds, float each, float volume, float decay, params float[] notes) => Render(rate, seconds, (t, phase) =>
+        {
+            int note = Math.Min(notes.Length - 1, (int)(t / each));
+            float local = t - note * each;
+            phase[0] += notes[note] / rate;
+            float wave = Sin(phase[0] * Pi * 2f) + 0.2f * Sin(phase[0] * Pi * 4f);
+            return wave * volume * Clamp01(local * 150f) * Exp(-local * (note == notes.Length - 1 ? decay * 0.6f : decay)) * Clamp01((seconds - t) * 40f);
+        });
+
         private static float[] Render(int rate, float seconds, Func<float, float[], float> sample)
         {
             var samples = new float[(int)(rate * seconds)];

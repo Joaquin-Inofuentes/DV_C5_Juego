@@ -130,7 +130,7 @@ namespace Redes.Controllers
 
         private void StartLocal(bool bot)
         {
-            LocalUsername = DeviceName.Value;
+            LocalUsername = PlayerName.Current;
             SplitScreen.Enabled = true;
             SplitScreen.Bot = bot;
             LoadingScreenView.Instance?.ShowLoading(bot ? "PREPARANDO LA PARTIDA..." : "PREPARANDO LA PANTALLA DIVIDIDA...");
@@ -141,7 +141,7 @@ namespace Redes.Controllers
         public void CreateRoom()
         {
             // Los nombres de sala no se repiten: "Samsung SM-T505", "Samsung SM-T505 2"...
-            string name = LocalUsername = DeviceName.Value;
+            string name = LocalUsername = PlayerName.Current;
             string title = name;
             for (int n = 2; Exists(title); n++) title = name + " " + n;
 
@@ -162,7 +162,7 @@ namespace Redes.Controllers
 
         public void JoinRoom(RoomInfo room)
         {
-            LocalUsername = DeviceName.Value;
+            LocalUsername = PlayerName.Current;
             SplitScreen.Enabled = SplitScreen.Bot = false;
             RedesLog.Info(RedesLog.LOBBY, $"{LocalUsername} joins '{room.Session}'");
             LoadingScreenView.Instance?.ShowLoading("ENTRANDO A LA SALA...");
