@@ -73,7 +73,7 @@ namespace Redes.Views
 
             foreach (var view in root.GetComponentsInChildren<MonoBehaviour>(true))
             {
-                if (view is MainMenuView || view is LobbyView) AddPanel(view.gameObject, 0.96f);
+                if (view is MainMenuView) AddPanel(view.gameObject, 0.96f);
                 if (view is ResultView || view is LoadingScreenView)
                     foreach (Transform child in view.transform)
                         if (child.GetComponentInChildren<Text>(true) != null) AddPanel(child.gameObject, 0.85f);

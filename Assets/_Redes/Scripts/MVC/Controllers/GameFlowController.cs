@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Redes.Core;
+using System;
+using System.Collections.Generic;
 using Redes.Models;
 using Redes.Photon;
 using Redes.Views;
@@ -14,9 +16,12 @@ namespace Redes.Controllers
     /// </summary>
     public class GameFlowController : MonoBehaviour
     {
-        private const string InvalidUsername = "Username";
-
         public static string LocalUsername = "Player";
+
+        public event Action<GamePhase> PhaseChanged;
+        public event Action RoomsChanged;
+        public event Action<string> StatusChanged;
+        public IReadOnlyList<RoomInfo> Rooms => _hostService != null ? _hostService.Rooms : new List<RoomInfo>();
 
         [SerializeField] private HostNetworkService _hostService;
         [SerializeField] private MainMenuView _mainMenuView;
@@ -49,16 +54,6 @@ namespace Redes.Controllers
                 NetworkService.OnRoomListUpdated += HandleRoomListUpdated;
             }
 
-            if (_mainMenuView != null)
-            {
-                _mainMenuView.OnPlayClicked += OpenLobby;
-                _mainMenuView.OnQuitClicked += QuitGame;
-                _mainMenuView.OnSplitClicked += StartSplit;
-                _mainMenuView.OnBotClicked += StartBot;
-            }
-
-            if (_lobbyView != null) _lobbyView.OnBackClicked += BackToMainMenu;
-
             if (_matchController != null)
             {
                 _matchController.OnMatchFinished += HandleMatchFinished;
@@ -76,16 +71,6 @@ namespace Redes.Controllers
                 NetworkService.OnRoomListUpdated -= HandleRoomListUpdated;
             }
 
-            if (_mainMenuView != null)
-            {
-                _mainMenuView.OnPlayClicked -= OpenLobby;
-                _mainMenuView.OnQuitClicked -= QuitGame;
-                _mainMenuView.OnSplitClicked -= StartSplit;
-                _mainMenuView.OnBotClicked -= StartBot;
-            }
-
-            if (_lobbyView != null) _lobbyView.OnBackClicked -= BackToMainMenu;
-
             if (_matchController != null)
             {
                 _matchController.OnMatchFinished -= HandleMatchFinished;
@@ -99,6 +84,8 @@ namespace Redes.Controllers
             TouchSticks.SetVisible(false);
             TouchSticks.ShowCommands(false);
             LogMissingReferences();
+            _lobbyView?.Hide();
+            MenuController.Attach(this);
 
             // Tras la revancha la escena se recarga con la sesion viva.
             if (_hostService != null && _hostService.IsRunning)
@@ -113,8 +100,8 @@ namespace Redes.Controllers
             {
                 string message = _pendingStatusMessage;
                 _pendingStatusMessage = null;
-                OpenLobby();   // el aviso se ve en el lobby, no detras del menu
-                _lobbyView?.ShowStatus(message);
+                OpenLobby();   // el aviso se ve en la lista de salas, no detras del menu
+                StatusChanged?.Invoke(message);
             }
         }
 
@@ -123,7 +110,6 @@ namespace Redes.Controllers
             RedesLog.Info(RedesLog.LOBBY, "Opening the lobby");
             _hostService?.StartLobbyWatch();
             _model.SetPhase(GamePhase.Lobby);
-            if (_lastRooms != null) HandleRoomListUpdated(_lastRooms);   // la lista pudo llegar estando en el menu
         }
 
         public void BackToMainMenu()
@@ -144,41 +130,51 @@ namespace Redes.Controllers
 
         private void StartLocal(bool bot)
         {
+            LocalUsername = DeviceName.Value;
             SplitScreen.Enabled = true;
             SplitScreen.Bot = bot;
-            LoadingScreenView.Instance?.ShowLoading(bot ? "STARTING MATCH..." : "STARTING SPLIT SCREEN...");
+            LoadingScreenView.Instance?.ShowLoading(bot ? "PREPARANDO LA PARTIDA..." : "PREPARANDO LA PANTALLA DIVIDIDA...");
             _model.SetPhase(GamePhase.SearchingSession);
-            _lobbyView?.SetVisible(false);
             NetworkService.StartSplit();
         }
 
         public void CreateRoom()
         {
-            if (!TryReadUsername(showButtonsOnError: true)) return;
+            // Los nombres de sala no se repiten: "Samsung SM-T505", "Samsung SM-T505 2"...
+            string name = LocalUsername = DeviceName.Value;
+            string title = name;
+            for (int n = 2; Exists(title); n++) title = name + " " + n;
 
             SplitScreen.Enabled = SplitScreen.Bot = false;
             RedesLog.Info(RedesLog.LOBBY, $"{LocalUsername} creates a room");
-            _lobbyView.HideButtons();
-            _lobbyView.ShowStatus("Creating room...");
-            LoadingScreenView.Instance?.ShowLoading("CREATING ROOM...");
+            LoadingScreenView.Instance?.ShowLoading("CREANDO LA SALA...");
 
             // El numero (no se muestra) evita chocar con otra sala del mismo nombre: Photon rechazaba la segunda.
-            NetworkService.StartAsHost($"{LocalUsername}'s Room#{Random.Range(1000, 10000)}");
+            NetworkService.StartAsHost($"{title}#{UnityEngine.Random.Range(1000, 10000)}");
             _model.SetPhase(GamePhase.SearchingSession);
         }
 
-        public void JoinRoom(string sessionName)
+        private bool Exists(string title)
         {
-            if (!TryReadUsername(showButtonsOnError: false)) return;
+            foreach (RoomInfo room in Rooms) if (room.Title == title) return true;
+            return false;
+        }
 
+        public void JoinRoom(RoomInfo room)
+        {
+            LocalUsername = DeviceName.Value;
             SplitScreen.Enabled = SplitScreen.Bot = false;
-            RedesLog.Info(RedesLog.LOBBY, $"{LocalUsername} joins '{sessionName}'");
-            _lobbyView.HideButtons();
-            _lobbyView.ShowStatus($"Joining {LobbyView.RoomTitle(sessionName)}...");
-            LoadingScreenView.Instance?.ShowLoading("JOINING ROOM...");
-
-            NetworkService.StartAsClient(sessionName);
+            RedesLog.Info(RedesLog.LOBBY, $"{LocalUsername} joins '{room.Session}'");
+            LoadingScreenView.Instance?.ShowLoading("ENTRANDO A LA SALA...");
+            NetworkService.StartAsClient(room.Session);
             _model.SetPhase(GamePhase.SearchingSession);
+        }
+
+        /// <summary>El dueno de la sala termino de elegir: se carga la partida.</summary>
+        public void LaunchRoom()
+        {
+            LoadingScreenView.Instance?.ShowLoading("PREPARANDO LA PARTIDA...");
+            NetworkService.Launch();
         }
 
         public void TriggerReturnToLobby()
@@ -193,63 +189,18 @@ namespace Redes.Controllers
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
-        private bool TryReadUsername(bool showButtonsOnError)
-        {
-            if (NetworkService == null || _lobbyView == null)
-            {
-                RedesLog.Error(RedesLog.LOBBY, "Network service or lobby view is missing");
-                return false;
-            }
-
-            string username = MatchSetup.CleanName(_lobbyView.Username);
-            if (string.IsNullOrEmpty(username) || username == InvalidUsername)
-            {
-                _lobbyView.ShowStatus("Enter a name first");
-                if (showButtonsOnError) _lobbyView.ShowButtons();
-                return false;
-            }
-
-            LocalUsername = username;
-            return true;
-        }
-
-        private void QuitGame()
-        {
-            RedesLog.Info(RedesLog.BOOT, "Quit requested");
-            Application.Quit();
-        }
-
         private void HandlePhaseChanged(GamePhase phase)
         {
             RedesLog.Info(RedesLog.BOOT, $"Phase -> {phase}");
-            bool inMenu = phase == GamePhase.MainMenu;
-            bool inLobby = phase == GamePhase.Lobby || phase == GamePhase.SearchingSession || phase == GamePhase.WaitingForPlayers;
 
-            _mainMenuView?.SetVisible(inMenu);
-            _lobbyView?.SetVisible(inLobby);
+            _mainMenuView?.SetVisible(phase == GamePhase.MainMenu);
             _gameHudView?.SetVisible(phase == GamePhase.Playing);
             TouchSticks.SetVisible(phase == GamePhase.Playing);
             TouchSticks.ShowCommands(phase == GamePhase.Playing && MatchSetup.Active == Mode.Rts);
             SceneCameraView.SetWorldVisible(phase == GamePhase.Playing || phase == GamePhase.Finished);
             if (SplitScreen.Split) SplitScreenView.SetPhase(phase);
-
-            switch (phase)
-            {
-                case GamePhase.Lobby:
-                    _lobbyView?.ShowButtons();
-                    break;
-                case GamePhase.SearchingSession:
-                    _lobbyView?.HideButtons();
-                    _lobbyView?.ShowStatus("Connecting...");
-                    break;
-                case GamePhase.WaitingForPlayers:
-                    _lobbyView?.HideButtons();
-                    _lobbyView?.ShowStatus("Waiting for players...");
-                    break;
-                case GamePhase.Playing:
-                    GameMessages.GameStarted();
-                    break;
-            }
+            PhaseChanged?.Invoke(phase);
+            if (phase == GamePhase.Playing) GameMessages.GameStarted();
         }
 
         private void HandleHostStarted()
@@ -263,7 +214,6 @@ namespace Redes.Controllers
         private void HandlePlayerCountChanged(int count)
         {
             _model.SetPlayers(count);
-            _lobbyView?.ShowPlayerCount(count);
         }
 
         /// <summary>Lo llama el arbitro cuando arranca la cuenta atras (o la escena de la campana).</summary>
@@ -283,36 +233,29 @@ namespace Redes.Controllers
             LoadingScreenView.Instance?.HideLoading();
         }
 
-        private System.Collections.Generic.List<Fusion.SessionInfo> _lastRooms;
-
-        private void HandleRoomListUpdated(System.Collections.Generic.List<Fusion.SessionInfo> sessions)
-        {
-            _lastRooms = sessions;
-            if (_lobbyView == null || _model.Phase != GamePhase.Lobby) return;
-
-            _lobbyView.PopulateRooms(sessions, JoinRoom);
-            if (Time.unscaledTime >= _errorUntil)
-                _lobbyView.ShowStatus(sessions != null && sessions.Count > 0
-                    ? "Join or create a room"
-                    : "Looking for rooms...");
-        }
-
         private static float _errorUntil;   // un error queda a la vista unos segundos (tambien tras recargar la escena)
 
-        /// <summary>La lista de salas no responde: se avisa en el lobby mientras se reintenta.</summary>
+        private void HandleRoomListUpdated(List<RoomInfo> rooms)
+        {
+            if (_model.Phase != GamePhase.Lobby) return;
+            if (Time.unscaledTime >= _errorUntil) StatusChanged?.Invoke(rooms.Count > 0 ? "" : "No hay salas todavía.");
+            RoomsChanged?.Invoke();
+        }
+
+        /// <summary>La lista de salas no responde: se avisa mientras se reintenta.</summary>
         public void ShowServersUnreachable()
         {
             if (_model.Phase == GamePhase.Lobby && Time.unscaledTime >= _errorUntil)
-                _lobbyView?.ShowStatus("Can't reach the servers. Retrying...");
+                StatusChanged?.Invoke("No se llega a los servidores. Reintentando...");
         }
 
         private static string Explain(string reason)
         {
-            if (reason.Contains("DisconnectedByPluginLogic") || reason.Contains("ShutdownReason.Ok")) return "Match ended. Back in the lobby.";
-            if (reason.Contains("GameIsFull")) return "That room is full.";
-            if (reason.Contains("GameNotFound") || reason.Contains("GameClosed")) return "That room is no longer open.";
-            if (reason.StartsWith("Disconnected")) return "Connection lost.";
-            return "Couldn't connect. Try again.";
+            if (reason.Contains("DisconnectedByPluginLogic") || reason.Contains("ShutdownReason.Ok")) return "La partida terminó.";
+            if (reason.Contains("GameIsFull")) return "Esa sala está llena.";
+            if (reason.Contains("GameNotFound") || reason.Contains("GameClosed")) return "Esa sala ya no está abierta.";
+            if (reason.StartsWith("Disconnected")) return "Se cortó la conexión.";
+            return "No se pudo conectar. Prueba de nuevo.";
         }
 
         private void HandleConnectionFailed(string reason)
@@ -325,8 +268,7 @@ namespace Redes.Controllers
             _model.SetPhase(GamePhase.Lobby);
             _pendingStatusMessage = Explain(reason);
             _errorUntil = Time.unscaledTime + 8f;
-            _lobbyView?.ShowStatus(_pendingStatusMessage);
-            _lobbyView?.ShowButtons();
+            StatusChanged?.Invoke(_pendingStatusMessage);
             if (inside)
             {
                 SplitScreen.Enabled = SplitScreen.Bot = false;
@@ -344,7 +286,6 @@ namespace Redes.Controllers
         {
             if (_hostService == null) RedesLog.Error(RedesLog.BOOT, "GameFlowController: _hostService is not assigned");
             if (_mainMenuView == null) RedesLog.Warn(RedesLog.BOOT, "GameFlowController: _mainMenuView is not assigned");
-            if (_lobbyView == null) RedesLog.Error(RedesLog.BOOT, "GameFlowController: _lobbyView is not assigned");
             if (_gameHudView == null) RedesLog.Error(RedesLog.BOOT, "GameFlowController: _gameHudView is not assigned");
             if (_matchController == null) RedesLog.Error(RedesLog.BOOT, "GameFlowController: _matchController is not assigned");
         }

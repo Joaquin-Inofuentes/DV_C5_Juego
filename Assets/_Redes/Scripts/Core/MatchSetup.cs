@@ -34,7 +34,7 @@ namespace Redes.Core
 
         public static string Name(Mode mode) => Names[(int)mode];
 
-        public const int MaxNameLength = 14;   // la red guarda 16 y los repetidos agregan " 2"
+        public const int MaxNameLength = 22;   // la red guarda 32 y los repetidos agregan " 2"
 
         /// <summary>Nombre que se puede mostrar y mandar: sin etiquetas, emojis ni '#', y corto.</summary>
         public static string CleanName(string name)
@@ -59,12 +59,21 @@ namespace Redes.Core
 
         /// <summary>Todos los modos admiten hasta 8.</summary>
         public static int MaxSize(Mode mode) => mode == Mode.Rts && RtsLevel > 0 ? Redes.Modes.Story.Allies : MaxSoldiers;
-        public static int MinSize(Mode mode) => IsCoop(mode) ? 1 : 2;
+        public static int MinSize(Mode mode) => IsCoop(mode) || (mode == Mode.Rts && RtsLevel > 0) ? 1 : 2;
+
+        /// <summary>De a cuanto sube y baja la cantidad: en RTS de a dos, para que los bandos queden parejos.</summary>
+        public static int SizeStep(Mode mode) => mode == Mode.Rts && RtsLevel == 0 ? 2 : 1;
+
+        public static int FitSize(Mode mode, int size)
+        {
+            size = UnityEngine.Mathf.Clamp(size, MinSize(mode), MaxSize(mode));
+            return size - (SizeStep(mode) == 2 ? size % 2 : 0);
+        }
 
         public static void Apply(Mode mode, int size, bool bots)
         {
             Active = mode;
-            Size = size < MinSize(mode) ? MinSize(mode) : size > MaxSize(mode) ? MaxSize(mode) : size;
+            Size = FitSize(mode, size);
             Bots = bots;
         }
 
@@ -85,7 +94,7 @@ namespace Redes.Core
 
         public static string Summary(Mode mode, int size, bool bots)
         {
-            if (mode == Mode.Rts && RtsLevel > 0) return "RTS STORY " + RtsLevel + "  " + size + " SOLDIERS" + (bots ? "  +AI" : "");
+            if (mode == Mode.Rts && RtsLevel > 0) return "RTS STORY " + RtsLevel + "  " + size + " VS " + size + (bots ? "  +AI" : "");
             string people = mode == Mode.Solo ? size + " PLAYERS" : IsCoop(mode) ? size + " SURVIVORS" : (size + 1) / 2 + " VS " + size / 2;
             return Name(mode) + "  " + people + (bots ? "  +AI" : "");
         }

@@ -24,19 +24,16 @@ namespace Redes.Photon
         private const float RematchLoadingSeconds = 1.5f;
         private const float RematchStartSeconds = 0.5f;
         private const float SoundVolume = 0.6f;
-        private const float MusicVolume = 0.55f;
         private const float SparkFeedbackRadius = 1.5f;
         private const float RespawnSeconds = 3f;
-        private const float SettleSeconds = 1f;
+        private const float SettleSeconds = 0.2f;
         private const int ObstacleLayer = 6;
 
         [SerializeField] private MatchController _matchController;
         [SerializeField] private GameEventBus _eventBus;
         [SerializeField] private AudioClip _winSound;
         [SerializeField] private AudioClip _loseSound;
-        [SerializeField] private AudioClip _bgmSound;
 
-        private AudioSource _audioSource;
 
         public static MatchNetworkController Instance { get; private set; }
 
@@ -54,13 +51,13 @@ namespace Redes.Photon
         [Networked] public int ScoreRed { get; set; }
         [Networked] public int Level { get; set; }
         [Networked] public NetworkBool StartRequested { get; set; }
-        [Networked] private TickTimer AutoStart { get; set; }
+        // Lo que se juega viaja en el propio arbitro: quien entra lo recibe junto con la partida.
+        [Networked] private int NetMode { get; set; }
+        [Networked] private NetworkBool NetBots { get; set; }
+        [Networked] private int NetMap { get; set; }
         [Networked] private int RoomSize { get; set; }
-        private int _humansSeen;
-        private const float AutoStartSeconds = 10f;
 
         /// <summary>Segundos para que la sala arranque sola; 0 si no hay cuenta.</summary>
-        public int StartsIn => Phase == MatchPhase.WaitingForPlayers && AutoStart.IsRunning ? Mathf.CeilToInt(AutoStart.RemainingTime(Runner) ?? 0f) : 0;
 
         // Capturar la bandera: una por equipo (0 azul, 1 roja). Carrier = puesto + 1, 0 = nadie.
         [Networked, Capacity(2)] public NetworkArray<Vector3> FlagSpots => default;
@@ -164,9 +161,6 @@ namespace Redes.Photon
 
         private void Awake()
         {
-            _audioSource = gameObject.AddComponent<AudioSource>();
-            _audioSource.loop = true;
-            _audioSource.volume = MusicVolume;
         }
 
         public override void Spawned()
@@ -179,7 +173,14 @@ namespace Redes.Photon
                 _restartAfterReload = false;
                 StartRequested = MatchSetup.Bots || MatchSetup.Coop || Humans >= 2;
             }
-            if (!Object.HasStateAuthority && !SplitScreen.Enabled) MatchSetup.Apply(ReadMode(), ReadSize(), ReadBots());
+            if (Object.HasStateAuthority)
+            {
+                NetMode = (int)MatchSetup.Active;
+                NetBots = MatchSetup.Bots;
+                RoomSize = MatchSetup.Size;
+                if (!SplitScreen.Enabled) StartRequested = true;   // el dueno ya eligio todo: arranca sin esperar
+            }
+            else MatchSetup.Apply((Mode)NetMode, RoomSize, NetBots);
             if (MatchSetup.Active == Mode.Rts)
             {
                 if (Object.HasStateAuthority) Level = MatchSetup.RtsLevel;
@@ -192,21 +193,18 @@ namespace Redes.Photon
             if (Object.HasStateAuthority) Sides = _nextSides;
             MatchSetup.Sides = Sides;
 
-            int map = Object.HasStateAuthority ? Maps.MapDefs.Selected : Maps.MapDefs.Of(Runner.SessionInfo);
+            int map = Object.HasStateAuthority ? Maps.MapDefs.Selected : NetMap;
             if (MatchSetup.Active == Mode.Escort || MatchSetup.War) map = (int)Maps.MapId.Fields;
             if (MatchSetup.Active == Mode.Rts && Story.At(Level) != null) map = Story.At(Level).Map;
             if (MatchSetup.Active == Mode.Campaign) map = (int)Campaign.Map(Level);
             Maps.MapDefs.Active = (Maps.MapId)map;
+            if (Object.HasStateAuthority) NetMap = map;
             Maps.MapDirector.Create(this, Maps.MapDefs.Active);
             Maps.Pickups.Reset();
             _zombies = new Zombies(this);
             _war = new War(this);
             ApplyPhase();
 
-            if (_bgmSound != null)
-            {
-                _audioSource.clip = _bgmSound;   // empieza al salir de la sala de espera (DriveMusic)
-            }
 
             if (MatchSetup.Active == Mode.Rts && Story.At(Level) != null)
             {
@@ -222,10 +220,6 @@ namespace Redes.Photon
             }
         }
 
-        private Mode ReadMode() => Runner.SessionInfo.Properties != null && Runner.SessionInfo.Properties.TryGetValue(MatchSetup.ModeKey, out SessionProperty p) ? (Mode)(int)p : Mode.Teams;
-        private int ReadSize() => Runner.SessionInfo.Properties != null && Runner.SessionInfo.Properties.TryGetValue(MatchSetup.SizeKey, out SessionProperty p) ? (int)p : 2;
-        private bool ReadBots() => Runner.SessionInfo.Properties != null && Runner.SessionInfo.Properties.TryGetValue(MatchSetup.BotsKey, out SessionProperty p) && (int)p != 0;
-
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
             if (Instance == this) Instance = null;
@@ -233,9 +227,6 @@ namespace Redes.Photon
         }
 
         private int Humans => Runner.ActivePlayers.Count();
-
-        /// <summary>El anfitrion puede arrancar sin llenar la sala: la IA completa, o ya hay gente en ambos lados.</summary>
-        public bool CanStartNow => Object.HasStateAuthority && Phase == MatchPhase.WaitingForPlayers && (MatchSetup.Bots || MatchSetup.Coop || Humans >= 2);
 
         public override void FixedUpdateNetwork()
         {
@@ -250,14 +241,6 @@ namespace Redes.Photon
             switch (Phase)
             {
                 case MatchPhase.WaitingForPlayers:
-                    // Con dos personas en la sala no hace falta que nadie pulse nada: arranca sola.
-                    if (!SplitScreen.Enabled && !StartRequested)
-                    {
-                        if (Humans < 2) AutoStart = default;
-                        else if (!AutoStart.IsRunning || Humans != _humansSeen) /* cada llegada reinicia la cuenta */ AutoStart = TickTimer.CreateFromSeconds(Runner, AutoStartSeconds);
-                        else if (AutoStart.Expired(Runner)) StartRequested = true;
-                        _humansSeen = Humans;
-                    }
                     bool ready = SplitScreen.Enabled ? Redes.Player.PlayerRegistry.All.Count > 0 : StartRequested || Humans >= MatchSetup.MaxSize(MatchSetup.Active);
                     if (!ready || CinematicView.Busy) { _readySince = -1f; break; }
                     if (_readySince < 0f)
@@ -268,7 +251,7 @@ namespace Redes.Photon
                     else if (Time.time - _readySince >= SettleSeconds)
                     {
                         Objectives.Start(this);
-                        EnterPhase(MatchPhase.Countdown, GameConstants.COUNTDOWN_SECONDS);
+                        EnterPhase(MatchPhase.Playing, MatchSeconds);   // sin cuenta atras
                     }
                     break;
 
@@ -311,7 +294,7 @@ namespace Redes.Photon
                 if (all[i] != null && !all[i].Health.IsAlive && all[i].RespawnTimer.Expired(Runner)) Revive(all[i]);
         }
 
-        private const float TakeOverSeconds = 1.2f;
+        private const float TakeOverSeconds = 0.15f;   // al instante: solo lo justo para ver la caida
         private readonly float[] _fallenFor = new float[MatchSetup.MaxSoldiers];
 
         /// <summary>
@@ -329,11 +312,13 @@ namespace Redes.Photon
                 _fallenFor[down.Seat] += Runner.DeltaTime;
                 if (_fallenFor[down.Seat] < TakeOverSeconds) continue;
 
+                // Solo un bot vivo (nunca otra persona). En SOLOS no hay aliados: sirve cualquier bot.
                 NetworkPlayer bot = null;
                 float best = float.MaxValue;
                 for (int k = 0; k < all.Count; k++)
                 {
-                    if (all[k] == null || !all[k].IsBot || all[k].Infected > 0 || !all[k].Health.IsAlive || !NetworkPlayer.Allied(all[k], down)) continue;
+                    if (all[k] == null || !all[k].IsBot || all[k].Infected > 0 || !all[k].Health.IsAlive) continue;
+                    if (MatchSetup.Active != Mode.Solo && !NetworkPlayer.Allied(all[k], down)) continue;
                     float d = (all[k].transform.position - down.transform.position).sqrMagnitude;
                     if (d < best) { best = d; bot = all[k]; }
                 }
@@ -736,31 +721,7 @@ namespace Redes.Photon
         {
             if (clip == null || Camera.main == null) return;
             Redes.Views.Sfx.Play(clip, SoundVolume, null, 0f, true);
-            StartCoroutine(DuckMusic());
-        }
-
-        /// <summary>Arranca el tema cuando deja de ser sala de espera. Devuelve si ya manda la musica de la partida.</summary>
-        public bool DriveMusic(bool mute)
-        {
-            if (Phase == MatchPhase.WaitingForPlayers) return false;
-            if (_audioSource == null || _audioSource.clip == null) return true;
-            _audioSource.mute = mute;
-            if (!_musicStarted) { _musicStarted = true; _audioSource.Play(); }
-            return true;
-        }
-
-        private bool _musicStarted;
-
-        /// <summary>La musica baja mientras suenan las campanas del resultado (estan en otro tono) y despues vuelve.</summary>
-        private System.Collections.IEnumerator DuckMusic()
-        {
-            for (float t = 0f; t < 4f; t += Time.unscaledDeltaTime)
-            {
-                float down = Mathf.Min(Mathf.Clamp01(t / 0.3f), Mathf.Clamp01((4f - t) / 2f));
-                _audioSource.volume = MusicVolume * Mathf.Lerp(1f, 0.2f, down);
-                yield return null;
-            }
-            _audioSource.volume = MusicVolume;
+            Views.MusicView.Duck(4f);
         }
     }
 }

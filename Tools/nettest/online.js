@@ -23,6 +23,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const LOBBY = 'prueba' + (process.env.GITHUB_RUN_ID || Date.now());
 
 // Un navegador por jugador: una pestana oculta se frena y falsearia la prueba.
+let colors = 0;   // cada jugador entra con un color distinto: uno ocupado obliga a elegir otro
 async function player(name, query) {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -40,12 +41,20 @@ async function player(name, query) {
     window.requestAnimationFrame = f => raf(t => { if (!window.__hidden) f(t); });
     Object.defineProperty(document, 'hidden', { get: () => window.__hidden });
   });
-  await page.goto('http://localhost:8123/?verbose=1&sala=' + LOBBY + (query || ''));
+  await page.goto('http://localhost:8123/?verbose=1&color=' + (colors++ % 8) + '&sala=' + LOBBY + (query || ''));
   await page.waitForFunction('window.ready', null, { timeout: 180000 });
   await sleep(8000);
   return p;
 }
 const click = async (p, x, y, wait = 1500) => { await p.page.mouse.click(x, y); await sleep(wait); };
+// El menu por pasos (1280x720). Jugar > En linea > Crear o Unirse; el anfitrion despues elige modo y mapa.
+async function createRoom(p) { await click(p, 868, 468); await click(p, 268, 468); await click(p, 388, 468); }
+async function openRooms(p, wait = 8000) { await click(p, 868, 468); await click(p, 268, 468); await click(p, 892, 468, wait); }
+const joinFirst = (p, wait = 1500) => click(p, 640, 192, wait);
+async function startMatch(p) {
+  await click(p, 1036, 660);                  // SIGUIENTE
+  await click(p, 1036, 660, 500);             // EMPEZAR
+}
 const shot = (p, name) => p.page.screenshot({ path: `${out}/${name}.png` }).catch(() => {});
 const count = (p, re) => p.log.filter(x => re.test(x)).length;
 async function until(p, re, seconds, times = 1) {
@@ -69,27 +78,19 @@ async function inSync(label, host, guest) {
   check(`${label}: ${guest.name} ve lo mismo que el anfitrion`, ok, ok ? '' : `anfitrion[${a.at(-1)}] invitado[${b.at(-1)}]`);
 }
 
-async function room(query, { start = true, guestQuery = '', hideHost = false } = {}) {
+async function room(query, { start = true, guestQuery = '' } = {}) {
   const host = await player('anfitrion', query);
-  await click(host, 640, 387, 8000);          // PLAY ONLINE
-  await click(host, 640, 527);                // CREATE ROOM
+  await createRoom(host);
   const created = await until(host, /Phase -> WaitingForPlayers/, 45);
-  if (hideHost) await hide(host, true);
   const guest = await player('invitado', guestQuery);
-  await click(guest, 640, 387, 10000);
+  await openRooms(guest, 10000);
   await shot(guest, 'lista_de_salas');
-  let joined = false;
-  for (const y of [400, 430, 375]) {          // primera sala de la lista
-    await click(guest, 640, y);
-    if (await until(host, /Player .* joined/, 25, 2)) { joined = true; break; }
-  }
-  if (joined && start) {
+  await joinFirst(guest);
+  const joined = await until(host, /Player .* joined/, 25, 2);
+  if (joined) {
     await sleep(3000);
-    await shot(host, 'sala_antes_de_start');
-    for (const y of [685, 670, 700]) {        // START NOW: la sala no se llena con 2 de 4
-      await click(host, 640, y, 500);
-      if (await until(host, /Phase -> (Countdown|Playing)/, 8)) break;
-    }
+    await shot(guest, 'invitado_esperando');   // el dueno todavia esta configurando
+    if (start) await startMatch(host);
   }
   return { host, guest, created, joined };
 }
@@ -127,28 +128,19 @@ async function match(mode, players) {
   const host = await player('anfitrion', `&modo=${mode}&jug=4&bots=1&nivel=0`);
   const guests = [];
   for (let n = 1; n < players; n++) guests.push(await player('invitado' + n));
-  for (const g of guests) await click(g, 640, 387, 500);
-  await click(host, 640, 387, 8000);
-  await click(host, 640, 527);
+  await createRoom(host);
   check(`${name}: se crea la sala`, await until(host, /Phase -> WaitingForPlayers/, 45));
-  await sleep(4000);
   const JOINED = /Player \[Player:\d+\] joined \(server=True/;
   for (let n = 1; n < players; n++) {
-    let joined = false;
-    for (const y of [400, 430, 375]) {
-      await click(guests[n - 1], 640, y, 300);
-      if (await until(host, JOINED, 8, n + 1)) { joined = true; break; }
-    }
-    check(`${name}: entra el invitado ${n}`, joined);
+    await openRooms(guests[n - 1]);
+    await joinFirst(guests[n - 1], 300);
+    check(`${name}: entra el invitado ${n}`, await until(host, JOINED, 20, n + 1));
   }
   const all = [host, ...guests];
-  if (mode === 5) await Promise.all(all.map(skipIntro));
   await sleep(3000);
   await shot(host, 'sala');
-  for (const y of [685, 670, 700]) {
-    await click(host, 640, y, 500);
-    if (await until(host, /Phase -> (Countdown|Playing)/, 8)) break;
-  }
+  await startMatch(host);
+  if (mode === 5) await Promise.all(all.map(skipIntro));
   for (const p of all) check(`${name}: arranca en ${p.name}`, await until(p, /Phase -> Playing/, 60));
   await Promise.all(all.map(playAround));
   await sleep(20000);
@@ -176,11 +168,8 @@ async function match(mode, players) {
 async function campaignLevels() {
   const { host, guest, joined } = await room('&modo=5&nivel=0&jug=4&bots=1&auto=1&nocine=1&matchseconds=40', { start: false });
   check('campana: el invitado entra', joined);
+  await startMatch(host);
   await Promise.all([host, guest].map(skipIntro));
-  for (const y of [685, 670, 700]) {
-    await click(host, 640, y, 500);
-    if (await until(host, /Phase -> (Countdown|Playing)/, 8)) break;
-  }
   const roster = p => ((p.log.filter(x => x.includes('SNAP ')).at(-1) || '').split('roster=')[1] || '').split(',').filter(Boolean);
   for (let level = 1; level <= 4; level++) {
     for (const p of [host, guest]) check(`campana nivel ${level}: arranca en ${p.name}`, await until(p, /Phase -> Playing/, 90, level));
@@ -235,22 +224,27 @@ async function campaignLevels() {
     check('el invitado vuelve a mirar la lista de salas', before >= 2, 'veces: ' + before);
   });
 
-  await scenario('arranque_solo', async () => {
-    const { host, guest, joined } = await room('', { start: false });
-    check('sin pulsar nada: el invitado entra', joined);
-    check('sin pulsar nada: la partida arranca en los dos', await until(host, /Phase -> Playing/, 45) && await until(guest, /Phase -> Playing/, 30));
-    await sleep(8000);
-    await inSync('arranque solo', host, guest);
-  });
-
-  await scenario('anfitrion_oculto', async () => {
-    const { host, guest, joined } = await room('', { start: false, hideHost: true });
-    check('anfitrion con la pestana oculta: el invitado entra', joined);
-    check('anfitrion con la pestana oculta: la partida arranca', await until(guest, /Phase -> Playing/, 60));
-    await hide(host, false);
-    await sleep(8000);
-    await inSync('tras volver a la pestana', host, guest);
-  });
+  // Entrar con la partida empezada: el nuevo ocupa el lugar de un bot, con la pestana del anfitrion visible u oculta.
+  for (const oculto of [false, true]) {
+    const label = oculto ? 'a_mitad_anfitrion_oculto' : 'a_mitad';
+    await scenario(label, async () => {
+      const host = await player('anfitrion', '&jug=4&bots=1');
+      await createRoom(host);
+      check(`${label}: se crea la sala`, await until(host, /Phase -> WaitingForPlayers/, 45));
+      await startMatch(host);
+      check(`${label}: el anfitrion juega solo con bots`, await until(host, /Phase -> Playing/, 60));
+      await sleep(10000);
+      if (oculto) await hide(host, true);
+      const guest = await player('invitado');
+      await openRooms(guest, 10000);
+      await joinFirst(guest);
+      check(`${label}: el que llega tarde entra a jugar`, await until(guest, /Phase -> Playing/, 60));
+      if (oculto) await hide(host, false);
+      await sleep(8000);
+      await inSync(label, host, guest);
+      await shot(guest, label);
+    });
+  }
 
   // Nombres que rompian: etiquetas, emojis, '#', muy largos y repetidos.
   const names = { etiquetas: '<b><size=90>Ana', emoji_y_numeral: 'Juan\u{1F600}#1', largo: 'Maximiliano El Destructor Supremo De Todos Los Tiempos '.repeat(12), reservado: 'BOT 2' };
@@ -282,22 +276,18 @@ async function campaignLevels() {
 
   await scenario('campana_niveles', campaignLevels);
 
-  // En la sala de espera suena el tema del menu (160 s) y al empezar la partida, el suyo (229 s).
+  // Mientras se arma la sala suena el tema del menu (160 s) y en la partida, la calma (229 s) o la accion.
   await scenario('musica_sala', async () => {
     const host = await player('anfitrion');
-    await click(host, 640, 387, 8000);
-    await click(host, 640, 527);
+    await createRoom(host);
     check('musica: se crea la sala', await until(host, /Phase -> WaitingForPlayers/, 45));
     await sleep(3000);
     const playing = () => host.page.evaluate(() => window.__music.filter(m => !m.paused).map(m => Math.round(m.duration)).join(','));
-    check('musica: en la sala de espera suena la del menu', (await playing()) === '160', await playing());
-    for (const y of [685, 670, 700]) {
-      await click(host, 640, y, 500);
-      if (await until(host, /Phase -> (Countdown|Playing)/, 8)) break;
-    }
+    check('musica: en la sala suena la del menu', (await playing()).includes('160'), await playing());
+    await startMatch(host);
     check('musica: arranca la partida', await until(host, /Phase -> Playing/, 60));
     await sleep(8000);
-    check('musica: en la partida suena la de la partida', (await playing()) === '229', await playing());
+    check('musica: en la partida suena la de la partida', /229|150/.test(await playing()), await playing());
   });
   finish();
 })();

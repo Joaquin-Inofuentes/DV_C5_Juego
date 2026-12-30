@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Fusion;
+using Redes.Core;
 
 namespace Redes.Photon
 {
@@ -15,11 +15,16 @@ namespace Redes.Photon
         void StartAsHost(string sessionName);
         void StartAsClient(string sessionName);
         void StartSplit();
+        /// <summary>El dueno de la sala ya eligio: carga la partida.</summary>
+        void Launch();
+        bool IsHost { get; }
+        bool Configured { get; }
+        List<RoomInfo> Rooms { get; }
         void Shutdown();
 
         event Action         OnHostStarted;
         event Action<int>    OnPlayerCountChanged;
         event Action<string> OnConnectionFailed;
-        event Action<List<SessionInfo>> OnRoomListUpdated;
+        event Action<List<RoomInfo>> OnRoomListUpdated;
     }
 }

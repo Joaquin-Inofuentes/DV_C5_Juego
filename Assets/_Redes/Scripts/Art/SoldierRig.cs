@@ -68,7 +68,7 @@ namespace Redes.Art
                 _bones[i].SetParent(_root, false);
             }
             _skin = _root.gameObject.AddComponent<SkinnedMeshRenderer>();
-            _skin.sharedMaterial = MeshKit.Solid;
+            _skin.sharedMaterials = MeshKit.Outlined;
             _skin.bones = _bones;
             _skin.rootBone = _root;
             _skin.localBounds = new Bounds(new Vector3(0f, 1.5f, 0f), new Vector3(9f, 6f, 9f));

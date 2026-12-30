@@ -30,7 +30,7 @@ namespace Redes.Views
 
         public void Back()
         {
-            if (MapSelectView.CloseOpen()) return;
+            if (MenuController.TryBack()) return;
             var flow = FindAnyObjectByType<GameFlowController>();
             if (flow != null && (flow.Phase == GamePhase.Lobby || flow.Phase == GamePhase.SearchingSession)) flow.BackToMainMenu();
             else TabletOpenMenu();
@@ -38,7 +38,6 @@ namespace Redes.Views
 
         public void ToMenu()
         {
-            MapSelectView.CloseOpen();
             var flow = FindAnyObjectByType<GameFlowController>();
             if (flow == null) return;
             if (flow.Phase == GamePhase.Lobby) flow.BackToMainMenu();

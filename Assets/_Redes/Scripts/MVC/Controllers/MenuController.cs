@@ -1,0 +1,185 @@
+using System.Collections.Generic;
+using Redes.Core;
+using Redes.Models;
+using Redes.Photon;
+using Redes.Views;
+using UnityEngine;
+
+namespace Redes.Controllers
+{
+    /// <summary>
+    /// MVC controller del menu por pasos: color, jugar, como (en linea, solo o dividida), modo y mapa. Decide que
+    /// pantalla toca y le pide al flujo del juego que cree, entre o arranque; la vista solo dibuja y avisa los toques.
+    /// </summary>
+    public class MenuController : MonoBehaviour
+    {
+        private enum Style { Solo, Split, Room }
+
+        private static MenuController _instance;
+
+        private readonly MenuModel _model = new MenuModel();
+        private MenuView _view;
+        private GameFlowController _flow;
+        private Style _style;
+        private bool _colorChosen;
+        private RoomInfo? _pendingRoom, _joined;
+
+        public string Status { get; private set; } = "";
+        public IReadOnlyList<RoomInfo> Rooms => Demo ? Samples : _flow != null ? _flow.Rooms : new List<RoomInfo>();
+
+        // ?demo=1 muestra salas de ejemplo: sirve para ver (y capturar) las pantallas en linea sin servidor.
+        private static bool Demo => RedesLog.ReadArgument("-demo") != null;
+        private static readonly RoomInfo[] Samples =
+        {
+            new RoomInfo { Session = "Samsung SM-T505#1", Players = 2, Max = 8, Color = 2, TakenColors = 1 | 4, Created = System.DateTime.Now.AddMinutes(-6) },
+            new RoomInfo { Session = "PC Windows#2", Players = 1, Max = 8, Color = 3, TakenColors = 8, Configuring = true, Created = System.DateTime.Now.AddMinutes(-1) },
+            new RoomInfo { Session = "Samsung SM-T505 2#3", Players = 8, Max = 8, Color = 4, TakenColors = 255, Created = System.DateTime.Now.AddMinutes(-20) }
+        };
+        /// <summary>Colores que no se pueden elegir: los de la sala a la que se quiere entrar.</summary>
+        public int TakenColors => _pendingRoom?.TakenColors ?? 0;
+        public bool JoinedWhileConfiguring => _joined?.Configuring ?? false;
+        public MenuStep Step => _model.Step;
+        public bool CanGoBack => _model.CanGoBack || _model.Step == MenuStep.Waiting || Hosting;
+        private bool Hosting => _style == Style.Room && _model.Step == MenuStep.Mode;
+
+        public static MenuController Attach(GameFlowController flow)
+        {
+            if (_instance == null)
+            {
+                var go = new GameObject("[Menu]");
+                DontDestroyOnLoad(go);
+                _instance = go.AddComponent<MenuController>();
+                _instance._view = MenuView.Create(go.transform, _instance);
+                _instance._model.Changed += _instance.Render;
+                // Las pruebas automaticas y el que ya eligio color por la direccion van directo al inicio.
+                _instance._colorChosen = RedesLog.HasArgument("-verbose") || RedesLog.ReadArgument("-color") != null;
+            }
+            _instance.Bind(flow);
+            return _instance;
+        }
+
+        /// <summary>Atras (boton de la pantalla o del navegador). false si no habia a donde volver.</summary>
+        public static bool TryBack()
+        {
+            if (_instance == null || !_instance._view.Visible || !_instance.CanGoBack) return false;
+            _instance.Back();
+            return true;
+        }
+
+        private void Bind(GameFlowController flow)
+        {
+            _flow = flow;
+            flow.PhaseChanged += OnPhase;
+            flow.RoomsChanged += () => { if (_model.Step == MenuStep.Rooms) Render(); };
+            flow.StatusChanged += text => { Status = text; if (_model.Step == MenuStep.Rooms) Render(); };
+        }
+
+        private void OnPhase(GamePhase phase)
+        {
+            var service = HostNetworkService.Instance;
+            switch (phase)
+            {
+                case GamePhase.MainMenu:
+                    if (_model.Step == MenuStep.None || _model.Step == MenuStep.Waiting || _model.Step == MenuStep.Rooms) _model.Reset(_colorChosen ? MenuStep.Home : MenuStep.Color);
+                    Show(true);
+                    break;
+                case GamePhase.Lobby:
+                    if (_model.Step != MenuStep.Rooms) _model.Reset(MenuStep.Rooms, MenuStep.Home, MenuStep.Play, MenuStep.Online);
+                    Show(true);
+                    break;
+                case GamePhase.WaitingForPlayers:
+                    if (service != null && service.IsHost && !service.Configured)
+                    {
+                        _style = Style.Room;
+                        _model.Reset(MenuStep.Mode);
+                        Show(true);
+                    }
+                    else if (service != null && !service.IsHost)
+                    {
+                        _model.Reset(MenuStep.Waiting);
+                        Show(true);
+                    }
+                    else Show(false);
+                    break;
+                default:
+                    if (phase != GamePhase.SearchingSession) _model.Reset(MenuStep.None);
+                    Show(false);
+                    break;
+            }
+        }
+
+        private void Show(bool visible)
+        {
+            _view.SetVisible(visible);
+            if (visible) Render();
+        }
+
+        public void Render() { if (_view.Visible) _view.Render(_model.Step); }
+
+        // ---- lo que se toca ----
+        public void PickColor(int hue)
+        {
+            if ((TakenColors & (1 << hue)) != 0) { _view.Popup("Ese color ya está ocupado.\nElige otro, por favor."); return; }
+            Hues.Saved = hue;
+            _colorChosen = true;
+            if (_pendingRoom is { } room) { _pendingRoom = null; Enter(room); }
+            else _model.Reset(MenuStep.Home);
+        }
+
+        public void ChangeColor() => _model.Go(MenuStep.Color);
+        public void Credits() => TouchSticks.Credits();
+        public void Play() => _model.Go(MenuStep.Play);
+        public void Online() => _model.Go(MenuStep.Online);
+        public void Solo() { _style = Style.Solo; _model.Go(MenuStep.Mode); }
+        public void Split() => _model.Go(MenuStep.Split);
+
+        public void Divide(bool stacked)
+        {
+            SplitScreen.Stacked = stacked;
+            _style = Style.Split;
+            _model.Go(MenuStep.Mode);
+        }
+
+        public void CreateRoom() { _style = Style.Room; _flow.CreateRoom(); }
+        public void BrowseRooms() { Status = "Buscando salas..."; _flow.OpenLobby(); }
+
+        public void Join(RoomInfo room)
+        {
+            if ((room.TakenColors & (1 << Hues.Saved)) != 0)
+            {
+                _pendingRoom = room;
+                _model.Go(MenuStep.Color);
+                _view.Popup("Tu color está ocupado en esa sala.\nElige otro.");
+                return;
+            }
+            Enter(room);
+        }
+
+        private void Enter(RoomInfo room)
+        {
+            _joined = room;
+            if (Demo) { _model.Go(MenuStep.Waiting); return; }
+            _flow.JoinRoom(room);
+        }
+
+        public void ChooseMode(Mode mode) { MatchSetup.Selected = mode; Render(); }
+        public void Next() => _model.Go(MenuStep.Setup);
+
+        public void StartMatch()
+        {
+            if (_style == Style.Room) { _view.SetVisible(false); _model.Reset(MenuStep.None); _flow.LaunchRoom(); }
+            else if (_style == Style.Split) _flow.StartSplit();
+            else _flow.StartBot();
+        }
+
+        public void Back()
+        {
+            var phase = _flow.Phase;
+            // Salir de la sala de espera, o dejar la sala que se estaba armando.
+            if ((_model.Step == MenuStep.Waiting && !Demo) || Hosting) { _model.Reset(MenuStep.Home); _flow.TriggerReturnToLobby(); return; }
+            if (_model.Step == MenuStep.Color) _pendingRoom = null;
+            _model.Back();
+            if (phase == GamePhase.Lobby && _model.Step != MenuStep.Rooms && _model.Step != MenuStep.Color) _flow.BackToMainMenu();
+        }
+    }
+}

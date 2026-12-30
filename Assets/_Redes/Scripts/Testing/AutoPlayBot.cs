@@ -78,7 +78,6 @@ namespace Redes.Testing
 
             Flow.OpenLobby();
             yield return WaitFor(() => Flow.Phase == GamePhase.Lobby, 10f, "lobby opened");
-            FindAnyObjectByType<LobbyView>().SetUsername(_botName);
             yield return new WaitForSeconds(_role == "host" ? 4f : 1f);
 
             if (_role == "host") yield return HostRoom();
@@ -163,14 +162,15 @@ namespace Redes.Testing
 
         private static bool HasRuntimeListener(Button button)
         {
-            return button.GetComponentInParent<LobbyView>() != null || button.GetComponentInParent<MainMenuView>() != null || button.GetComponentInParent<ResultView>() != null;
+            return button.GetComponentInParent<MenuView>() != null || button.GetComponentInParent<ResultView>() != null;
         }
 
         private IEnumerator HostRoom()
         {
             yield return ProbeButtons("lobby");
-            FindAnyObjectByType<LobbyView>().SetUsername(_botName);
             Flow.CreateRoom();
+            yield return WaitFor(() => Flow.Phase == GamePhase.WaitingForPlayers, 30f, "room created");
+            Flow.LaunchRoom();
             yield return WaitFor(() => Flow.Phase == GamePhase.WaitingForPlayers, 30f, "host waiting for opponent");
             yield return new WaitForSeconds(0.5f);
             yield return Shot("waiting_for_player");
@@ -179,7 +179,6 @@ namespace Redes.Testing
         private IEnumerator JoinRoom()
         {
             yield return ProbeButtons("lobby");
-            FindAnyObjectByType<LobbyView>().SetUsername(_botName);
 
             Button roomButton = null;
             yield return WaitFor(() =>

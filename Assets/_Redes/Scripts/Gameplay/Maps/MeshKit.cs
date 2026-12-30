@@ -191,6 +191,18 @@ namespace Redes.Maps
             return mesh;
         }
 
+        private static Material[] _outlined;
+
+        /// <summary>El material de siempre mas un borde oscuro: para soldados y destruibles, que se despeguen del piso.</summary>
+        public static Material[] Outlined
+        {
+            get
+            {
+                if (_outlined == null || _outlined[1] == null) _outlined = new[] { Solid, new Material(Resources.Load<Shader>("Outline")) };
+                return _outlined;
+            }
+        }
+
         public GameObject Build(string name, Transform parent, Material material = null)
         {
             var go = new GameObject(name);

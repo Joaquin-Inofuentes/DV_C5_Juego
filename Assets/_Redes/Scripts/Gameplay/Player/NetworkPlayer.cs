@@ -20,7 +20,7 @@ namespace Redes.Player
         public float ReloadProgress => _ammo != null ? _ammo.ReloadProgress : 1f;
         public bool IsReloading => _ammo != null && _ammo.IsReloading;
 
-        [Networked, OnChangedRender(nameof(OnNicknameChangedRender))] private NetworkString<_16> NetNickname { get; set; }
+        [Networked, OnChangedRender(nameof(OnNicknameChangedRender))] private NetworkString<_32> NetNickname { get; set; }
         public string Nickname => string.IsNullOrEmpty(NetNickname.ToString()) ? $"Player {Object.InputAuthority.PlayerId}" : Hue > 0 && (Hues.IsName(NetNickname.ToString()) || (!IsBot && NetNickname.ToString().StartsWith("PLAYER "))) ? Hues.Names[Hue - 1] : NetNickname.ToString();
 
         /// <summary>Color propio + 1 (0 = todavia sin repartir). No hay dos soldados con el mismo.</summary>

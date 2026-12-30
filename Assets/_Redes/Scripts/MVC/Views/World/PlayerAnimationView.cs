@@ -138,6 +138,7 @@ namespace Redes.Views
             }
 
             _rig.Fire();
+            Heat(0.16f);
             Redes.Art.LightRig.Flash(transform.position, 6.5f, new Color(0.9f, 0.7f, 0.35f), 0.12f);
             PlaySound3D(SelectShootClip(_cachedPlayerId), 0.85f);
             PlayMuzzleFlashEffect();
@@ -174,6 +175,7 @@ namespace Redes.Views
                     RedesLog.Info(RedesLog.VFX, $"Player '{_netPlayer.Nickname}' ({OwnerLabel()}) took {_lastHealth - currentHealth} damage, health={currentHealth}: pain SFX");
                     PlaySound3D(SelectRandomOuchClip(), 0.95f);
                     _rig.Hurt(_health != null ? _health.LastHitDirection : Vector3.zero);
+                    Heat(0.35f);
                 }
             }
             else if (_lastHealth <= 0)
@@ -247,6 +249,13 @@ namespace Redes.Views
             ApplyDeath(hitDirection);
         }
 
+        /// <summary>Avisa a la musica que hay pelea cerca de quien mira.</summary>
+        private void Heat(float amount)
+        {
+            var me = Player.PlayerRegistry.Local;
+            if (me != null) Redes.Core.CombatHeat.Report(transform.position, me.transform.position, amount);
+        }
+
         private void HandleSpawned()
         {
             if (_isNetworked) return;
@@ -262,6 +271,7 @@ namespace Redes.Views
             PlaySound3D(_deathSound, 0.45f);
 
             Rig.Die(hitDirection);
+            Heat(0.8f);
             var ragdoll = GetComponentInParent<Player.RagdollController>();
             if (ragdoll != null) ragdoll.SetRagdollActive(true);
         }

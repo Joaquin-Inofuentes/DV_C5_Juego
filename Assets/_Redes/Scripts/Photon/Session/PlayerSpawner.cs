@@ -34,7 +34,12 @@ namespace Redes.Photon
                     runner.Despawn(_seats[i]);
                     seat = i;
                 }
-            if (seat < 0 && MatchSetup.Size < MatchSetup.MaxSize(MatchSetup.Active)) seat = MatchSetup.Size++;
+            if (seat < 0 && MatchSetup.Size < MatchSetup.MaxSize(MatchSetup.Active))
+            {
+                seat = MatchSetup.Size;
+                MatchSetup.Size += MatchSetup.SizeStep(MatchSetup.Active);   // en RTS se suma tambien el del otro bando
+                if (MatchSetup.Bots) FillBots(runner, prefab, seat);
+            }
             if (seat < 0) return;
             _humans[player] = seat;
             var obj = Spawn(runner, prefab, player, seat, false);
@@ -54,14 +59,15 @@ namespace Redes.Photon
             {
                 if (MatchSetup.Active != Mode.Rts || !(Modes.Story.At(MatchSetup.RtsLevel) is { } chapter)) return 0;
                 // Para las pruebas de balance: -rivales=N cambia la cantidad del capitulo.
-                return int.TryParse(RedesLog.ReadArgument("-rivales"), out int forced) ? Mathf.Clamp(forced, 0, 4) : chapter.Rivals;
+                // Bandos parejos: tantos soldados rojos como azules.
+                return int.TryParse(RedesLog.ReadArgument("-rivales"), out int forced) ? Mathf.Clamp(forced, 0, 4) : Mathf.Min(MatchSetup.Size, Modes.Story.Allies);
             }
         }
 
-        public void FillBots(NetworkRunner runner, NetworkObject prefab)
+        public void FillBots(NetworkRunner runner, NetworkObject prefab, int except = -1)
         {
             for (int seat = 0; MatchSetup.Bots && seat < MatchSetup.Size; seat++)
-                if (!Taken(seat)) Spawn(runner, prefab, PlayerRef.None, seat, true);
+                if (!Taken(seat) && seat != except) Spawn(runner, prefab, PlayerRef.None, seat, true);
             // Los rivales de la historia son parte del capitulo: estan aunque se juegue sin aliados.
             for (int n = 0; n < StoryRivals; n++)
                 if (!Taken(Modes.Story.Allies + n)) Spawn(runner, prefab, PlayerRef.None, Modes.Story.Allies + n, true);

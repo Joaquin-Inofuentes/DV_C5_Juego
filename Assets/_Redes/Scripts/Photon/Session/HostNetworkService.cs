@@ -57,10 +57,16 @@ namespace Redes.Photon
         public NetworkRunner Runner => _gameRunner;
         public NetworkObject PlayerPrefab => _playerPrefab;
 
+        /// <summary>false mientras quien creo la sala todavia esta eligiendo modo y mapa (no hay partida cargada).</summary>
+        public bool Configured { get; private set; }
+        public bool IsHost => _gameRunner != null && _gameRunner.IsServer;
+        /// <summary>Salas a la vista, para no repetir nombre ni color.</summary>
+        public List<RoomInfo> Rooms { get; private set; } = new List<RoomInfo>();
+
         public event Action OnHostStarted;
         public event Action<int> OnPlayerCountChanged;
         public event Action<string> OnConnectionFailed;
-        public event Action<List<SessionInfo>> OnRoomListUpdated;
+        public event Action<List<RoomInfo>> OnRoomListUpdated;
 
         private void Awake()
         {
@@ -108,7 +114,42 @@ namespace Redes.Photon
             }
         }
 
-        public void StartAsHost(string sessionName) => StartSession(GameMode.Host, sessionName);
+        private int _roomColor;
+
+        public void StartAsHost(string sessionName)
+        {
+            // El primer color que no usa otra sala de la lista, empezando por el del dueno.
+            _roomColor = Hues.Saved;
+            for (int i = 0; i < Hues.Count && Rooms.Exists(r => r.Color == _roomColor); i++) _roomColor = (_roomColor + 1) % Hues.Count;
+            StartSession(GameMode.Host, sessionName);
+        }
+
+        /// <summary>El dueno ya eligio: se carga la partida para todos los que estan en la sala.</summary>
+        public void Launch()
+        {
+            if (!IsRunning || !IsHost || Configured) return;
+            Configured = true;
+            MatchSetup.Apply(MatchSetup.Selected, MatchSetup.SelectedSize, MatchSetup.SelectedBots);
+            Maps.MapDefs.Active = (Maps.MapId)Maps.MapDefs.Selected;
+            _gameRunner.SessionInfo.UpdateCustomProperties(new Dictionary<string, SessionProperty>
+            {
+                { Maps.MapDefs.SessionKey, Maps.MapDefs.Selected }, { MatchSetup.ModeKey, (int)MatchSetup.Active }, { RoomInfo.ConfiguringKey, 0 }
+            });
+            _gameRunner.LoadScene(SceneRef.FromIndex(Mathf.Max(0, SceneManager.GetActiveScene().buildIndex)));
+        }
+
+        /// <summary>Los colores de las personas que estan adentro: quien entra no puede repetirlos.</summary>
+        private void PublishColors(NetworkRunner runner)
+        {
+            if (!runner.IsServer || !runner.SessionInfo.IsValid || runner.GameMode == GameMode.Single) return;
+            int mask = 1 << Hues.Saved;
+            foreach (PlayerRef player in runner.ActivePlayers)
+            {
+                byte[] token = runner.GetPlayerConnectionToken(player);
+                if (player != runner.LocalPlayer && token != null && token.Length == 1) mask |= 1 << (token[0] % Hues.Count);
+            }
+            runner.SessionInfo.UpdateCustomProperties(new Dictionary<string, SessionProperty> { { RoomInfo.TakenKey, mask } });
+        }
 
         public void StartAsClient(string sessionName) => StartSession(GameMode.Client, sessionName);
 
@@ -133,8 +174,10 @@ namespace Redes.Photon
                 SessionName = sessionName,
                 CustomLobbyName = TestLobby,
                 SceneManager = sceneManager,
-                ObjectProvider = _gameRunner.gameObject.AddComponent<PooledObjectProvider>()
+                ObjectProvider = _gameRunner.gameObject.AddComponent<PooledObjectProvider>(),
+                ConnectionToken = new[] { (byte)Hues.Saved }
             };
+            Configured = mode == GameMode.Single;
 
             // Ocho soldados a 16 pasos eran casi la mitad del tiempo de la tablet. En linea se deja como esta.
             var config = NetworkProjectConfig.Global;
@@ -142,18 +185,23 @@ namespace Redes.Photon
             rate.Client = mode == GameMode.Single && MatchSetup.SelectedSize > 4 ? 10 : 16;
             config.Simulation.TickRateSelection = rate;
 
-            if (mode != GameMode.Client)
+            if (mode == GameMode.Single)
             {
                 MatchSetup.Apply(MatchSetup.Selected, MatchSetup.SelectedSize, MatchSetup.SelectedBots || (SplitScreen.Bot && !MatchSetup.IsZombies(MatchSetup.Selected)));
-                // En linea la sala admite el maximo: el tamaño crece si entra mas gente que la elegida.
-                args.PlayerCount = mode == GameMode.Host ? MatchSetup.MaxSize(MatchSetup.Active) : Mathf.Max(2, MatchSetup.Size);
-                args.SessionProperties = new Dictionary<string, SessionProperty>
-                {
-                    { Maps.MapDefs.SessionKey, Maps.MapDefs.Selected }, { MatchSetup.ModeKey, (int)MatchSetup.Active },
-                    { MatchSetup.SizeKey, MatchSetup.Size }, { MatchSetup.BotsKey, MatchSetup.Bots ? 1 : 0 }
-                };
+                args.PlayerCount = Mathf.Max(2, MatchSetup.Size);
+                args.SessionProperties = new Dictionary<string, SessionProperty> { { Maps.MapDefs.SessionKey, Maps.MapDefs.Selected } };
                 Maps.MapDefs.Active = (Maps.MapId)Maps.MapDefs.Selected;
                 args.Scene = SceneRef.FromIndex(Mathf.Max(0, SceneManager.GetActiveScene().buildIndex));
+            }
+            else if (mode == GameMode.Host)
+            {
+                // La sala se publica antes de elegir modo y mapa: admite el maximo y avisa que se esta configurando.
+                args.PlayerCount = MatchSetup.MaxSoldiers;
+                args.SessionProperties = new Dictionary<string, SessionProperty>
+                {
+                    { Maps.MapDefs.SessionKey, 0 }, { MatchSetup.ModeKey, (int)MatchSetup.Selected }, { RoomInfo.ConfiguringKey, 1 },
+                    { RoomInfo.CreatedKey, (int)DateTimeOffset.UtcNow.ToUnixTimeSeconds() }, { RoomInfo.ColorKey, _roomColor }, { RoomInfo.TakenKey, 1 << Hues.Saved }
+                };
             }
 
             NetworkRunner game = _gameRunner;
@@ -211,6 +259,7 @@ namespace Redes.Photon
             DestroyRunner(ref _gameRunner);
             DestroyRunner(ref _lobbyRunner);
             IsRunning = false;
+            Configured = false;
             _isInSession = false;
             ConnectedPlayers = 0;
             _playerSpawner?.ClearSpawned();
@@ -279,7 +328,22 @@ namespace Redes.Photon
             if (runner != _lobbyRunner) return;
 
             GameMessages.RoomsFound(sessionList?.Count ?? 0);
-            OnRoomListUpdated?.Invoke(sessionList);
+            Rooms = new List<RoomInfo>();
+            if (sessionList != null)
+                foreach (SessionInfo s in sessionList)
+                    if (s.IsOpen && s.IsVisible) Rooms.Add(Room(s));
+            OnRoomListUpdated?.Invoke(Rooms);
+        }
+
+        private static RoomInfo Room(SessionInfo s)
+        {
+            int Read(string key, int fallback) => s.Properties != null && s.Properties.TryGetValue(key, out SessionProperty p) ? (int)p : fallback;
+            return new RoomInfo
+            {
+                Session = s.Name, Players = s.PlayerCount, Max = s.MaxPlayers, Color = Read(RoomInfo.ColorKey, 0), TakenColors = Read(RoomInfo.TakenKey, 0),
+                Configuring = Read(RoomInfo.ConfiguringKey, 0) != 0, Mode = (Mode)Read(MatchSetup.ModeKey, 1),
+                Created = DateTimeOffset.FromUnixTimeSeconds(Read(RoomInfo.CreatedKey, 0)).LocalDateTime
+            };
         }
 
         public void OnPlayerJoined(NetworkRunner runner, PlayerRef player)
@@ -288,6 +352,9 @@ namespace Redes.Photon
 
             RedesLog.Info(RedesLog.NET, $"Player {player} joined (server={runner.IsServer}, topology={runner.Topology})");
 
+            PublishColors(runner);
+            if (!Configured) { RefreshPlayerCount(); return; }   // los soldados aparecen cuando carga la partida
+            // Quien entra a mitad de partida ocupa el lugar de un bot.
             if (ShouldManageSpawnFor(runner, player) && !_playerSpawner.IsPlayerSpawned(player))
                 _playerSpawner.SpawnPlayer(runner, player, _playerPrefab);
 
@@ -300,6 +367,7 @@ namespace Redes.Photon
             if (runner != _gameRunner) return;
 
             RedesLog.Info(RedesLog.NET, $"Player {player} left");
+            PublishColors(runner);
 
             if (ShouldManageSpawnFor(runner, player))
             {
@@ -372,6 +440,7 @@ namespace Redes.Photon
         {
             if (runner != _gameRunner) return;
 
+            if (runner.IsServer && !Configured) return;
             RespawnPlayersAfterSceneLoad(runner);
             RefreshPlayerCount();
         }
@@ -393,7 +462,10 @@ namespace Redes.Photon
             SpawnSecondPlayer(runner);
         }
 
-        public void OnSceneLoadStart(NetworkRunner runner) { }
+        public void OnSceneLoadStart(NetworkRunner runner)
+        {
+            if (runner == _gameRunner && !runner.IsServer) LoadingScreenView.Instance?.ShowLoading("CARGANDO PARTIDA...");
+        }
         public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
         public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token) { }
         public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message) { }

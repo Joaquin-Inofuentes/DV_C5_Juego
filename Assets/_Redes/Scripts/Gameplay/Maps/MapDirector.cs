@@ -147,11 +147,12 @@ namespace Redes.Maps
             // Piso en baldosas de dos tonos (se nota el movimiento) y un borde que sigue hasta fuera de camara.
             kit.Box(At(0f, -0.6f, 0f), new Vector3(180f, 1f, 140f), Color.Lerp(wall, Color.black, 0.45f));
             int tile = Redes.Art.Pastel.Nearest(floor), other = Redes.Art.Pastel.Nearest(detail);
-            float second = tile == other ? 0.22f : 0.42f;
+            // Piso apagado (parte baja de la muestra): soldados y cajas, mas claros y con borde, resaltan encima.
+            float second = tile == other ? 0f : 0.14f;
             for (int i = 0; i < 11; i++)
                 for (int j = 0; j < 9; j++)
                     kit.Round(At(-20f + i * 4f, -0.1f, j == 8 ? 15.5f : -16f + j * 4f), new Vector3(3.96f, 0.2f, j == 8 ? 2.96f : 3.96f),
-                              (i + j) % 2 == 0 ? tile : other, 0.07f, default, (i + j) % 2 == 0 ? 0.42f : second);
+                              (i + j) % 2 == 0 ? tile : other, 0.07f, default, (i + j) % 2 == 0 ? 0.14f : second);
             Sprinkle(kit, tile);
             var ground = new GameObject("Ground").AddComponent<BoxCollider>();
             ground.transform.SetParent(transform, false);
@@ -640,6 +641,8 @@ namespace Redes.Maps
                 if ((_match.BarrelsDown & (1 << i)) != 0 && time >= _barrelBack[i] && !Occupied(_barrels[i].transform.position))
                     _match.BarrelsDown &= ~(1 << i);
 
+            TrainCrush(time);
+
             foreach (NetworkPlayer p in PlayerRegistry.All)
             {
                 if (p == null || p.Object == null || !p.Object.IsValid || !p.Health.IsAlive) continue;
@@ -651,8 +654,8 @@ namespace Redes.Maps
                     if (!float.IsNaN(x) && Mathf.Abs(at.z) < 2f)
                     {
                         float behind = (x - at.x) * direction;   // 0 = la trompa
-                        if (behind > -3.5f && behind < TrainLength - 3f && Hurt(p, 60, Vector3.right * direction, 1.5f))
-                            p.Movement.Place(_center + new Vector3(at.x, at.y + 0.1f, at.z >= 0f ? 3f : -3f));
+                        // El tren mata de una, sin inmunidad que valga.
+                        if (behind > -3.5f && behind < TrainLength - 3f) p.Health.TakeHazard(TrainDamage, Vector3.right * direction);
                     }
                 }
 
@@ -669,6 +672,26 @@ namespace Redes.Maps
                     Vector3 local = Quaternion.Euler(0f, -LaserAngle(i, time), 0f) * offset;
                     if (Mathf.Abs(local.x) < 0.65f && Mathf.Abs(local.z) < LaserLength + 0.6f) Hurt(p, 20, offset.normalized, 0.8f);
                 }
+            }
+        }
+
+        private const int TrainDamage = 100000;
+
+        /// <summary>Lo demas que este en las vias (zombies, tropas, cajas, barriles) tambien se lo lleva puesto.</summary>
+        private void TrainCrush(float time)
+        {
+            if (_train == null) return;
+            float x = TrainX(time, out _, out float direction);
+            if (float.IsNaN(x)) return;
+            for (float back = 0f; back < TrainLength - 3f; back += 3f)
+            {
+                Vector3 car = _center + new Vector3(x - back * direction, 0f, 0f);
+                Modes.Zombies.Blast(car, 2f, TrainDamage, -1);
+                Modes.War.Crush(car, 2f, TrainDamage);
+                foreach (ExplosiveBarrel barrel in _barrels)
+                    if (barrel.IsAlive && (barrel.transform.position - car).sqrMagnitude < 4f) Detonate(barrel.Index);
+                foreach (MapProp prop in _props)
+                    if (prop.IsAlive && (prop.transform.position - car).sqrMagnitude < 5f) BreakProp(prop.Index);
             }
         }
 

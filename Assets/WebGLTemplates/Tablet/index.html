@@ -37,7 +37,7 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 #credits button{background:rgba(16,21,31,.8)}
 #menu button{width:min(320px,80vw);padding:14px}
 @media (max-height:460px){#menu{gap:6px}#menu button{padding:8px}}
-#cmd{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:none;gap:8px;z-index:7}
+#cmd{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:none;gap:8px;z-index:7}
 #cmd button{font:700 14px sans-serif;color:#fff;border:2px solid rgba(255,255,255,.6);border-radius:10px;background:rgba(16,21,31,.75);min-height:48px;padding:10px 14px;touch-action:manipulation;cursor:pointer}
 #cmd button.off{opacity:.4}
 #cmd button{width:96px;padding:4px;font-size:13px;line-height:1.2;white-space:pre-line}
@@ -74,6 +74,29 @@ var touch = /Android|iPhone|iPad/i.test(navigator.userAgent) || (/Macintosh/.tes
   (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches);
 if (touch) document.body.classList.add('touch');
 window.tabletInput = { touch: touch, a: [0, 0, 0, 0, 0, 0, 0, 0] };
+
+// ---- nombre: fabricante y modelo del equipo (el navegador no revela la marca de una PC) ----
+function brandName(model) {
+  var brands = [[/^SM-|^GT-/i, 'Samsung'], [/^Pixel/i, 'Google'], [/^moto/i, 'Motorola'], [/^(Redmi|Mi |POCO|M2\d|2[0-3]\d{4})/i, 'Xiaomi'],
+    [/^(CPH|OPPO)/i, 'OPPO'], [/^RMX/i, 'Realme'], [/^(LM-|LG)/i, 'LG'], [/^(TB-|Lenovo)/i, 'Lenovo'], [/^(VOG|ELE|ANE|BAH|AGS)/i, 'Huawei'], [/^V2\d{3}/i, 'vivo']];
+  for (var i = 0; i < brands.length; i++)
+    if (brands[i][0].test(model)) return model.toLowerCase().indexOf(brands[i][1].toLowerCase()) === 0 ? model : brands[i][1] + ' ' + model;
+  return model;
+}
+window.deviceName = (function (ua) {
+  if (/iPhone/.test(ua)) return 'Apple iPhone';
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'Apple iPad';
+  var android = ua.match(/Android [^;)]*; ([^;)]+?)(?: Build|\))/);
+  if (android && android[1] !== 'K') return brandName(android[1]);
+  if (android) return 'Android';
+  if (/Windows/.test(ua)) return 'PC Windows';
+  if (/Macintosh/.test(ua)) return 'Apple Mac';
+  if (/CrOS/.test(ua)) return 'Chromebook';
+  return /Linux/.test(ua) ? 'PC Linux' : 'PC';
+})(navigator.userAgent);
+// Chrome esconde el modelo en la cabecera: hay que pedirlo aparte.
+if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues)
+  navigator.userAgentData.getHighEntropyValues(['model']).then(function (d) { if (d.model) window.deviceName = brandName(d.model); });
 
 // ---- sticks ----
 function stick(id, at) {

@@ -49,6 +49,7 @@ namespace Redes.Maps
             GameObject Make(MeshKit kit, string name, Vector3 at, float yaw)
             {
                 GameObject go = kit.Build(name, director.transform);
+                if (name != "Bush") go.GetComponent<MeshRenderer>().sharedMaterials = MeshKit.Outlined;   // lo que se rompe o se patea
                 go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
                 return go;
             }

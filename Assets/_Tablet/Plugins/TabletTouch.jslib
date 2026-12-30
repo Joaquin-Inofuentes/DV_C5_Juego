@@ -8,6 +8,11 @@ mergeInto(LibraryManager.library, {
   TabletLabels: function (s) { if (window.tabletLabels) window.tabletLabels(UTF8ToString(s)); },
   TabletShowCommands: function (v) { if (window.showCommands) window.showCommands(v); },
   TabletCommandState: function (g, a, o) { if (window.commandState) window.commandState(g, a, o); },
+  TabletDeviceName: function () {
+    var name = window.deviceName || 'PC', size = lengthBytesUTF8(name) + 1, at = _malloc(size);
+    stringToUTF8(name, at, size);
+    return at;
+  },
   TabletCredits: function () { if (window.openCredits) window.openCredits(); },
   TabletMusicOff: function () { return window.musicOff ? 1 : 0; },
   TabletState: function (s) { window.gameState = UTF8ToString(s); }

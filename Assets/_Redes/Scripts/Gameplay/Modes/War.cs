@@ -668,6 +668,18 @@ namespace Redes.Modes
             }
         }
 
+        /// <summary>El tren arrolla a la tropa que encuentre, sea del equipo que sea.</summary>
+        public static void Crush(Vector3 position, float radius, int damage)
+        {
+            var self = _instance;
+            if (self == null || !MatchSetup.War || self._match == null || !self._started) return;
+            for (int i = 0; i < Slots; i++)
+            {
+                int kind = self._match.UnitKinds[i];
+                if (kind != 0 && !IsStructure(TypeOf(kind)) && Flat(self._match.UnitSpots[i] - position).magnitude <= radius) self.Hurt(i, damage, -1, PlayerTeam.None);
+            }
+        }
+
         public static int Towers(MatchNetworkController match, PlayerTeam team)
         {
             int n = 0;

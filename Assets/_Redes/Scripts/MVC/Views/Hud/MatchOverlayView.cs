@@ -81,15 +81,16 @@ namespace Redes.Views
             _hint = new GameObject("Hint", typeof(Text)).GetComponent<Text>();
             _hint.transform.SetParent(_canvas.transform, false);
             _hint.font = _score.font;
-            _hint.fontSize = 22;
-            _hint.fontStyle = FontStyle.Bold;
-            _hint.alignment = TextAnchor.MiddleCenter;
+            _hint.fontSize = 15;
+                        _hint.alignment = TextAnchor.MiddleCenter;
             _hint.raycastTarget = false;
             _hint.horizontalOverflow = HorizontalWrapMode.Overflow;
             _hint.verticalOverflow = VerticalWrapMode.Overflow;
-            _hint.gameObject.AddComponent<Outline>().effectDistance = new Vector2(2f, -2f);
-            _hint.rectTransform.anchorMin = _hint.rectTransform.anchorMax = new Vector2(0.5f, 0.68f);
-            _hint.rectTransform.sizeDelta = new Vector2(900f, 70f);
+            _hint.gameObject.AddComponent<Outline>().effectDistance = new Vector2(1f, -1f);
+            // Una tira fina pegada al borde de abajo: no tapa el juego.
+            _hint.rectTransform.anchorMin = _hint.rectTransform.anchorMax = _hint.rectTransform.pivot = new Vector2(0.5f, 0f);
+            _hint.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+            _hint.rectTransform.sizeDelta = new Vector2(1000f, 20f);
             _hint.gameObject.SetActive(false);
         }
 
@@ -99,7 +100,8 @@ namespace Redes.Views
             var match = Photon.MatchNetworkController.Instance;
             bool live = match != null && match.Object != null && match.Object.IsValid && !CinematicView.Busy;
             // En la cuenta regresiva y unos segundos mas, para que alcance a leerse.
-            if (live && match.Phase == MatchPhase.Countdown) _hintUntil = Time.unscaledTime + 6f;
+            // Los primeros segundos de pelea (ya no hay cuenta regresiva).
+            if (live && match.Phase == MatchPhase.Playing && match.Elapsed < 1f) _hintUntil = Time.unscaledTime + 8f;
             bool show = live && match.Phase != MatchPhase.Finished && Time.unscaledTime < _hintUntil;
             string news = News(match, live);
             show |= news != null;
@@ -109,10 +111,13 @@ namespace Redes.Views
             _hintPlate.gameObject.SetActive(show);
             if (!show) return;
             string side = MatchSetup.War && !SplitScreen.Split && PlayerRegistry.Local != null ? (PlayerRegistry.Local.Team == PlayerTeam.Red ? "You are RED. " : "You are BLUE. ") : "";
-            _hint.text = news ?? side + Help.Goal(MatchSetup.Active, match.Level) + "\n" + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
+            _hint.text = news ?? side + Help.Goal(MatchSetup.Active, match.Level) + "   ·   " + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
+            _hint.fontSize = 15;
+            if (_hint.preferredWidth > 1000f) _hint.fontSize = Mathf.FloorToInt(15f * 1000f / _hint.preferredWidth);
             var rect = _hintPlate.rectTransform;
-            rect.anchorMin = rect.anchorMax = _hint.rectTransform.anchorMin;
-            rect.sizeDelta = new Vector2(Mathf.Min(_hint.preferredWidth + 32f, 1000f), _hint.preferredHeight + 16f);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, 0f);
+            rect.sizeDelta = new Vector2(Mathf.Min(_hint.preferredWidth + 16f, 1100f), _hint.preferredHeight + 4f);
         }
 
         private string _news, _shownNews;
