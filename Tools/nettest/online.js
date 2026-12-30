@@ -187,7 +187,11 @@ async function campaignLevels() {
     if (level === 4) break;
     check(`campana nivel ${level}: termina`, await until(host, /Announcing result/, 120, level));
     await sleep(6000);
-    await click(host, 640, 392); await click(guest, 640, 392);
+    // En una maquina lenta un clic instantaneo puede caer entre dos cuadros: se mantiene apretado y se repite.
+    const ready = p => count(host, p === host ? /Rematch ready from \[Player:None\]/ : /Rematch ready from \[Player:\d+\]/);
+    for (const p of [host, guest])
+      for (let attempt = 0; attempt < 4 && ready(p) < level; attempt++) { await p.page.mouse.click(640, 392, { delay: 300 }); await sleep(3000); }
+    check(`campana nivel ${level}: los dos piden seguir`, ready(host) >= level && ready(guest) >= level);
   }
 }
 
