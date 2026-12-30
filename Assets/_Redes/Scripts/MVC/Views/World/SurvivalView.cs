@@ -141,6 +141,7 @@ namespace Redes.Views
         }
 
         private readonly bool[] _bitten = new bool[2];
+        private readonly int[] _escape = new int[2];
 
         /// <summary>La pantalla del mordisco, para cada persona de este equipo que tenga un perro encima.</summary>
         private void Bites(bool playing)
@@ -155,11 +156,15 @@ namespace Redes.Views
                 if (holder >= Modes.Zombies.Slots || Modes.Enemies.All[_match.ZombieKinds[holder]].Trait != Modes.Trait.Bite) continue;
                 int slot = SplitScreen.Split ? SplitScreen.Slot(p.Object.InputAuthority, p.Runner) : 0;
                 seen[slot] = true;
+                // Cada sacudon que cuenta suena a punetazo.
+                if (p.Escape > _escape[slot]) UiSounds.Punch();
+                _escape[slot] = p.Escape;
                 TouchSticks.Bite(slot, Mathf.Max(0, Modes.Zombies.MashNeeded - p.Escape));
             }
             for (int slot = 0; slot < 2; slot++)
             {
                 if (_bitten[slot] && !seen[slot]) TouchSticks.Bite(slot, -1);
+                if (!seen[slot]) _escape[slot] = 0;
                 _bitten[slot] = seen[slot];
             }
         }

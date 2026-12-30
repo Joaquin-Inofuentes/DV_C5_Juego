@@ -23,7 +23,7 @@ namespace Redes.Controllers
         private GameFlowController _flow;
         private Style _style;
         private bool _colorChosen;
-        private RoomInfo? _pendingRoom, _joined;
+        private RoomInfo? _pendingRoom, _joined, _teamRoom;
 
         public string Status { get; private set; } = "";
         public IReadOnlyList<RoomInfo> Rooms => Demo ? Samples : _flow != null ? _flow.Rooms : new List<RoomInfo>();
@@ -149,7 +149,16 @@ namespace Redes.Controllers
                 Refuse();
                 return;
             }
+            if (MatchSetup.HasSides(room.Mode)) { _teamRoom = room; _model.Go(MenuStep.Team); return; }
             Enter(room);
+        }
+
+        /// <summary>Equipo elegido: sigue a la sala a la que se iba a entrar, o a elegir mapa.</summary>
+        public void PickTeam(PlayerTeam team)
+        {
+            MatchSetup.PreferredTeam = team;
+            if (_teamRoom is { } room) { _teamRoom = null; Enter(room); }
+            else _model.Go(MenuStep.Setup);
         }
 
         private void Enter(RoomInfo room)
@@ -160,12 +169,17 @@ namespace Redes.Controllers
         }
 
         public void ChooseMode(Mode mode) { MatchSetup.Selected = mode; Render(); }
-        public void Next() => _model.Go(MenuStep.Setup);
+        public void Next() { _teamRoom = null; _model.Go(_style != Style.Split && MatchSetup.HasSides(MatchSetup.Selected) ? MenuStep.Team : MenuStep.Setup); }
 
         public void StartMatch()
         {
             // Mapa al azar: se sortea recien al empezar, asi "otra partida" desde el menu vuelve a sortear.
-            if (MapDefs.Random) MapDefs.Selected = MapDefs.Choice(UnityEngine.Random.Range(0, MapDefs.Choices));
+            if (MapDefs.UsesPicker(MatchSetup.Selected))
+            {
+                var maps = MapDefs.AllChoices;
+                if (MapDefs.Random) MapDefs.Selected = MapHistory.Pick(maps);
+                MapHistory.Played(MapDefs.Selected, maps);
+            }
             if (_style == Style.Room) { _view.SetVisible(false); _model.Reset(MenuStep.None); _flow.LaunchRoom(); }
             else if (_style == Style.Split) _flow.StartSplit();
             else _flow.StartBot();
@@ -178,7 +192,7 @@ namespace Redes.Controllers
             if ((_model.Step == MenuStep.Waiting && !Demo) || Hosting) { _model.Reset(MenuStep.Home); _flow.TriggerReturnToLobby(); return; }
             if (_model.Step == MenuStep.Color) _pendingRoom = null;
             _model.Back();
-            if (phase == GamePhase.Lobby && _model.Step != MenuStep.Rooms && _model.Step != MenuStep.Color) _flow.BackToMainMenu();
+            if (phase == GamePhase.Lobby && _model.Step != MenuStep.Rooms && _model.Step != MenuStep.Color && _model.Step != MenuStep.Team) _flow.BackToMainMenu();
         }
     }
 }

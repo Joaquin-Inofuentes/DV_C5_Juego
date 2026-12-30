@@ -25,6 +25,19 @@ namespace Redes.Maps
 
         /// <summary>Los que se pueden elegir: los originales (menos la ruta, propia de la limusina) y los armados.</summary>
         public static int Choices => Count + MapCatalog.Total;
+        public static int[] AllChoices
+        {
+            get
+            {
+                var all = new int[Choices];
+                for (int i = 0; i < all.Length; i++) all[i] = Choice(i);
+                return all;
+            }
+        }
+
+        /// <summary>Modos donde se elige mapa; los demas traen el suyo.</summary>
+        public static bool UsesPicker(Core.Mode mode) => mode != Core.Mode.Campaign && mode != Core.Mode.Escort && !Core.MatchSetup.IsWar(mode);
+
         public static int Choice(int index) => index < Count ? index : MapCatalog.First + (index - Count);
 
         public static int Of(SessionInfo session)

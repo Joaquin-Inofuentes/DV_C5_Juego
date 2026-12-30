@@ -84,7 +84,7 @@ namespace Redes.Modes
         private Rule Rule => (Rule)_match.Rule;
         // La campana dura el triple: menos zombis a la vez, mas espaciados y que pegan menos, o nadie llega al final.
         private int Cap => MatchSetup.Active == Mode.Versus ? Modes.Versus.Commons * 2 : _chapter != null ? Mathf.Min(Slots, _chapter.Goal == Goal.Hunt || _chapter.Goal == Goal.Boss || _chapter.Goal >= Goal.Plates ? 2 + 2 * Size : 4 + 2 * Size) : Mathf.Min(Slots, 6 + 4 * Size);
-        private int Count(int zombies) => Mathf.RoundToInt(zombies * (0.55f + 0.2f * Size));
+        private int Count(int zombies) => Mathf.RoundToInt(zombies * (0.55f + 0.2f * Size) * Mathf.Sqrt(DifficultyDirector.EnemyCount));
         private int Tier => _chapter != null ? _chapter.Tier : _match.Wave;
         private int BossKind => _chapter != null ? _chapter.Boss : (Mathf.Max(0, _match.Wave / 5 - 1) % 4) switch { 1 => Enemies.Matriarch, 2 => Enemies.Warden, 3 => Enemies.AshKing, _ => Enemies.Zero };
 
@@ -95,7 +95,7 @@ namespace Redes.Modes
             return e.Boss ? e.Health * (2 + size) / 3 : kind == Enemies.Nest ? e.Health + 40 * size : e.Health;
         }
 
-        private int SpawnHealth(int kind) => Mathf.RoundToInt(MaxHealth(kind, Size) * (Rule == Rule.Hardened ? 1.3f : 1f));
+        private int SpawnHealth(int kind) => Mathf.RoundToInt(MaxHealth(kind, Size) * (Rule == Rule.Hardened ? 1.3f : 1f) * DifficultyDirector.EnemyHealth);
 
         // ---------------------------------------------------------------- tick
 
@@ -135,7 +135,7 @@ namespace Redes.Modes
 
             if ((_queue > 0 || _bosses > 0 || _extra.Count > 0) && alive < Cap && alive + nests < Slots && time >= _nextSpawn && Spawn(specials))
             {
-                _nextSpawn = time + (_extra.Count > 0 ? 0.6f : _chapter != null ? SpawnEvery * 1.6f : SpawnEvery) * (_stress > 60f ? 1.8f : 1f);
+                _nextSpawn = time + (_extra.Count > 0 ? 0.6f : _chapter != null ? SpawnEvery * 1.6f : SpawnEvery) * (_stress > 60f ? 1.8f : 1f) / Mathf.Max(0.4f, DifficultyDirector.EnemyCount * DifficultyDirector.Pace);
                 alive++;
             }
 
@@ -921,8 +921,8 @@ namespace Redes.Modes
 
         private int Blow(Enemy e)
         {
-            if (_chapter == null) return e.Damage;
-            return Mathf.Max(1, e.Health >= 220 ? e.Damage / 3 : e.Damage / 2);
+            float raw = _chapter == null ? e.Damage : Mathf.Max(1, e.Health >= 220 ? e.Damage / 3 : e.Damage / 2);
+            return raw <= 0f ? 0 : Mathf.Max(1, Mathf.RoundToInt(raw * DifficultyDirector.EnemyDamage));
         }
 
         /// <summary>Alguien lo agarro: queda fuera de combate hasta que lo suelten.</summary>
@@ -1026,7 +1026,7 @@ namespace Redes.Modes
                     target = null;
                 }
                 Vector3 to = Flat(goal - at);
-                float speed = e.Speed * (Rule == Rule.Frenzy ? 1.2f : 1f);
+                float speed = e.Speed * (Rule == Rule.Frenzy ? 1.2f : 1f) * DifficultyDirector.EnemySpeed;
                 if (e.Boss && _match.ZombieHealth[i] < SpawnHealth(kind) / 3) speed *= 1.6f;
                 if (Rallied(i, at)) speed *= 1.35f;
 

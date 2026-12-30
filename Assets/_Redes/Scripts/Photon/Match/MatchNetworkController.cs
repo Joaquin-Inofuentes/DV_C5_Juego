@@ -116,6 +116,9 @@ namespace Redes.Photon
         private int _heard;
 
         /// <summary>Segundos de pelea transcurridos; los peligros de los mapas se mueven con este reloj.</summary>
+        /// <summary>Ultimo resultado anunciado, para la tabla de puntajes.</summary>
+        public static (PlayerTeam team, int seat, bool draw, int level) Result { get; private set; }
+
         public float Elapsed => Phase == MatchPhase.Playing ? Mathf.Max(0f, MatchSeconds - PhaseRemainingSeconds) : 0f;
 
         // Test hook: -matchseconds N shortens the match so the time-up path can be audited quickly.
@@ -264,6 +267,7 @@ namespace Redes.Photon
                     else if (PhaseTimer.Expired(Runner)) FinishByTimeUp();
                     else
                     {
+                        Modes.DifficultyDirector.Tick(Elapsed);
                         Maps.MapDirector.Instance?.HostTick(Runner.DeltaTime);
                         Maps.Pickups.HostTick(this);
                         TakeOverAllies();
@@ -509,6 +513,7 @@ namespace Redes.Photon
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
         private void RpcAnnounceResult(PlayerTeam team, int seat, NetworkBool draw, int level, string detail, float played)
         {
+            Result = (team, seat, draw, level);
             bool Wins(int who) => team != PlayerTeam.None ? MatchSetup.TeamOf(who) == team : who == seat;
             var local = Redes.Player.PlayerRegistry.Local;
             bool good = local != null && Wins(local.Seat);

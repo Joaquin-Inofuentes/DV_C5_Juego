@@ -31,11 +31,16 @@ namespace Redes.Player
         [Networked] public int BestStreak { get; set; }
         [Networked] private TickTimer StreakTimer { get; set; }
         [Networked] private TickTimer FrenzyTimer { get; set; }
+        /// <summary>Bajas sin morir: cada cinco suben la velocidad y la cadencia por un rato (Balance/StreakRules).</summary>
+        [Networked] public int Spree { get; set; }
+        [Networked] private TickTimer SpreeTimer { get; set; }
+        [Networked] public int Deaths { get; set; }
+        public int SpreeTier => Runner != null && !SpreeTimer.ExpiredOrNotRunning(Runner) ? Balance.StreakRules.Tier(Spree) : 0;
         public const float StreakWindow = 1f, FrenzySeconds = 3f;
         public const int FrenzyAt = 30;
         public bool InFrenzy => Runner != null && !FrenzyTimer.ExpiredOrNotRunning(Runner);
         /// <summary>Cuanto mas rapido y cuanto mas fuerte se esta por la racha.</summary>
-        public float Haste => 1f + Mathf.Min(Streak, FrenzyAt) * 0.01f + (InFrenzy ? 0.25f : 0f);
+        public float Haste => 1f + Mathf.Min(Streak, FrenzyAt) * 0.01f + (InFrenzy ? 0.25f : 0f) + SpreeTier * Balance.StreakRules.SpeedPerTier;
         public float Power => 1f + Mathf.Min(Streak, FrenzyAt) * 0.02f + (InFrenzy ? 0.6f : 0f);
 
         /// <summary>Host: una baja de este soldado.</summary>
@@ -45,9 +50,15 @@ namespace Redes.Player
             if (StreakTimer.ExpiredOrNotRunning(Runner)) Streak = 0;
             Streak++;
             BestStreak = Mathf.Max(BestStreak, Streak);
+            Spree++;
+            SpreeTimer = TickTimer.CreateFromSeconds(Runner, Balance.StreakRules.Seconds);
+            if (Spree % Balance.StreakRules.Every == 0) RedesLog.Info(RedesLog.MATCH, $"Racha de {Spree}: nivel {Balance.StreakRules.Tier(Spree)} para el puesto {Seat}");
             StreakTimer = TickTimer.CreateFromSeconds(Runner, StreakWindow);
             if (Streak % FrenzyAt == 0) FrenzyTimer = TickTimer.CreateFromSeconds(Runner, FrenzySeconds);
         }
+
+        /// <summary>Host: cayo. Se anota y se corta la racha.</summary>
+        public void ScoreDeath() { Deaths++; Spree = 0; Streak = 0; }
 
         private bool HueTaken(int hue)
         {

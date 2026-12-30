@@ -34,6 +34,13 @@ namespace Redes.Views
             source.clip = clip;
             // Tambien el volumen cambia un poco (hasta -1,5 dB): dos golpes seguidos no suenan calcados.
             source.volume = vary > 0f ? volume * Random.Range(0.84f, 1f) : volume;
+            // Cuantos mas sonidos a la vez, mas bajo entra cada uno: la suma no satura ni lastima.
+            if (!own)
+            {
+                int playing = 0;
+                for (int i = 0; i < Pool.Count; i++) if (Pool[i] != source && Pool[i].isPlaying) playing++;
+                source.volume /= Mathf.Sqrt(1f + 0.25f * playing);
+            }
             source.pitch = 1f + Random.Range(-vary, vary);
             source.outputAudioMixerGroup = group;
             source.Play();

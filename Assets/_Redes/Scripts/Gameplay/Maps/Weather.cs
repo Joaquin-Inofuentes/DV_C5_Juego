@@ -302,27 +302,41 @@ namespace Redes.Maps
     /// <summary>Un rayo quebrado que dura un instante.</summary>
     public class Bolts : MonoBehaviour
     {
+        // Pool: los rayos se apagan y se vuelven a usar, sin crear ni destruir objetos en plena tormenta.
+        private static readonly System.Collections.Generic.Stack<Bolts> Idle = new System.Collections.Generic.Stack<Bolts>();
+        private const int Points = 10;
+
         private float _until, _width;
         private LineRenderer _line;
 
-        public static void Draw(Vector3 from, Vector3 to, float width, float seconds)
+        private static Bolts Rent()
         {
+            while (Idle.Count > 0)
+            {
+                Bolts old = Idle.Pop();
+                if (old != null) { old.gameObject.SetActive(true); return old; }
+            }
             var go = new GameObject("Bolt");
             var bolt = go.AddComponent<Bolts>();
-            var line = go.AddComponent<LineRenderer>();
-            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            line.sharedMaterial = MeshKit.Glow(new Color(0.75f, 0.9f, 1f));
+            bolt._line = go.AddComponent<LineRenderer>();
+            bolt._line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            bolt._line.sharedMaterial = MeshKit.Glow(new Color(0.75f, 0.9f, 1f));
+            bolt._line.positionCount = Points;
+            return bolt;
+        }
+
+        public static void Draw(Vector3 from, Vector3 to, float width, float seconds)
+        {
+            Bolts bolt = Rent();
+            LineRenderer line = bolt._line;
             line.widthMultiplier = width;
-            const int points = 10;
-            line.positionCount = points;
             float jag = (to - from).magnitude * 0.07f;
-            for (int i = 0; i < points; i++)
+            for (int i = 0; i < Points; i++)
             {
-                Vector3 p = Vector3.Lerp(from, to, i / (points - 1f));
-                if (i > 0 && i < points - 1) p += Random.insideUnitSphere * jag;
+                Vector3 p = Vector3.Lerp(from, to, i / (Points - 1f));
+                if (i > 0 && i < Points - 1) p += Random.insideUnitSphere * jag;
                 line.SetPosition(i, p);
             }
-            bolt._line = line;
             bolt._width = width;
             bolt._until = Time.time + seconds;
         }
@@ -330,7 +344,9 @@ namespace Redes.Maps
         private void Update()
         {
             _line.widthMultiplier = _width * (Random.value < 0.3f ? 0.35f : 1f);
-            if (Time.time > _until) Destroy(gameObject);
+            if (Time.time <= _until) return;
+            gameObject.SetActive(false);
+            Idle.Push(this);
         }
     }
 }

@@ -62,7 +62,7 @@ namespace Redes.Photon
             // Tarda un momento en reaccionar cuando aparece alguien.
             if (!mind.HasTarget || !mind.Sees) mind.SeenAt = -1f;
             else if (mind.SeenAt < 0f) mind.SeenAt = Time.time;
-            bool shoot = mind.SeenAt >= 0f && mind.Distance < ShootRange && Time.time - mind.SeenAt > Reaction;
+            bool shoot = mind.SeenAt >= 0f && mind.Distance < ShootRange && Time.time - mind.SeenAt > Reaction / Modes.DifficultyDirector.BotSkill(self.Team);
 
             mind.Data.Move = new Vector2(mind.Heading.x, mind.Heading.z);
             mind.Data.AimDirection = new Vector2(at.x, at.z) + new Vector2(mind.Aim.x, mind.Aim.z) * AimDistance;
@@ -78,7 +78,8 @@ namespace Redes.Photon
             {
                 mind.StrafeUntil = Time.time + Random.Range(0.8f, 2f);
                 mind.Strafe = Random.value < 0.5f ? -1f : 1f;
-                mind.Error = Random.Range(-AimError, AimError);
+                float skill = Modes.DifficultyDirector.BotSkill(self.Team);
+                mind.Error = Random.Range(-AimError, AimError) / (skill * skill);
             }
 
             mind.HasTarget = Enemy(self, match, at, out mind.Target);

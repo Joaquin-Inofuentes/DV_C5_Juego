@@ -178,7 +178,7 @@ namespace Redes.Modes
         private void Attack_(int i, UnitType type, PlayerTeam side, Vector3 at, int foe, NetworkPlayer hero, float gap, float power)
         {
             Vector3 target = hero != null ? hero.transform.position : _match.UnitSpots[foe];
-            int damage = Mathf.RoundToInt(Damage[(int)type] * power);
+            int damage = Mathf.RoundToInt(Damage[(int)type] * power * DifficultyDirector.BotSkill(side));
             if (type == UnitType.Kamikaze)
             {
                 if (Time_ < _busy[i]) return;

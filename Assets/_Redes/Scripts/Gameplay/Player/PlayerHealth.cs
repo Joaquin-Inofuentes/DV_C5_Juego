@@ -110,6 +110,7 @@ namespace Redes.Player
 
         private void Die(int attackerSeat)
         {
+            GetComponent<NetworkPlayer>().ScoreDeath();
             GameMessages.PlayerLost(Object.InputAuthority);
             _playerEventBus?.TriggerDied();
             _eventBus?.TriggerPlayerDied(Object.InputAuthority, PlayerRef.None);

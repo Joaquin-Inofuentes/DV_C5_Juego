@@ -25,6 +25,8 @@ namespace Redes.Views
             public float StepAt, AuraAt, ReloadStart, FireStart;
             public Vector3 Last;
             public LineRenderer Ring, Blade, Rope;
+            public int Tier;
+            public float TierAt;
             public float SwingStart, SwingYaw;
         }
 
@@ -335,6 +337,30 @@ namespace Redes.Views
         }
 
         /// <summary>Carteles de racha: cada quien ve los suyos; la furia la ven todos.</summary>
+        private static readonly Color[] TierColors = { new Color(0.4f, 1f, 0.5f), new Color(0.3f, 0.85f, 1f), new Color(1f, 0.8f, 0.15f), new Color(1f, 0.25f, 0.55f) };
+
+        /// <summary>Nivel de racha (cada cinco bajas sin morir): aviso, fuegos y estela mientras dura.</summary>
+        private void SpreeFx(Seen s, NetworkPlayer p, Vector3 at, bool local)
+        {
+            int tier = p.SpreeTier;
+            if (tier > s.Tier && _ready)
+            {
+                Color color = TierColors[tier - 1];
+                Fx.Text(at + Vector3.up * 6f, "RACHA x" + tier * Redes.Balance.StreakRules.Every + " · +" + Mathf.RoundToInt(tier * Redes.Balance.StreakRules.SpeedPerTier * 100f) + "% VELOCIDAD Y CADENCIA", color, 1.5f, 1.8f);
+                Fx.Ring(at, color, 2f + tier * 0.5f, 0.8f);
+                Fx.Firework(at + Vector3.up * 4f);
+                if (local) UiSounds.Spree();
+            }
+            s.Tier = tier;
+            if (tier > 0 && p.Health.IsAlive && Time.time >= s.TierAt)
+            {
+                s.TierAt = Time.time + 0.12f - tier * 0.02f;
+                Color color = TierColors[tier - 1];
+                color.a = 0.85f;
+                Fx.Mote(at + Random.insideUnitSphere * 0.7f + Vector3.up * 0.6f, Vector3.up * (1.5f + tier * 0.6f), color, 0.22f + tier * 0.05f, 0.45f);
+            }
+        }
+
         private void Streaks(Seen s, NetworkPlayer p, Vector3 at, bool local)
         {
             int streak = p.Streak;
@@ -347,6 +373,7 @@ namespace Redes.Views
             }
             s.Frenzy = frenzy;
             if (frenzy) Fx.Mote(at + Random.insideUnitSphere + Vector3.up, Vector3.up * 3f, Color.HSVToRGB(Random.value, 1f, 1f), 0.5f, 0.4f);
+            SpreeFx(s, p, at, local);
             if (streak == s.Streak) return;
             if (local && _ready)
             {

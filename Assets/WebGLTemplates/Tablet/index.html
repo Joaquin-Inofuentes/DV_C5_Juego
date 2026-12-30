@@ -48,6 +48,7 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 .bite img{width:min(70vmin,520px);animation:bitejerk .31s linear infinite;pointer-events:none}
 .bite button{font:900 7vmin system-ui,sans-serif;color:#fff;background:#e11;border:1vmin solid #fff;border-radius:6vmin;padding:2vmin 7vmin;box-shadow:0 0 4vmin #ff0;animation:bitebeat .28s infinite alternate}
 .bite button small{display:block;font-size:3.4vmin}
+.bite p{color:#fff;font:700 3.4vmin system-ui,sans-serif;text-shadow:0 0 1vmin #000;margin:0;text-align:center}
 @keyframes bitejerk{0%{transform:translate(0,0) rotate(0)}15%{transform:translate(-4vmin,2vmin) rotate(-7deg)}35%{transform:translate(3vmin,-3vmin) rotate(5deg)}55%{transform:translate(-2vmin,-1vmin) rotate(-3deg)}75%{transform:translate(4vmin,2vmin) rotate(8deg)}100%{transform:translate(0,0) rotate(0)}}
 @keyframes bitebeat{to{transform:scale(1.12)}}
 @keyframes biteflash{to{filter:brightness(1.35)}}
@@ -60,6 +61,7 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 /* En telefonos los botones van entre los dos sticks, en dos filas si hace falta. */
 @media (max-width:900px){.touch #cmd{flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 356px);min-width:216px;gap:6px}
 .touch #cmd button{width:68px;min-height:44px;font-size:11px}}
+#howto{width:min(92vw,820px);height:auto;max-height:42vh;object-fit:contain}
 </style></head><body>
 <div id="rot" onclick="this.remove()">&#8635; GIRA TU DISPOSITIVO<br><small>Toca para seguir igual</small></div>
 <div id="cmd"></div>
@@ -75,7 +77,8 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 <div class="zone" id="fire2"><div class="base"></div><div class="knob"></div></div>
 <div id="msg"></div>
 <!-- La animacion de carga es CSS: sigue moviendose aunque el motor tenga trabado el hilo principal. -->
-<div id="load"><div class="spin"></div><b>ARENA DUEL</b><div class="bar"><i></i></div><span id="pct">Cargando…</span></div>
+<div id="load"><div class="spin"></div><b>ARENA DUEL</b><img id="howto" alt="Cómo se juega: mueve, apunta y gana"><div class="bar"><i></i></div><span id="pct">Cargando…</span></div>
+<script>document.getElementById('howto').src = 'howto_' + (matchMedia('(pointer: coarse)').matches ? 'touch' : 'pc') + '.png';</script>
 <script>
 var q = location.search;
 // iPadOS se presenta como Mac: se lo reconoce por la pantalla tactil.
@@ -326,7 +329,7 @@ window.tabletBite = function (slot, left, facing) {
   if (!el) {
     el = bites[slot] = document.createElement('div');
     el.className = 'bite';
-    el.innerHTML = '<div class="turn"><img src="bite.png" alt="Un perro te muerde el brazo"><button>¡SOLTATE!<small></small></button></div>';
+    el.innerHTML = '<div class="turn"><img src="bite.png" alt="Un perro te muerde el brazo"><button>¡SOLTATE!<small></small></button><p>Un aliado también te salva si le dispara al perro</p></div>';
     el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); biteTaps[slot] = Math.min(8, biteTaps[slot] + 1); });
     document.body.appendChild(el);
   }

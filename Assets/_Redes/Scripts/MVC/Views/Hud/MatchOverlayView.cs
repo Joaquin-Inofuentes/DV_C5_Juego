@@ -429,7 +429,7 @@ namespace Redes.Views
                     {
                         int boss = 0;
                         for (int i = 0; i < Modes.War.Slots; i++)
-                            if (match.UnitKinds[i] != 0 && Modes.War.TypeOf(match.UnitKinds[i]) == Modes.UnitType.General) boss = Mathf.CeilToInt(match.UnitHealth[i] * 100f / Modes.War.MaxHealth(match.UnitKinds[i]));
+                            if (match.UnitKinds[i] != 0 && Modes.War.TypeOf(match.UnitKinds[i]) == Modes.UnitType.General) boss = Mathf.Min(100, Mathf.CeilToInt(match.UnitHealth[i] * 100f / Modes.War.MaxHealth(match.UnitKinds[i])));
                         string aim = story.Goal == Modes.StoryGoal.Survive ? $"AGUANTA {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Capture ? $"TOMA LOS 3 · {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Boss ? $"GENERAL DE HIERRO {boss}%" : $"BASE ENEMIGA <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
                         return $"ORO {gold} +{6 + 2 * held}/s · TROPAS {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color>\n{aim}";
                     }

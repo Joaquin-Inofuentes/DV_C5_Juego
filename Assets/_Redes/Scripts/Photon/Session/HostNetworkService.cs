@@ -146,7 +146,7 @@ namespace Redes.Photon
             foreach (PlayerRef player in runner.ActivePlayers)
             {
                 byte[] token = runner.GetPlayerConnectionToken(player);
-                if (player != runner.LocalPlayer && token != null && token.Length == 1) mask |= 1 << (token[0] % Hues.Count);
+                if (player != runner.LocalPlayer && token != null && token.Length >= 1) mask |= 1 << (token[0] % Hues.Count);
             }
             runner.SessionInfo.UpdateCustomProperties(new Dictionary<string, SessionProperty> { { RoomInfo.TakenKey, mask } });
         }
@@ -175,7 +175,7 @@ namespace Redes.Photon
                 CustomLobbyName = TestLobby,
                 SceneManager = sceneManager,
                 ObjectProvider = _gameRunner.gameObject.AddComponent<PooledObjectProvider>(),
-                ConnectionToken = new[] { (byte)Hues.Saved }
+                ConnectionToken = new[] { (byte)Hues.Saved, (byte)(MatchSetup.PreferredTeam == PlayerTeam.Red ? 1 : 0) }
             };
             Configured = mode == GameMode.Single;
 

@@ -273,7 +273,7 @@ namespace Redes.Modes
                 _match.GoldBlue += 6 + 2 * Held(_match, PlayerTeam.Blue);
                 // En la historia llegan refuerzos cuando el ejercito propio quedo diezmado.
                 if (_story != null && Army(PlayerTeam.Blue) < 4) _match.GoldBlue += 8;
-                _match.GoldRed += 6 + 2 * Held(_match, PlayerTeam.Red);
+                _match.GoldRed += Mathf.RoundToInt((6 + 2 * Held(_match, PlayerTeam.Red)) * DifficultyDirector.BotSkill(PlayerTeam.Red));
             }
             if (Time_ < _nextBuy) return;
             _nextBuy = Time_ + 3f;

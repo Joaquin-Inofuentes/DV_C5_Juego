@@ -21,7 +21,7 @@ namespace Redes.Views
         private readonly Dictionary<MenuStep, IMenuScreen> _screens = new Dictionary<MenuStep, IMenuScreen>
         {
             { MenuStep.Color, new ColorScreen() }, { MenuStep.Home, new HomeScreen() }, { MenuStep.Play, new PlayScreen() },
-            { MenuStep.Online, new OnlineScreen() }, { MenuStep.Rooms, new RoomsScreen() }, { MenuStep.Mode, new ModeScreen() }, { MenuStep.Setup, new SetupScreen() }, { MenuStep.Waiting, new WaitingScreen() }
+            { MenuStep.Online, new OnlineScreen() }, { MenuStep.Rooms, new RoomsScreen() }, { MenuStep.Mode, new ModeScreen() }, { MenuStep.Team, new TeamScreen() }, { MenuStep.Setup, new SetupScreen() }, { MenuStep.Waiting, new WaitingScreen() }
         };
 
         public bool Visible => gameObject.activeSelf;

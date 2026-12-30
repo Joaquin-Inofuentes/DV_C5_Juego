@@ -47,6 +47,16 @@ namespace Redes.Core
             return result.Length > MaxNameLength ? result.Substring(0, MaxNameLength).Trim() : result;
         }
 
+        /// <summary>Equipo que quiere la persona de este aparato en los modos con dos bandos.</summary>
+        public static PlayerTeam PreferredTeam
+        {
+            get => UnityEngine.PlayerPrefs.GetInt("equipo", 0) == 1 ? PlayerTeam.Red : PlayerTeam.Blue;
+            set { UnityEngine.PlayerPrefs.SetInt("equipo", value == PlayerTeam.Red ? 1 : 0); UnityEngine.PlayerPrefs.Save(); }
+        }
+
+        /// <summary>Modos con dos bandos donde una persona puede estar en cualquiera.</summary>
+        public static bool HasSides(Mode mode) => mode == Mode.Teams || mode == Mode.Flags || mode == Mode.Escort || mode == Mode.Moba || (mode == Mode.Rts && RtsLevel == 0);
+
         public static bool IsZombies(Mode mode) => IsCoop(mode) || mode == Mode.Versus;
         /// <summary>Todos del mismo lado contra la horda.</summary>
         public static bool IsCoop(Mode mode) => mode == Mode.Survival || mode == Mode.Campaign;

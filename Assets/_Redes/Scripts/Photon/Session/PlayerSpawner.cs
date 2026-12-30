@@ -26,14 +26,20 @@ namespace Redes.Photon
         public void SpawnPlayer(NetworkRunner runner, PlayerRef player, NetworkObject prefab)
         {
             int seat = -1;
-            for (int i = 0; i < MatchSetup.Size && seat < 0; i++) if (!Taken(i)) seat = i;
-            for (int i = MatchSetup.Size - 1; i >= 0 && seat < 0; i--)
-                if (Taken(i) && _seats[i].GetComponent<NetworkPlayer>().IsBot)
-                {
-                    Release(_seats[i]);
-                    runner.Despawn(_seats[i]);
-                    seat = i;
-                }
+            PlayerTeam wanted = WantedTeam(runner, player);
+            // Primero en el equipo pedido (libre o de la IA); si no hay lugar, en cualquiera.
+            for (int round = wanted == PlayerTeam.None ? 1 : 0; round < 2 && seat < 0; round++)
+            {
+                bool Fits(int i) => round == 1 || MatchSetup.TeamOf(i) == wanted;
+                for (int i = 0; i < MatchSetup.Size && seat < 0; i++) if (!Taken(i) && Fits(i)) seat = i;
+                for (int i = MatchSetup.Size - 1; i >= 0 && seat < 0; i--)
+                    if (Taken(i) && Fits(i) && _seats[i].GetComponent<NetworkPlayer>().IsBot)
+                    {
+                        Release(_seats[i]);
+                        runner.Despawn(_seats[i]);
+                        seat = i;
+                    }
+            }
             if (seat < 0 && MatchSetup.Size < MatchSetup.MaxSize(MatchSetup.Active))
             {
                 seat = MatchSetup.Size;
@@ -44,6 +50,15 @@ namespace Redes.Photon
             _humans[player] = seat;
             var obj = Spawn(runner, prefab, player, seat, false);
             if (obj != null) runner.SetPlayerObject(player, obj);
+        }
+
+        /// <summary>El equipo que eligio esa persona (viaja en su credencial de conexion).</summary>
+        private static PlayerTeam WantedTeam(NetworkRunner runner, PlayerRef player)
+        {
+            if (!MatchSetup.HasSides(MatchSetup.Active) || SplitScreen.Split) return PlayerTeam.None;
+            if (player == runner.LocalPlayer) return MatchSetup.PreferredTeam;
+            byte[] token = runner.GetPlayerConnectionToken(player);
+            return token != null && token.Length > 1 ? (token[1] == 1 ? PlayerTeam.Red : PlayerTeam.Blue) : PlayerTeam.None;
         }
 
         /// <summary>El segundo jugador de la pantalla partida: sin conexion propia, siempre en el puesto 1.</summary>

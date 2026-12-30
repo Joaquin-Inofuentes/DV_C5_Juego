@@ -22,16 +22,20 @@ namespace Redes.Views.Screens
             "Un equipo sobrevive y el otro juega como los infectados."
         };
 
+        // En que orden se ven: las arenas, despues los de estrategia y despues los de zombies.
+        private static readonly int[] Order = { 0, 1, 2, 3, 6, 5, 4, 7, 8 };
+
         public bool Opaque => true;
 
         public void Build(RectTransform panel, MenuController menu)
         {
             UiKit.Label(panel, "MODO DE JUEGO", 34, new Vector2(0f, 262f), new Vector2(900f, 44f));
-            for (int i = 0; i < Names.Length; i++)
+            for (int slot = 0; slot < Names.Length; slot++)
             {
+                int i = Order[slot];
                 Mode mode = (Mode)i;
                 bool chosen = MatchSetup.Selected == mode;
-                var at = new Vector2(i < 5 ? (i - 2) * 196f : (i - 6.5f) * 196f, i < 5 ? 148f : -36f);
+                var at = new Vector2(slot < 5 ? (slot - 2) * 196f : (slot - 6.5f) * 196f, slot < 5 ? 148f : -36f);
                 var card = UiKit.Button(panel, chosen ? UiKit.Accent : UiKit.Card, at, new Vector2(188f, 172f), () => menu.ChooseMode(mode), "Mode" + i);
                 var icon = new GameObject("Icon", typeof(RawImage)).GetComponent<RawImage>();
                 icon.transform.SetParent(card.transform, false);
