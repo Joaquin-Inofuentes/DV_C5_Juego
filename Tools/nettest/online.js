@@ -32,6 +32,9 @@ async function player(name, query) {
   seen.push(p);
   // Imita una pestana oculta: el navegador deja de dar cuadros y marca document.hidden.
   await page.addInitScript(() => {
+    window.__music = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { if (!window.__music.includes(this)) window.__music.push(this); return play.apply(this, arguments); };
     const raf = window.requestAnimationFrame.bind(window);
     window.__hidden = false;
     window.requestAnimationFrame = f => raf(t => { if (!window.__hidden) f(t); });
@@ -278,6 +281,24 @@ async function campaignLevels() {
   });
 
   await scenario('campana_niveles', campaignLevels);
+
+  // En la sala de espera suena el tema del menu (160 s) y al empezar la partida, el suyo (229 s).
+  await scenario('musica_sala', async () => {
+    const host = await player('anfitrion');
+    await click(host, 640, 387, 8000);
+    await click(host, 640, 527);
+    check('musica: se crea la sala', await until(host, /Phase -> WaitingForPlayers/, 45));
+    await sleep(3000);
+    const playing = () => host.page.evaluate(() => window.__music.filter(m => !m.paused).map(m => Math.round(m.duration)).join(','));
+    check('musica: en la sala de espera suena la del menu', (await playing()) === '160', await playing());
+    for (const y of [685, 670, 700]) {
+      await click(host, 640, y, 500);
+      if (await until(host, /Phase -> (Countdown|Playing)/, 8)) break;
+    }
+    check('musica: arranca la partida', await until(host, /Phase -> Playing/, 60));
+    await sleep(8000);
+    check('musica: en la partida suena la de la partida', (await playing()) === '229', await playing());
+  });
   finish();
 })();
 

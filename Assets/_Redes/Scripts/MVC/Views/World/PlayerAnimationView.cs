@@ -317,7 +317,7 @@ namespace Redes.Views
             {
                 _animator.SetBool("IsDead", true);
             }
-            PlaySound3D(_deathSound, 0.2f);
+            PlaySound3D(_deathSound, 0.45f);
 
             var ragdoll = GetComponentInParent<Player.RagdollController>();
             if (ragdoll != null)

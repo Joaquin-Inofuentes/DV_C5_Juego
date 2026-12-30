@@ -32,7 +32,8 @@ namespace Redes.Views
             AudioSource source = Free(own ? Voices + OwnVoices : Voices);
             if (source == null) return;
             source.clip = clip;
-            source.volume = volume;
+            // Tambien el volumen cambia un poco (hasta -1,5 dB): dos golpes seguidos no suenan calcados.
+            source.volume = vary > 0f ? volume * Random.Range(0.84f, 1f) : volume;
             source.pitch = 1f + Random.Range(-vary, vary);
             source.outputAudioMixerGroup = group;
             source.Play();

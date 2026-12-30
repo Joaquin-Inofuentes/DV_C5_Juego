@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Redes.Views
 {
     /// <summary>
-    /// Musica del menu, fuera de las partidas, con fundido al entrar y salir. Tambien sabe si la persona apago la
+    /// Musica del menu y de la sala de espera, con fundido al entrar y salir. Tambien sabe si la persona apago la
     /// musica con el boton MUSIC de la pagina, y eso vale para la del menu y la de la partida.
     /// </summary>
     public class MusicView : MonoBehaviour
@@ -38,8 +38,8 @@ namespace Redes.Views
         {
             Off = TabletMusicOff() != 0;
             var match = Redes.Photon.MatchNetworkController.Instance;
-            bool inMatch = match != null && match.Object != null && match.Object.IsValid;
-            if (inMatch) match.MuteMusic(Off);
+            // En la sala de espera sigue la del menu.
+            bool inMatch = match != null && match.Object != null && match.Object.IsValid && match.DriveMusic(Off);
 
             float target = inMatch || Off ? 0f : Volume;
             _source.volume = Mathf.MoveTowards(_source.volume, target, FadePerSecond * Time.unscaledDeltaTime);

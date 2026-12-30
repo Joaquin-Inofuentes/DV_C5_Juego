@@ -204,8 +204,7 @@ namespace Redes.Photon
 
             if (_bgmSound != null)
             {
-                _audioSource.clip = _bgmSound;
-                _audioSource.Play();
+                _audioSource.clip = _bgmSound;   // empieza al salir de la sala de espera (DriveMusic)
             }
 
             if (MatchSetup.Active == Mode.Rts && Story.At(Level) != null)
@@ -738,10 +737,17 @@ namespace Redes.Photon
             StartCoroutine(DuckMusic());
         }
 
-        public void MuteMusic(bool mute)
+        /// <summary>Arranca el tema cuando deja de ser sala de espera. Devuelve si ya manda la musica de la partida.</summary>
+        public bool DriveMusic(bool mute)
         {
-            if (_audioSource != null) _audioSource.mute = mute;
+            if (Phase == MatchPhase.WaitingForPlayers) return false;
+            if (_audioSource == null || _audioSource.clip == null) return true;
+            _audioSource.mute = mute;
+            if (!_musicStarted) { _musicStarted = true; _audioSource.Play(); }
+            return true;
         }
+
+        private bool _musicStarted;
 
         /// <summary>La musica baja mientras suenan las campanas del resultado (estan en otro tono) y despues vuelve.</summary>
         private System.Collections.IEnumerator DuckMusic()
