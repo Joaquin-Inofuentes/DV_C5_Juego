@@ -305,11 +305,5 @@ async function campaignLevels() {
 function finish() {
   server.close();
   const failed = results.filter(r => !r.ok).length;
-  const summary = results.map(r => `${r.ok ? 'OK' : 'FALLA'} ${r.name} ${r.detail}`).join('\n');
-  const net = fs.readdirSync(out).filter(f => f.endsWith('.log')).map(f => '== ' + f + '\n' + fs.readFileSync(`${out}/${f}`, 'utf8').split('\n')
-    .filter(x => /\[REDES\]\[(NET|LOBBY|MATCH|BOOT)\]|WebSocket|PAGEERR|Exception/.test(x)).slice(-25).join('\n')).join('\n');
-  const escape = s => s.replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A');
-  console.log(`::notice title=resultado::${escape(`fallas=${failed}\n${summary}`)}`);
-  console.log(`::notice title=registros::${escape(net.slice(0, 60000))}`);
   process.exit(failed ? 1 : 0);
 }
