@@ -114,3 +114,5 @@ InitTestScene*.unity*
 /Entrega/ArenaDuel_todos_los_modos_v2.mp4
 __pycache__/
 /Entrega/ArenaDuel_informe_con_link.pdf
+/nettest-out/
+/Tools/nettest/node_modules/
