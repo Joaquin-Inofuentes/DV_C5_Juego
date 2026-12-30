@@ -62,13 +62,14 @@ namespace Redes.Player
             Vector3 direction = LastHitDirection != Vector3.zero ? LastHitDirection : Vector3.up;
             bool killed = !IsAlive;
 
-            if (_hitSound != null) Redes.Views.Sfx.Play(_hitSound);
+            bool own = Object.HasInputAuthority;
+            Redes.Views.Sfx.Play(_hitSound, own ? 1f : 0.6f, null, 0.06f, own);
 
             if (VFXManager.Instance != null)
             {
                 VFXManager.Instance.PlayHit(center, Quaternion.LookRotation(direction));
                 VFXManager.Instance.PlayBlood(center, direction, killed ? 2.5f : 1f);
-                VFXManager.Instance.PlayOuch(transform.position);
+                if (killed) VFXManager.Instance.PlayOuch(transform.position);   // las demas quejas las da PlayerAnimationView
             }
 
             RedesLog.Info(RedesLog.VFX, $"Damage feedback on player {Object.InputAuthority} (local={Object.HasInputAuthority}, killed={killed})");

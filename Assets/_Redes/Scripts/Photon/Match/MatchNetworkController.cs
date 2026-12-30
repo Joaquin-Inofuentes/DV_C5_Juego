@@ -733,8 +733,21 @@ namespace Redes.Photon
 
         private void PlayResultSound(AudioClip clip)
         {
-            if (clip != null && Camera.main != null)
-                Redes.Views.Sfx.Play(clip, SoundVolume);
+            if (clip == null || Camera.main == null) return;
+            Redes.Views.Sfx.Play(clip, SoundVolume, null, 0f, true);
+            StartCoroutine(DuckMusic());
+        }
+
+        /// <summary>La musica baja mientras suenan las campanas del resultado (estan en otro tono) y despues vuelve.</summary>
+        private System.Collections.IEnumerator DuckMusic()
+        {
+            for (float t = 0f; t < 4f; t += Time.unscaledDeltaTime)
+            {
+                float down = Mathf.Min(Mathf.Clamp01(t / 0.3f), Mathf.Clamp01((4f - t) / 2f));
+                _audioSource.volume = MusicVolume * Mathf.Lerp(1f, 0.2f, down);
+                yield return null;
+            }
+            _audioSource.volume = MusicVolume;
         }
     }
 }

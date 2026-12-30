@@ -33,17 +33,8 @@ namespace Redes.Views
 
         private void PlayClickSound()
         {
-            if (_clickSound == null) return;
-
-            // One-shot AudioSource so the sound survives the button being disabled.
-            GameObject tempGo = new GameObject("TempUI_ClickSound");
-            AudioSource source = tempGo.AddComponent<AudioSource>();
-            source.clip = _clickSound;
-            source.outputAudioMixerGroup = _sfxGroup;
-            source.volume = 0.8f;
-            source.spatialBlend = 0f;
-            source.Play();
-            Destroy(tempGo, _clickSound.length + 0.1f);
+            // Shared sources: the sound survives the button being disabled and a scene reload.
+            Sfx.Play(_clickSound, 0.8f, _sfxGroup, 0f, true);
         }
     }
 }

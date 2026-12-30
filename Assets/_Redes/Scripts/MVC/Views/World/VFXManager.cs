@@ -181,6 +181,6 @@ namespace Redes.Views
             }
         }
 
-        private void PlayClipAtPointRouted(AudioClip clip, Vector3 position, float volume) => Sfx.Play(clip, volume, _sfxGroup);
+        private void PlayClipAtPointRouted(AudioClip clip, Vector3 position, float volume) => Sfx.Play(clip, volume, _sfxGroup, 0.06f);
     }
 }

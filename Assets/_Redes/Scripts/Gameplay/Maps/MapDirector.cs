@@ -485,7 +485,7 @@ namespace Redes.Maps
                 var bomb = FindAnyObjectByType<Redes.Combat.DestructibleBombObstacle>();
                 if (bomb != null) _boom = bomb.ExplosionSound;
             }
-            if (_boom != null) Sfx.Play(_boom, 0.6f);
+            Sfx.Play(_boom, 0.6f, null, 0.06f);
         }
 
         // ---------------------------------------------------------------- dano (solo host)

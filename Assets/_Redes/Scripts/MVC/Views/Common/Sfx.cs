@@ -4,37 +4,55 @@ using UnityEngine.Audio;
 namespace Redes.Views
 {
     /// <summary>
-    /// Efectos de sonido 2D en una sola fuente reutilizada: sin crear un GameObject por disparo
-    /// (PlayClipAtPoint) ni recalcular audio 3D en cada frame.
+    /// Efectos de sonido 2D en unas pocas fuentes reutilizadas: sin crear un GameObject por disparo
+    /// (PlayClipAtPoint) ni recalcular audio 3D en cada frame. Cada sonido tiene su fuente porque el tono es de la
+    /// fuente: en una compartida, el disparo nuevo le cambiaba el tono al que todavia estaba sonando.
     /// </summary>
     public static class Sfx
     {
-        private static AudioSource _source;
+        private const int Voices = 12, OwnVoices = 4;   // las ultimas quedan para uno mismo
+        private static readonly System.Collections.Generic.List<AudioSource> Pool = new System.Collections.Generic.List<AudioSource>();
 
         private static readonly System.Collections.Generic.Dictionary<AudioClip, float> Last = new System.Collections.Generic.Dictionary<AudioClip, float>();
 
         /// <summary>El mismo sonido apilado no se distingue y cada copia cuesta: se deja pasar uno cada tanto.</summary>
-        public static bool Allow(AudioClip clip)
+        private static bool Allow(AudioClip clip, bool own)
         {
             float now = Time.unscaledTime;
-            if (Last.TryGetValue(clip, out float at) && now - at < 0.09f) return false;
+            if (!own && Last.TryGetValue(clip, out float at) && now - at < 0.09f) return false;
             Last[clip] = now;
             return true;
         }
 
-        public static void Play(AudioClip clip, float volume = 1f, AudioMixerGroup group = null)
+        /// <param name="vary">Cuanto cambia el tono cada vez, para que la repeticion no canse.</param>
+        /// <param name="own">Sonido propio: nunca lo tapa el mismo sonido de otro.</param>
+        public static void Play(AudioClip clip, float volume = 1f, AudioMixerGroup group = null, float vary = 0f, bool own = false)
         {
-            if (clip == null || !Allow(clip)) return;
-            if (_source == null)
-            {
-                var go = new GameObject("[Sfx]");
-                Object.DontDestroyOnLoad(go);
-                _source = go.AddComponent<AudioSource>();
-                _source.playOnAwake = false;
-                _source.spatialBlend = 0f;
-            }
-            if (group != null) _source.outputAudioMixerGroup = group;
-            _source.PlayOneShot(clip, volume);
+            if (clip == null || !Allow(clip, own)) return;
+            AudioSource source = Free(own ? Voices + OwnVoices : Voices);
+            if (source == null) return;
+            source.clip = clip;
+            source.volume = volume;
+            source.pitch = 1f + Random.Range(-vary, vary);
+            source.outputAudioMixerGroup = group;
+            source.Play();
+        }
+
+        private static AudioSource Free(int limit)
+        {
+            if (Pool.Count > 0 && Pool[0] == null) Pool.Clear();
+            for (int i = 0; i < Pool.Count && i < limit; i++)
+                if (!Pool[i].isPlaying) return Pool[i];
+            if (Pool.Count >= limit) return null;
+
+            GameObject go;
+            if (Pool.Count > 0) go = Pool[0].gameObject;
+            else Object.DontDestroyOnLoad(go = new GameObject("[Sfx]"));
+            AudioSource source = go.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            Pool.Add(source);
+            return source;
         }
     }
 }

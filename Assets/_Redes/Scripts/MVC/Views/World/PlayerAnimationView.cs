@@ -13,7 +13,6 @@ namespace Redes.Views
         [Header("References")]
         [SerializeField] private Animator _animator;
         [SerializeField] private PlayerEventBus _eventBus;
-        [SerializeField] private AudioSource _audioSource;
 
         [Header("SFX Clips - Shots (one per player, picked by PlayerId % length)")]
         [SerializeField] private AudioClip[] _shootSounds;
@@ -199,7 +198,6 @@ namespace Redes.Views
                 _animator.SetTrigger("Shoot");
             }
 
-            ResetAudioPitch();
             PlaySound3D(SelectShootClip(_cachedPlayerId), 0.85f);
             PlayMuzzleFlashEffect();
         }
@@ -212,7 +210,6 @@ namespace Redes.Views
             _lastIsReloading = currentIsReloading;
             if (currentIsReloading)
             {
-                ResetAudioPitch();
                 PlaySound3D(_reloadSound, 0.8f);
             }
         }
@@ -235,11 +232,6 @@ namespace Redes.Views
                 {
                     RedesLog.Info(RedesLog.VFX, $"Player '{_netPlayer.Nickname}' ({OwnerLabel()}) took {_lastHealth - currentHealth} damage, health={currentHealth}: pain SFX");
                     PlaySound3D(SelectRandomOuchClip(), 0.95f);
-                    // Positional pain sound so the other client hears it from the victim.
-                    if (VFXManager.Instance != null)
-                    {
-                        VFXManager.Instance.PlayOuch(transform.position);
-                    }
                 }
             }
             else if (_lastHealth <= 0)
@@ -296,7 +288,6 @@ namespace Redes.Views
                 _animator.SetTrigger("Shoot");
             }
 
-            ResetAudioPitch();
             PlaySound3D(SelectShootClip(_cachedPlayerId), 0.85f);
             PlayMuzzleFlashEffect();
         }
@@ -305,7 +296,6 @@ namespace Redes.Views
         {
             if (_isNetworked) return;
 
-            ResetAudioPitch();
             PlaySound3D(_reloadSound, 0.8f);
         }
 
@@ -323,7 +313,6 @@ namespace Redes.Views
 
         private void ApplyDeath(Vector3 hitDirection)
         {
-            ResetAudioPitch();
             if (_animator != null)
             {
                 _animator.SetBool("IsDead", true);
@@ -339,7 +328,6 @@ namespace Redes.Views
 
         private void ApplyRespawn()
         {
-            ResetAudioPitch();
             if (_animator != null)
             {
                 _animator.SetBool("IsDead", false);
@@ -365,14 +353,6 @@ namespace Redes.Views
             return Vector3.Dot(transform.forward, velocity.normalized) < -0.1f ? -1f : 1f;
         }
 
-        private void ResetAudioPitch()
-        {
-            if (_audioSource != null)
-            {
-                _audioSource.pitch = 1.0f;
-            }
-        }
-
         /// <summary>Picks the shot clip by 1-based PlayerId (wraps around the clip array).</summary>
         private AudioClip SelectShootClip(int playerId)
         {
@@ -396,16 +376,7 @@ namespace Redes.Views
             bool own = _netPlayer == null || _netPlayer.Object == null || !_netPlayer.Object.IsValid
                        || (!_netPlayer.IsBot && _netPlayer.Object.HasInputAuthority);
             if (!own) volume *= 0.45f;
-            if (_audioSource != null)
-            {
-                // Un tono apenas distinto cada vez para que la repeticion no canse.
-                _audioSource.pitch = Random.Range(0.94f, 1.06f);
-                if (Sfx.Allow(clip)) _audioSource.PlayOneShot(clip, volume);
-            }
-            else
-            {
-                Sfx.Play(clip, volume);
-            }
+            Sfx.Play(clip, volume, null, 0.06f, own);
         }
 
         private void PlayMuzzleFlashEffect()

@@ -165,17 +165,17 @@ var msg = document.getElementById('msg');
 if (/[?&]hud=1/.test(q)) setInterval(function () { var r = perfReport(); var f = frames.slice(-30), sum = f.reduce(function (a, b) { return a + b; }, 0); if (r) msg.textContent = (1000 * f.length / sum).toFixed(1) + ' fps  p95 ' + r.p95 + ' ms'; }, 1000);
 
 // ---- atras, opciones y sonido ----
-var menu = document.getElementById('menu'), muted = false, audio = [];
+var menu = document.getElementById('menu'), muted = false;
 // Todo el sonido pasa por un limitador: muchos disparos juntos se sumaban por encima del maximo y lastimaban.
-var toSpeakers = AudioNode.prototype.connect, buses = new Map();
+var toSpeakers = AudioNode.prototype.connect, buses = new Map(), LEVEL = 0.6;   // compensa la ganancia que el compresor agrega solo
 function bus(c) {
-  var b = buses.get(c); if (b) return b;
+  var b = buses.get(c); if (b) return b.limit;
   var limit = c.createDynamicsCompressor(), soft = c.createBiquadFilter(), out = c.createGain();
   limit.threshold.value = -12; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.2;
   soft.type = 'lowpass'; soft.frequency.value = 10000; soft.Q.value = 0.5;
-  out.gain.value = 0.6;   // compensa la ganancia que el compresor agrega solo
+  out.gain.value = muted ? 0 : LEVEL;
   toSpeakers.call(limit, soft); toSpeakers.call(soft, out); toSpeakers.call(out, c.destination);
-  buses.set(c, limit); return limit;
+  buses.set(c, { limit: limit, out: out }); return limit;
 }
 AudioNode.prototype.connect = function (to) {
   if (window.AudioDestinationNode && to instanceof AudioDestinationNode && this.context.createDynamicsCompressor) {
@@ -183,15 +183,6 @@ AudioNode.prototype.connect = function (to) {
   }
   return toSpeakers.apply(this, arguments);
 };
-['AudioContext', 'webkitAudioContext'].forEach(function (name) {
-  var Real = window[name]; if (!Real) return;
-  window[name] = function (o) {
-    var c = new Real(o), resume = c.resume.bind(c);
-    c.resume = function () { return muted ? Promise.resolve() : resume(); };
-    audio.push(c); return c;
-  };
-  window[name].prototype = Real.prototype;
-});
 var credits = document.getElementById('credits');
 window.openCredits = function () { credits.classList.add('open'); };
 document.getElementById('credits-close').onclick = function () { credits.classList.remove('open'); };
@@ -215,7 +206,8 @@ menu.addEventListener('click', function (e) {
   var what = e.target.getAttribute('data-do'); if (!what) return;
   if (what === 'sound') {
     muted = !muted; e.target.textContent = 'SOUND: ' + (muted ? 'OFF' : 'ON');
-    audio.forEach(function (c) { if (muted) c.suspend(); else c.resume(); });
+    // Se baja la salida en vez de suspender el contexto: suspendido, Unity guarda cada sonido hasta que vuelva y no libera sus voces.
+    buses.forEach(function (b, c) { b.out.gain.setTargetAtTime(muted ? 0 : LEVEL, c.currentTime, 0.03); });
     return;
   }
   closeMenu();

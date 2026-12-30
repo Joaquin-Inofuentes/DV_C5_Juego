@@ -59,7 +59,7 @@ namespace Redes.Combat
             RedesLog.Info(RedesLog.VFX, $"Prop '{name}' fractured into {fragments} fragments");
             VFXManager.Instance?.PlayDebris(position);
             CameraShake.Trigger(0.2f, 0.2f);
-            if (_breakSound != null) Redes.Views.Sfx.Play(_breakSound);
+            Redes.Views.Sfx.Play(_breakSound, 0.5f, null, 0.06f);   // una caja no suena como una bomba
 
             _target.SetActive(false);
             GameMessages.PropDestroyed(DestructibleRegistry.IdOf(this), name);
