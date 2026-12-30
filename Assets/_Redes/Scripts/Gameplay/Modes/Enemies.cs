@@ -43,6 +43,9 @@ namespace Redes.Modes
     {
         public const int Walker = 1, Runner = 2, Brute = 3, Zero = 4, Nest = 5, Crawler = 6, Matriarch = 36, Warden = 37, AshKing = 38, Divided = 28, Hydra = 48;
 
+        /// <summary>Distancia al cuadrado desde la que se ve a una SOMBRA.</summary>
+        public const float StalkerSightSqr = 42f;
+
         public static readonly Enemy[] All =
         {
             default,

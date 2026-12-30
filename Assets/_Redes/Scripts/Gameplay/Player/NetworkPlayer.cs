@@ -37,10 +37,11 @@ namespace Redes.Player
         [Networked] public int Deaths { get; set; }
         public int SpreeTier => Runner != null && !SpreeTimer.ExpiredOrNotRunning(Runner) ? Balance.StreakRules.Tier(Spree) : 0;
         public const float StreakWindow = 1f, FrenzySeconds = 3f;
-        public const int FrenzyAt = 30;
+        public const int FrenzyAt = Balance.StreakRules.ComboCap;
         public bool InFrenzy => Runner != null && !FrenzyTimer.ExpiredOrNotRunning(Runner);
+        public float SpreeBonus => Runner == null ? 0f : Balance.StreakRules.Bonus(Spree, SpreeTimer.RemainingTime(Runner) ?? 0f);
         /// <summary>Cuanto mas rapido y cuanto mas fuerte se esta por la racha.</summary>
-        public float Haste => 1f + Mathf.Min(Streak, FrenzyAt) * 0.01f + (InFrenzy ? 0.25f : 0f) + SpreeTier * Balance.StreakRules.SpeedPerTier;
+        public float Haste => Balance.StreakRules.Haste(Streak, InFrenzy, SpreeBonus);
         public float Power => 1f + Mathf.Min(Streak, FrenzyAt) * 0.02f + (InFrenzy ? 0.6f : 0f);
 
         /// <summary>Host: una baja de este soldado.</summary>
@@ -50,7 +51,7 @@ namespace Redes.Player
             if (StreakTimer.ExpiredOrNotRunning(Runner)) Streak = 0;
             Streak++;
             BestStreak = Mathf.Max(BestStreak, Streak);
-            Spree++;
+            Spree = Balance.StreakRules.AfterKill(Spree, SpreeTimer.ExpiredOrNotRunning(Runner));
             SpreeTimer = TickTimer.CreateFromSeconds(Runner, Balance.StreakRules.Seconds);
             if (Spree % Balance.StreakRules.Every == 0) RedesLog.Info(RedesLog.MATCH, $"Racha de {Spree}: nivel {Balance.StreakRules.Tier(Spree)} para el puesto {Seat}");
             StreakTimer = TickTimer.CreateFromSeconds(Runner, StreakWindow);
@@ -300,7 +301,7 @@ namespace Redes.Player
                 else if (pressed.IsSet(InputButton.BuyTank)) Modes.Survivor.Pick(match, this, 1);
                 else if (pressed.IsSet(InputButton.Order)) Modes.Survivor.Pick(match, this, 2);
             }
-            else if (match.Refuge && Vector3.Distance(transform.position, match.RefugeSpot) < Modes.Zombies.RefugeRadius + 1f)
+            else if (Modes.Zombies.InStore(match.Refuge, match.RefugeSpot, transform.position))
             {
                 if (pressed.IsSet(InputButton.BuySoldier)) Modes.Shop.Buy(this, Modes.Shop.At(ShopPage, 0));
                 else if (pressed.IsSet(InputButton.BuyTank)) Modes.Shop.Buy(this, Modes.Shop.At(ShopPage, 1));

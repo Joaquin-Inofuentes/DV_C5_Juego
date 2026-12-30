@@ -276,12 +276,12 @@ namespace Redes.Maps
             foreach (NetworkPlayer p in PlayerRegistry.All)
             {
                 if (p == null || p.Object == null || !p.Object.IsValid) continue;
-                var rig = p.GetComponentInChildren<Redes.Art.SoldierRig>();
+                var rig = p.GetComponentInChildren<Redes.Art.ISoldierAnimator>();
                 if (rig == null) continue;
                 int state = p.HeldBy;
                 if (!Carries(state) || !p.Health.IsAlive) { _since.Remove(p); rig.Toss(0f, Quaternion.identity); continue; }
                 int key = state;
-                if (!_since.TryGetValue(p, out float since) || (int)rig.TossState != key) { since = Time.time; _since[p] = since; rig.TossState = key; }
+                if (!_since.TryGetValue(p, out float since) || rig.TossState != key) { since = Time.time; _since[p] = since; rig.TossState = key; }
                 float t = Time.time - since;
                 if (state == Whirled)
                     rig.Toss(Mathf.Min(2.2f, t * 3f) + Mathf.Sin(Time.time * 9f) * 0.25f, Quaternion.Euler(Mathf.Sin(Time.time * 6f) * 40f, Time.time * 620f, Mathf.Cos(Time.time * 5f) * 55f));

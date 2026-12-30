@@ -188,6 +188,17 @@ namespace Redes.Modes
 
     public class LimoTarget : MonoBehaviour, IDamageable
     {
+        /// <summary>La caja de impacto de la limusina, sobre el modelo que dibuja la vista.</summary>
+        public static void Attach(GameObject body)
+        {
+            body.AddComponent<Rigidbody>().isKinematic = true;
+            var box = body.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 1.3f, 0f);
+            box.size = new Vector3(2.3f, 2.4f, 5.7f);
+            body.layer = 6;
+            body.AddComponent<LimoTarget>();
+        }
+
         public bool IsAlive => true;
         public void TakeDamage(int amount, int attackerSeat) => Objectives.DamageLimo(amount, attackerSeat);
     }

@@ -12,7 +12,8 @@ namespace Redes.Modes
     public static class DifficultyDirector
     {
         private static readonly DifficultyModel Model = new DifficultyModel();
-        private static float _next, _last, _log;
+        private static float _next, _log;
+        private static float _last = float.MaxValue;
         private static int _alive;
         private static PlayerTeam _people = PlayerTeam.None;
         private static bool _neutral = true;
@@ -21,13 +22,14 @@ namespace Redes.Modes
         public static float EnemySpeed => _neutral ? 1f : Model.EnemySpeed;
         public static float EnemyDamage => _neutral ? 1f : Model.EnemyDamage;
         public static float EnemyCount => _neutral ? 1f : Model.EnemyCount;
-        public static float Pace => _neutral ? 1f : DifficultyModel.Pace(Model.Time);
+        public static float WaveSize => _neutral ? 1f : Model.WaveSize;
+        public static float SpawnRate(float sinceWave) => _neutral ? 1f : Model.SpawnRate(sinceWave);
         /// <summary>Habilidad de un bot: solo cambia la de los que pelean contra las personas.</summary>
         public static float BotSkill(PlayerTeam team) => _neutral || (team != PlayerTeam.None && team == _people) ? 1f : Model.BotSkill;
 
         public static void Tick(float elapsed)
         {
-            if (elapsed < _last) { Model.Reset(); _next = _log = 0f; _alive = 0; _neutral = true; }
+            if (elapsed < _last) { Model.Reset(Mathf.Clamp(MatchSetup.Seconds * 0.5f, 90f, 240f)); _next = _log = 0f; _alive = 0; _neutral = true; }
             _last = elapsed;
             if (elapsed < _next) return;
             float delta = 0.5f;
@@ -69,7 +71,7 @@ namespace Redes.Modes
             {
                 _log = elapsed + 5f;
                 RedesLog.Warn(RedesLog.MATCH, System.FormattableString.Invariant(
-                    $"[DDA] t={elapsed:0} team={health / counted:0.00} adj={Model.Adjust:0.00} hp={Model.EnemyHealth:0.00} speed={Model.EnemySpeed:0.00} dmg={Model.EnemyDamage:0.00} count={Model.EnemyCount:0.00} bots={Model.BotSkill:0.00}"));
+                    $"[DDA] t={elapsed:0} team={health / counted:0.00} suave={Model.TeamHealth:0.00} adj={Model.Adjust:0.00} hp={Model.EnemyHealth:0.00} speed={Model.EnemySpeed:0.00} dmg={Model.EnemyDamage:0.00} count={Model.EnemyCount:0.00} bots={Model.BotSkill:0.00}"));
             }
         }
     }

@@ -1,3 +1,4 @@
+using Redes.Art;
 using Redes.Core;
 using Redes.Maps;
 using Redes.Modes;
@@ -60,52 +61,9 @@ namespace Redes.Views
         {
             Color team = War.SideOf(kind) == PlayerTeam.Blue ? Blue : Red, dark = Color.Lerp(team, Color.black, War.IsStructure(War.TypeOf(kind)) ? 0.55f : 0.3f), steel = new Color(0.55f, 0.57f, 0.62f);
             var kit = new MeshKit();
-            switch (War.TypeOf(kind))
-            {
-                case UnitType.Soldier:
-                    // Subdito de cuerpo a cuerpo: cabezon, con casco del equipo, ojos, escudo y espada.
-                    for (int x = -1; x <= 1; x += 2)
-                        kit.Box(new Vector3(x * 0.18f, 0.24f, 0f), new Vector3(0.24f, 0.4f, 0.28f), dark)
-                            .Box(new Vector3(x * 0.18f, 0.08f, 0.08f), new Vector3(0.3f, 0.16f, 0.46f), new Color(0.2f, 0.18f, 0.3f));
-                    kit.Ball(new Vector3(0f, 0.68f, 0f), new Vector3(0.42f, 0.36f, 0.34f), Redes.Art.Pastel.Nearest(team));
-                    kit.Ball(new Vector3(0f, 1.24f, 0f), new Vector3(0.38f, 0.36f, 0.36f), Redes.Art.Pastel.Peach);
-                    kit.Ball(new Vector3(0f, 1.44f, -0.02f), new Vector3(0.45f, 0.3f, 0.43f), Redes.Art.Pastel.Nearest(team));
-                    for (int x = -1; x <= 1; x += 2)
-                    {
-                        kit.Ball(new Vector3(x * 0.14f, 1.22f, 0.34f), new Vector3(0.1f, 0.12f, 0.06f), Redes.Art.Pastel.Snow);
-                        kit.Ball(new Vector3(x * 0.13f, 1.21f, 0.39f), new Vector3(0.05f, 0.07f, 0.04f), Redes.Art.Pastel.Ink);
-                        kit.Tube(new Vector3(x * 0.3f, 1.55f, 0f), new Vector3(x * 0.55f, 1.85f, 0f), 0.09f, 0.01f, Redes.Art.Pastel.Cream, 6);
-                    }
-                    kit.Box(new Vector3(-0.52f, 0.72f, 0.2f), new Vector3(0.12f, 0.66f, 0.56f), dark)
-                        .Box(new Vector3(-0.6f, 0.72f, 0.2f), new Vector3(0.05f, 0.24f, 0.24f), Color.white)
-                        .Box(new Vector3(0.52f, 0.72f, 0.45f), new Vector3(0.1f, 0.1f, 0.9f), new Color(0.85f, 0.88f, 0.95f))
-                        .Box(new Vector3(0.52f, 0.72f, 0.05f), new Vector3(0.32f, 0.1f, 0.1f), new Color(0.95f, 0.75f, 0.2f));
-                    break;
-                case UnitType.Tank:
-                    kit.Box(new Vector3(0f, 0.55f, 0f), new Vector3(1.7f, 0.8f, 2.1f), dark)
-                        .Box(new Vector3(0f, 1.2f, -0.1f), new Vector3(1.1f, 0.55f, 1.1f), team)
-                        .Box(new Vector3(0f, 1.25f, 1f), new Vector3(0.22f, 0.22f, 1.5f), steel);
-                    break;
-                case UnitType.Tower:
-                    kit.Cylinder(Vector3.zero, 1.2f, 0.5f, steel, 8).Cylinder(Vector3.zero, 0.7f, 3f, dark, 8)
-                        .Box(new Vector3(0f, 3.4f, 0f), new Vector3(1.4f, 0.8f, 1.4f), team);
-                    // Anillo en el piso con el alcance de la torre.
-                    for (int a = 0; a < 28; a++)
-                    {
-                        float angle = a * Mathf.PI * 2f / 28f;
-                        kit.Box(new Vector3(Mathf.Cos(angle) * 8.5f, 0.06f, Mathf.Sin(angle) * 8.5f), new Vector3(0.7f, 0.04f, 0.2f), team, -angle * Mathf.Rad2Deg + 90f);
-                    }
-                    break;
-                case UnitType.Core:
-                    kit.Cylinder(Vector3.zero, 2.2f, 0.8f, steel, 10).Cylinder(Vector3.zero, 1.4f, 2.2f, dark, 10)
-                        .Box(new Vector3(0f, 3f, 0f), new Vector3(1.6f, 1.6f, 1.6f), team, 45f);
-                    break;
-                default:
-                    Figure(kit, War.TypeOf(kind), team, dark, steel);
-                    break;
-            }
-            GameObject unit = kit.Build("Unit", null);
             UnitType type = War.TypeOf(kind);
+            UnitModels.For(type).Build(kit, type, team, dark, steel);
+            GameObject unit = kit.Build("Unit", null);
             // Los que van a pie mueven las patas; todos rebotan al recibir un tiro.
             if (!War.IsStructure(type) && type != UnitType.Tank && type != UnitType.Mine && type != UnitType.Drone && type != UnitType.Carrier && type != UnitType.Mortar)
                 unit.GetComponent<MeshRenderer>().sharedMaterial = MeshKit.Walker;
@@ -183,20 +141,7 @@ namespace Redes.Views
                 go.transform.SetParent(transform, false);
                 go.transform.position = _match.UnitSpots[i];
                 go.transform.rotation = Quaternion.Euler(0f, War.SideOf(kind) == PlayerTeam.Blue ? 90f : -90f, 0f);
-                go.AddComponent<Rigidbody>().isKinematic = true;
-                var capsule = go.AddComponent<CapsuleCollider>();
-                capsule.radius = War.Radius[(int)War.TypeOf(kind)];
-                capsule.height = 3.4f;
-                capsule.center = new Vector3(0f, 1.6f, 0f);
-                var target = go.AddComponent<UnitTarget>();
-                target.Index = i;
-                target.Team = War.SideOf(kind);
-                if (!War.IsStructure(War.TypeOf(kind)))
-                {
-                    // Las tropas no encierran a los soldados: capa propia que no choca con ellos.
-                    go.layer = 13;
-                    Physics.IgnoreLayerCollision(13, 0);
-                }
+                UnitTarget.Attach(go, i, kind);
                 _units[i] = unit = go.transform;
                 _bars[i] = new MeshKit().Box(Vector3.zero, new Vector3(1f, 0.14f, 0.22f), Color.green).Build("Life", transform, MeshKit.Glow(War.SideOf(kind) == Mine() ? new Color(0.35f, 0.75f, 1f) : new Color(1f, 0.25f, 0.2f))).transform;
                 _health[i] = _match.UnitHealth[i];

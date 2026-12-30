@@ -56,7 +56,7 @@ namespace Redes.Views
 
         private void Start()
         {
-            _rig = Redes.Art.SoldierRig.Of(gameObject);
+            _rig = Redes.Art.SoldierAnimators.Of(gameObject);
             _animator = null;   // el soldado propio reemplaza al modelo animado
             _isNetworked = _netPlayer != null && _netPlayer.Object != null && _netPlayer.Object.IsValid;
 
@@ -119,9 +119,9 @@ namespace Redes.Views
             DetectHealthChange();
         }
 
-        private Redes.Art.SoldierRig _rig;
+        private Redes.Art.ISoldierAnimator _rig;
         // Puede pedirse antes de Start: Spawned avisa la aparicion apenas nace el jugador.
-        private Redes.Art.SoldierRig Rig => _rig != null ? _rig : _rig = Redes.Art.SoldierRig.Of(gameObject);
+        private Redes.Art.ISoldierAnimator Rig => _rig ??= Redes.Art.SoldierAnimators.Of(gameObject);
 
         private void DetectShot()
         {

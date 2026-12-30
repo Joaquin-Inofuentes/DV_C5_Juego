@@ -84,33 +84,10 @@ namespace Redes.Player
             _currentAlpha = Mathf.MoveTowards(_currentAlpha, targetAlpha, Time.deltaTime * SCALE_SPEED);
             if (_currentAlpha == _appliedAlpha) return;
             _appliedAlpha = _currentAlpha;
-            SetVisualsAlpha(_currentAlpha);
+            Redes.Views.SoldierFade.Apply(gameObject, _currentAlpha);
         }
 
         private float _appliedAlpha = 1f;
-
-        private void SetVisualsAlpha(float alpha)
-        {
-            var spriteRenderers = GetComponentsInChildren<SpriteRenderer>();
-            foreach (var sr in spriteRenderers)
-            {
-                Color c = sr.color;
-                c.a = alpha;
-                sr.color = c;
-            }
-
-            var renderers = GetComponentsInChildren<Renderer>();
-            foreach (var r in renderers)
-            {
-                if (r is SpriteRenderer) continue;
-                if (r.material != null)
-                {
-                    Color c = r.material.color;
-                    c.a = alpha;
-                    r.material.color = c;
-                }
-            }
-        }
 
         private void OnCrouchChangedRender()
         {

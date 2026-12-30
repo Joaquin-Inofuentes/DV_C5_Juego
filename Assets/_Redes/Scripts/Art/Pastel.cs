@@ -21,7 +21,8 @@ namespace Redes.Art
 
         private static Color32 C(int r, int g, int b) => new Color32((byte)r, (byte)g, (byte)b, 255);
 
-        private static readonly Color32[] Swatches =
+        // Colores de fabrica. Definen que papel cumple cada muestra: Nearest siempre compara contra estos.
+        private static readonly Color32[] Defaults =
         {
             C(255,255,255), C(255,240,214), C(240,214,170), C(212,170,128), C(166,122,104), C(128,94,88), C(120,128,160), C(88,96,140),
             C(246,104,112), C(214,82,108), C(255,188,160), C(255,162,100), C(255,214,112), C(255,240,140), C(186,228,120), C(126,200,120),
@@ -32,6 +33,58 @@ namespace Redes.Art
         };
 
         private const int FirstGround = DeepGreen;
+
+        // ------------------------------------------------ reemplazo de la paleta, sin tocar codigo
+
+        /// <summary>Tira propia (8 x 6, la muestra 0 abajo a la izquierda). Si existe, se usa en lugar de la generada.</summary>
+        public const string TextureResource = "Skins/PastelTrim";
+        /// <summary>Tabla de texto con lineas "Nombre=#RRGGBB" para cambiar muestras sueltas.</summary>
+        public const string TableResource = "Skins/PastelColors";
+
+        // En el mismo orden que las constantes (se escriben a mano: la compilacion web puede recortar la reflexion).
+        private static readonly string[] Names =
+        {
+            "White", "Cream", "Sand", "Tan", "Cocoa", "Bark", "Slate", "Navy",
+            "Coral", "Berry", "Peach", "Orange", "Butter", "Lemon", "Lime", "Leaf",
+            "Mint", "Teal", "Sky", "Blue", "Periwinkle", "Lavender", "Pink", "Rose",
+            "Snow", "Ice", "Pebble", "Stone", "Grass", "Moss", "Plum", "Ink",
+            "DeepGreen", "DeepTeal", "DeepBlue", "DeepPlum", "DeepBrown", "DeepGrey", "DeepOlive", "DeepSteel",
+            "TeamRed", "TeamBlue"
+        };
+
+        private static Color32[] _swatches;
+        /// <summary>Los colores vigentes: los de fabrica mas lo que reemplacen la tira o la tabla de Resources.</summary>
+        private static Color32[] Swatches
+        {
+            get
+            {
+                if (_swatches != null) return _swatches;
+                _swatches = (Color32[])Defaults.Clone();
+                var art = Resources.Load<Texture2D>(TextureResource);
+                if (art != null && art.isReadable)
+                    for (int i = 0; i < _swatches.Length; i++)
+                    {
+                        Vector2 uv = Uv(i, 0.5f);
+                        _swatches[i] = art.GetPixelBilinear(uv.x, uv.y);
+                    }
+                else if (art != null) Debug.LogWarning("PastelTrim sin Read/Write: miniaturas y ciudad usan los colores de fabrica.");
+                var table = Resources.Load<TextAsset>(TableResource);
+                if (table != null) Read(table.text, _swatches);
+                return _swatches;
+            }
+        }
+
+        private static void Read(string table, Color32[] into)
+        {
+            foreach (string line in table.Split('\n'))
+            {
+                string[] pair = line.Split('=');
+                if (pair.Length != 2 || pair[0].TrimStart().StartsWith("//")) continue;
+                int swatch = System.Array.IndexOf(Names, pair[0].Trim());
+                if (swatch >= 0 && ColorUtility.TryParseHtmlString(pair[1].Trim(), out Color color)) into[swatch] = color;
+                else Debug.LogWarning("PastelColors: linea ignorada: " + line.Trim());
+            }
+        }
 
         /// <summary>El tono de piso que mas se parece al color del ambiente.</summary>
         public static int Ground(Color theme)
@@ -55,7 +108,7 @@ namespace Redes.Art
             float score = float.MaxValue;
             for (int i = 0; i < FirstGround; i++)
             {
-                Color s = Swatches[i];
+                Color s = Defaults[i];
                 float r = color.r - s.r, g = color.g - s.g, b = color.b - s.b;
                 float luma = 0.3f * r + 0.59f * g + 0.11f * b;
                 float d = 2f * r * r + 3f * g * g + 2f * b * b + 2f * luma * luma;
@@ -77,6 +130,8 @@ namespace Redes.Art
             get
             {
                 if (_sheet != null) return _sheet;
+                _sheet = Resources.Load<Texture2D>(TextureResource);
+                if (_sheet != null) { _sheet.wrapMode = TextureWrapMode.Clamp; return _sheet; }
                 _sheet = new Texture2D(Cols * CellW, Rows * CellH, TextureFormat.RGB24, false)
                     { name = "PastelTrim", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
                 var pixels = new Color32[Cols * CellW * Rows * CellH];

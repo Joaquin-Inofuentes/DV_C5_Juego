@@ -1,3 +1,4 @@
+using Redes.Balance;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -19,7 +20,7 @@ namespace Redes.Views
         private static bool Allow(AudioClip clip, bool own)
         {
             float now = Time.unscaledTime;
-            if (!own && Last.TryGetValue(clip, out float at) && now - at < 0.09f) return false;
+            if (!own && Last.TryGetValue(clip, out float at) && now - at < AudioRules.SameClipGap) return false;
             Last[clip] = now;
             return true;
         }
@@ -33,13 +34,13 @@ namespace Redes.Views
             if (source == null) return;
             source.clip = clip;
             // Tambien el volumen cambia un poco (hasta -1,5 dB): dos golpes seguidos no suenan calcados.
-            source.volume = vary > 0f ? volume * Random.Range(0.84f, 1f) : volume;
+            source.volume = vary > 0f ? volume * Random.Range(AudioRules.QuietestVary, 1f) : volume;
             // Cuantos mas sonidos a la vez, mas bajo entra cada uno: la suma no satura ni lastima.
             if (!own)
             {
                 int playing = 0;
                 for (int i = 0; i < Pool.Count; i++) if (Pool[i] != source && Pool[i].isPlaying) playing++;
-                source.volume /= Mathf.Sqrt(1f + 0.25f * playing);
+                source.volume *= AudioRules.EntryGain(playing);
             }
             source.pitch = 1f + Random.Range(-vary, vary);
             source.outputAudioMixerGroup = group;

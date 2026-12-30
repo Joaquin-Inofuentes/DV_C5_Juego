@@ -116,3 +116,8 @@ __pycache__/
 /Entrega/ArenaDuel_informe_con_link.pdf
 /nettest-out/
 /Tools/nettest/node_modules/
+
+# Herramienta de las graficas (Tools/graficas): el .csproj si se guarda, lo compilado no
+!/Tools/graficas/Sim.csproj
+/Tools/graficas/bin/
+/Tools/graficas/obj/

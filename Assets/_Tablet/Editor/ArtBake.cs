@@ -88,7 +88,7 @@ public static class ArtBake
             int side = i % 2 == 0 ? -1 : 1;
             var soldier = new GameObject("soldier");
             soldier.transform.SetPositionAndRotation(center + new Vector3(side * (i < 2 ? 4.6f : 7.4f), 0f, i < 2 ? -8f : -5.5f), Quaternion.Euler(0f, side > 0 ? 232f : 128f, 0f));
-            var rig = Redes.Art.SoldierRig.Of(soldier);
+            var rig = Redes.Art.SoldierAnimators.Of(soldier);
             rig.Dress(side > 0, i);
             rig.Animate(0.03f);
             if (i >= 2) for (int f = 0; f < 14; f++) rig.Animate(0.03f, soldier.transform.forward * 7f);

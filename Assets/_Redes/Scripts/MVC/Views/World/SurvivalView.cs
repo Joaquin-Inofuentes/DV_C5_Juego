@@ -199,7 +199,7 @@ namespace Redes.Views
             else _center.text = me.Carrying ? "LLEVAS COMBUSTIBLE — no puedes disparar" : "";
         }
 
-        private bool Inside(NetworkPlayer me) => _match.Refuge && Vector3.Distance(me.transform.position, _match.RefugeSpot) < Zombies.RefugeRadius + 1f;
+        private bool Inside(NetworkPlayer me) => Zombies.InStore(_match.Refuge, _match.RefugeSpot, me.transform.position);
 
         private void Store(NetworkPlayer me)
         {

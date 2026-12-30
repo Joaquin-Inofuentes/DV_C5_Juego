@@ -270,7 +270,7 @@ namespace Redes.Modes
             if (Time_ >= _nextIncome)
             {
                 _nextIncome = Time_ + IncomeEvery;
-                _match.GoldBlue += 6 + 2 * Held(_match, PlayerTeam.Blue);
+                _match.GoldBlue += Mathf.RoundToInt((6 + 2 * Held(_match, PlayerTeam.Blue)) * DifficultyDirector.BotSkill(PlayerTeam.Blue));
                 // En la historia llegan refuerzos cuando el ejercito propio quedo diezmado.
                 if (_story != null && Army(PlayerTeam.Blue) < 4) _match.GoldBlue += 8;
                 _match.GoldRed += Mathf.RoundToInt((6 + 2 * Held(_match, PlayerTeam.Red)) * DifficultyDirector.BotSkill(PlayerTeam.Red));
@@ -710,6 +710,26 @@ namespace Redes.Modes
 
     public class UnitTarget : MonoBehaviour, IDamageable
     {
+        /// <summary>La caja de impacto de la tropa numero index, sobre el cuerpo que dibuja la vista.</summary>
+        public static void Attach(GameObject body, int index, int kind)
+        {
+            UnitType type = War.TypeOf(kind);
+            body.AddComponent<Rigidbody>().isKinematic = true;
+            var capsule = body.AddComponent<CapsuleCollider>();
+            capsule.radius = War.Radius[(int)type];
+            capsule.height = 3.4f;
+            capsule.center = new Vector3(0f, 1.6f, 0f);
+            var target = body.AddComponent<UnitTarget>();
+            target.Index = index;
+            target.Team = War.SideOf(kind);
+            if (!War.IsStructure(type))
+            {
+                // Las tropas no encierran a los soldados: capa propia que no choca con ellos.
+                body.layer = 13;
+                Physics.IgnoreLayerCollision(13, 0);
+            }
+        }
+
         public int Index;
         public PlayerTeam Team;
         public bool IsAlive => gameObject.activeSelf;

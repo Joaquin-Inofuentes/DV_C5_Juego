@@ -6,25 +6,22 @@ using Redes.Maps;
 namespace Redes.Art
 {
     /// <summary>
-    /// El soldado propio: una sola malla con huesos, armada por codigo (casco, botas, chaleco, mochila, arma) y
-    /// animada a partir de puntos de articulacion. Las piernas caminan hacia donde se mueve y el torso sigue
+    /// La animacion de fabrica del soldado: mueve los huesos de la malla (ver SoldierModels) a partir de puntos de
+    /// articulacion. Las piernas caminan hacia donde se mueve y el torso sigue
     /// apuntando. Al morir, esos mismos puntos pasan a ser un muneco de trapo que cae y rebota.
     /// </summary>
-    public class SoldierRig : MonoBehaviour
+    public class SoldierRig : MonoBehaviour, ISoldierAnimator
     {
         // Articulaciones
         private const int Pelvis = 0, Chest = 1, Head = 2, ShL = 3, ShR = 4, ElL = 5, ElR = 6, HaL = 7, HaR = 8,
                           HipL = 9, HipR = 10, KnL = 11, KnR = 12, FtL = 13, FtR = 14, GunA = 15, GunB = 16, Points = 17;
-        // Huesos
-        private const int BPelvis = 0, BTorso = 1, BHead = 2, BArmL = 3, BArmR = 4, BForeL = 5, BForeR = 6,
-                          BThighL = 7, BThighR = 8, BShinL = 9, BShinR = 10, BFootL = 11, BFootR = 12, BGun = 13, Bones = 14;
 
         private const float Size = 1.22f;   // se ven un poco mas grandes desde la camara
-        private const float Thigh = 0.56f, Shin = 0.56f, UpperArm = 0.46f, Forearm = 0.44f;
+        private const float Thigh = SoldierBones.Thigh, Shin = SoldierBones.Shin, UpperArm = SoldierBones.UpperArm, Forearm = SoldierBones.Forearm;
         private const float Gravity = 24f, Bounce = 0.48f, Friction = 0.78f, Radius = 0.14f, Step = 1f / 60f;
 
         private readonly Vector3[] _at = new Vector3[Points], _was = new Vector3[Points];
-        private readonly Transform[] _bones = new Transform[Bones];
+        private readonly Transform[] _bones = new Transform[SoldierBones.Count];
         private SkinnedMeshRenderer _skin;
         private Transform _root;
         private SpriteRenderer _shadow;
@@ -38,23 +35,19 @@ namespace Redes.Art
 
         private struct Stick { public int A, B; public float Length, Give; }
         private static readonly List<Stick> Sticks = new List<Stick>();
-        private static readonly Dictionary<int, Mesh> Meshes = new Dictionary<int, Mesh>();
         private static readonly Collider[] Walls = new Collider[4];
         private static Sprite _blob;
 
         public bool Dead => _dead;
-        public Renderer Body => _skin;
+        public void Show(bool visible) { if (_skin != null) _skin.enabled = visible; }
 
         // Lanzado por los aires (tornado): altura y vuelco del cuerpo entero alrededor de la cintura.
         private float _lift;
         private Quaternion _tumble = Quaternion.identity;
-        public int TossState;
+        public int TossState { get; set; }
         public void Toss(float lift, Quaternion tumble) { _lift = lift; _tumble = tumble; if (lift == 0f && tumble == Quaternion.identity) TossState = 0; }
         /// <summary>Sube en cada apoyo de un pie (para el sonido del paso).</summary>
         public int Steps { get; private set; }
-
-        public static SoldierRig Of(GameObject player) =>
-            player.TryGetComponent(out SoldierRig rig) ? rig : player.AddComponent<SoldierRig>();
 
         private void Build()
         {
@@ -68,7 +61,7 @@ namespace Redes.Art
             _root.SetParent(transform, false);
             Vector3 scale = transform.lossyScale;
             _root.localScale = new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z);
-            for (int i = 0; i < Bones; i++)
+            for (int i = 0; i < SoldierBones.Count; i++)
             {
                 _bones[i] = new GameObject("b" + i).transform;
                 _bones[i].SetParent(_root, false);
@@ -93,149 +86,8 @@ namespace Redes.Art
         public void Dress(bool red, int seat)
         {
             Build();
-            int variant = ((seat % 8) + 8) % 8, key = variant * 2 + (red ? 1 : 0);
-            if (!Meshes.TryGetValue(key, out Mesh mesh) || mesh == null) Meshes[key] = mesh = Model(red ? Pastel.TeamRed : Pastel.TeamBlue, variant);
-            _skin.sharedMesh = mesh;
+            _skin.sharedMesh = SoldierModels.Mesh(red, seat);
             Animate(0f);
-        }
-
-        // ---------------------------------------------------------------- modelo
-
-        private static Mesh Model(int team, int variant)
-        {
-            int[] vests = { Pastel.Cream, Pastel.Mint, Pastel.Butter, Pastel.Lavender };
-            int[] packs = { Pastel.Butter, Pastel.Pink, Pastel.Mint, Pastel.Peach };
-            int[] skins = { Pastel.Peach, Pastel.Tan, Pastel.Sand, Pastel.Cocoa };
-            int vest = vests[variant % 4], pack = packs[(variant + variant / 4) % 4], skin = skins[(variant * 3 + 1) % 4];
-            int helmet = variant % 4, gun = (variant + variant / 4 * 2) % 4;
-            var k = new MeshKit();
-            Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
-
-            k.Bone = BPelvis;
-            k.Round(V(0f, 0f, 0f), V(0.6f, 0.3f, 0.42f), Pastel.Slate, 0.1f);
-            k.Round(V(0f, 0.12f, 0f), V(0.66f, 0.12f, 0.48f), Pastel.Ink, 0.04f);
-            k.Round(V(0f, 0.12f, 0.25f), V(0.14f, 0.1f, 0.05f), Pastel.Butter, 0.02f);
-            foreach (float s in new[] { -1f, 1f }) k.Round(V(s * 0.3f, 0.02f, 0.16f), V(0.16f, 0.2f, 0.2f), Pastel.Tan, 0.05f);
-
-            k.Bone = BTorso;
-            k.Round(V(0f, 0.02f, 0f), V(0.74f, 0.66f, 0.46f), vest, 0.18f);
-            k.Round(V(0f, -0.02f, 0.21f), V(0.56f, 0.42f, 0.12f), Pastel.Pebble, 0.05f);            // placa
-            k.Round(V(0f, 0.1f, 0.28f), V(0.16f, 0.16f, 0.04f), team, 0.02f);                        // insignia
-            foreach (float s in new[] { -1f, 1f })
-            {
-                k.Round(V(s * 0.17f, -0.16f, 0.29f), V(0.2f, 0.18f, 0.1f), Pastel.Sand, 0.035f);     // cartucheras
-                k.Round(V(s * 0.24f, 0.22f, 0.22f), V(0.09f, 0.34f, 0.08f), Pastel.Slate, 0.03f);    // correas
-                k.Ball(V(s * 0.46f, 0.26f, 0f), V(0.25f, 0.21f, 0.28f), team, -0.25f);               // hombreras
-            }
-            k.Round(V(0f, 0.36f, 0f), V(0.34f, 0.12f, 0.34f), Pastel.Slate, 0.05f);                  // cuello
-            switch (variant % 4)
-            {
-                case 0:
-                    k.Round(V(0f, 0.04f, -0.35f), V(0.54f, 0.54f, 0.28f), pack, 0.1f);
-                    k.Round(V(0f, 0.34f, -0.35f), V(0.6f, 0.16f, 0.22f), Pastel.Moss, 0.08f);
-                    break;
-                case 1:
-                    foreach (float s in new[] { -1f, 1f })
-                    {
-                        k.Tube(V(s * 0.15f, -0.24f, -0.35f), V(s * 0.15f, 0.26f, -0.35f), 0.14f, 0.14f, pack);
-                        k.Ball(V(s * 0.15f, 0.26f, -0.35f), V(0.14f, 0.1f, 0.14f), Pastel.Snow, 0f);
-                    }
-                    break;
-                case 2:
-                    k.Round(V(0f, -0.02f, -0.34f), V(0.48f, 0.44f, 0.24f), pack, 0.1f);
-                    k.Tube(V(0.18f, 0.18f, -0.36f), V(0.28f, 0.92f, -0.46f), 0.025f, 0.015f, Pastel.Ink, 5);
-                    k.Ball(V(0.28f, 0.94f, -0.46f), V(0.07f, 0.07f, 0.07f), Pastel.Lemon);
-                    break;
-                default:
-                    k.Round(V(0f, 0.06f, -0.33f), V(0.62f, 0.4f, 0.2f), pack, 0.09f);
-                    k.Tube(V(-0.36f, -0.18f, -0.36f), V(0.36f, -0.18f, -0.36f), 0.13f, 0.13f, Pastel.Sand);
-                    break;
-            }
-
-            k.Bone = BHead;
-            k.Ball(V(0f, -0.04f, 0f), V(0.33f, 0.32f, 0.32f), skin);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                k.Ball(V(s * 0.13f, -0.04f, 0.295f), V(0.07f, 0.09f, 0.05f), Pastel.Snow);
-                k.Ball(V(s * 0.125f, -0.045f, 0.335f), V(0.038f, 0.052f, 0.028f), Pastel.Ink);
-            }
-            foreach (float s in new[] { -1f, 1f }) k.Round(V(s * 0.13f, 0.065f, 0.31f), V(0.13f, 0.035f, 0.04f), Pastel.Bark, 0.012f, Quaternion.Euler(0f, 0f, s * 8f));
-            k.Round(V(0f, -0.19f, 0.29f), V(0.13f, 0.035f, 0.04f), Pastel.Berry, 0.012f);
-            k.Ball(V(0f, 0.05f, -0.015f), V(0.43f, 0.4f, 0.43f), team, 0f);                           // casco
-            k.Tube(V(0f, 0.02f, -0.015f), V(0f, 0.09f, -0.015f), 0.47f, 0.44f, team, 12);
-            switch (helmet)
-            {
-                case 0:   // antiparras sobre el casco
-                    k.Round(V(0f, 0.22f, 0.34f), V(0.5f, 0.14f, 0.12f), Pastel.Ink, 0.05f);
-                    foreach (float s in new[] { -1f, 1f }) k.Ball(V(s * 0.12f, 0.22f, 0.4f), V(0.085f, 0.06f, 0.04f), Pastel.Sky);
-                    break;
-                case 1:   // auriculares y microfono
-                    foreach (float s in new[] { -1f, 1f }) k.Ball(V(s * 0.42f, -0.02f, 0f), V(0.11f, 0.17f, 0.17f), Pastel.Slate);
-                    k.Tube(V(0.42f, -0.1f, 0.06f), V(0.14f, -0.2f, 0.33f), 0.022f, 0.022f, Pastel.Ink, 5);
-                    k.Ball(V(0.13f, -0.2f, 0.34f), V(0.05f, 0.04f, 0.04f), Pastel.Lemon);
-                    break;
-                case 2:   // cresta
-                    for (int i = 0; i < 4; i++) k.Round(V(0f, 0.44f - Mathf.Abs(i - 1.2f) * 0.05f, 0.2f - i * 0.15f), V(0.1f, 0.14f, 0.13f), Pastel.Butter, 0.04f);
-                    k.Round(V(0f, 0.08f, 0.42f), V(0.6f, 0.07f, 0.2f), team, 0.03f);
-                    break;
-                default:  // visera y luz
-                    k.Round(V(0f, 0.1f, 0.4f), V(0.64f, 0.06f, 0.24f), Pastel.Slate, 0.025f);
-                    k.Ball(V(0f, 0.3f, 0.37f), V(0.09f, 0.09f, 0.07f), Pastel.Lemon);
-                    break;
-            }
-
-            foreach (bool left in new[] { true, false })
-            {
-                k.Bone = left ? BArmL : BArmR;
-                k.Tube(V(0f, 0f, 0f), V(0f, -UpperArm, 0f), 0.14f, 0.12f, vest);
-                k.Ball(V(0f, -UpperArm, 0f), V(0.12f, 0.12f, 0.12f), vest);
-                k.Bone = left ? BForeL : BForeR;
-                k.Tube(V(0f, 0f, 0f), V(0f, -Forearm, 0f), 0.115f, 0.095f, vest);
-                k.Tube(V(0f, -Forearm + 0.17f, 0f), V(0f, -Forearm + 0.02f, 0f), 0.14f, 0.14f, team, 10);   // munequera
-                k.Ball(V(0f, -Forearm - 0.07f, 0f), V(0.12f, 0.13f, 0.12f), Pastel.Ink);                    // guante
-
-                k.Bone = left ? BThighL : BThighR;
-                k.Tube(V(0f, 0.02f, 0f), V(0f, -Thigh, 0f), 0.19f, 0.15f, team);
-                k.Round(V(left ? -0.17f : 0.17f, -0.26f, 0f), V(0.09f, 0.24f, 0.2f), Pastel.Tan, 0.035f);    // bolsillo
-                k.Bone = left ? BShinL : BShinR;
-                k.Ball(V(0f, 0f, 0f), V(0.15f, 0.15f, 0.15f), team);
-                k.Tube(V(0f, 0f, 0f), V(0f, -Shin + 0.14f, 0f), 0.15f, 0.13f, team);
-                k.Round(V(0f, -0.02f, 0.13f), V(0.2f, 0.2f, 0.1f), Pastel.Pebble, 0.045f);                   // rodillera
-
-                k.Bone = left ? BFootL : BFootR;
-                k.Round(V(0f, 0.16f, 0f), V(0.32f, 0.26f, 0.34f), Pastel.Navy, 0.1f);                        // bota
-                k.Round(V(0f, 0.11f, 0.13f), V(0.33f, 0.18f, 0.34f), Pastel.Navy, 0.085f);
-                k.Round(V(0f, 0.035f, 0.07f), V(0.36f, 0.08f, 0.5f), Pastel.Ink, 0.03f);
-                k.Round(V(0f, 0.28f, 0f), V(0.35f, 0.07f, 0.36f), Pastel.Cream, 0.025f);
-            }
-
-            k.Bone = BGun;   // +z hacia la boca
-            k.Round(V(0f, 0f, 0.3f), V(0.18f, 0.24f, 0.66f), Pastel.Slate, 0.06f);
-            k.Round(V(0f, -0.02f, -0.08f), V(0.13f, 0.2f, 0.26f), Pastel.Bark, 0.05f);                        // culata
-            k.Round(V(0f, -0.2f, 0.12f), V(0.11f, 0.22f, 0.14f), Pastel.Ink, 0.04f);                          // empunadura
-            k.Round(V(0f, 0.04f, 0.3f), V(0.2f, 0.08f, 0.4f), team, 0.025f);
-            switch (gun)
-            {
-                case 0:   // fusil con mira
-                    k.Tube(V(0f, 0.02f, 0.6f), V(0f, 0.02f, 1.1f), 0.055f, 0.055f, Pastel.Ink);
-                    k.Round(V(0f, -0.22f, 0.4f), V(0.1f, 0.32f, 0.16f), Pastel.Butter, 0.035f, Quaternion.Euler(-18f, 0f, 0f));
-                    k.Tube(V(0f, 0.2f, 0.12f), V(0f, 0.2f, 0.46f), 0.06f, 0.075f, Pastel.Ink);
-                    break;
-                case 1:   // tambor
-                    k.Tube(V(-0.11f, -0.17f, 0.42f), V(0.11f, -0.17f, 0.42f), 0.19f, 0.19f, Pastel.Butter, 10);
-                    k.Tube(V(0f, 0.02f, 0.6f), V(0f, 0.02f, 0.95f), 0.09f, 0.09f, Pastel.Ink);
-                    break;
-                case 2:   // cano largo
-                    k.Tube(V(0f, 0.02f, 0.6f), V(0f, 0.02f, 1.28f), 0.045f, 0.04f, Pastel.Ink);
-                    k.Tube(V(0f, 0.22f, 0.05f), V(0f, 0.22f, 0.62f), 0.08f, 0.1f, Pastel.Teal);
-                    k.Ball(V(0f, 0.22f, 0.63f), V(0.09f, 0.09f, 0.03f), Pastel.Sky);
-                    break;
-                default:  // boca ancha
-                    k.Tube(V(0f, 0.02f, 0.6f), V(0f, 0.02f, 0.98f), 0.09f, 0.15f, Pastel.Peach, 10);
-                    k.Ball(V(0f, 0.18f, 0.24f), V(0.11f, 0.11f, 0.15f), Pastel.Mint);
-                    break;
-            }
-            return k.Skinned("soldier", Bones);
         }
 
         // ---------------------------------------------------------------- golpes
@@ -407,7 +259,7 @@ namespace Redes.Art
                 rotation = _tumble * rotation;
             }
             _bones[bone].SetPositionAndRotation(placed, rotation);
-            float thick = bone == BGun ? Size * 1.22f : Size;
+            float thick = bone == SoldierBones.Gun ? Size * 1.22f : Size;
             _bones[bone].localScale = new Vector3(thick, thick, Size);
         }
 
@@ -429,24 +281,24 @@ namespace Redes.Art
         {
             Quaternion hips = Frame(_at[HipR] - _at[HipL], _at[Chest] - _at[Pelvis]);
             Quaternion torso = Frame(_at[ShR] - _at[ShL], _at[Chest] - _at[Pelvis]);
-            Bone(BPelvis, _at[Pelvis], hips);
-            Bone(BTorso, (_at[Pelvis] + _at[Chest]) / 2f + torso * new Vector3(0f, 0.05f, 0f), torso);
-            Bone(BHead, _at[Head], limp ? Quaternion.LookRotation(torso * Vector3.forward, (_at[Head] - _at[Chest]).normalized)
+            Bone(SoldierBones.Pelvis, _at[Pelvis], hips);
+            Bone(SoldierBones.Torso, (_at[Pelvis] + _at[Chest]) / 2f + torso * new Vector3(0f, 0.05f, 0f), torso);
+            Bone(SoldierBones.Head, _at[Head], limp ? Quaternion.LookRotation(torso * Vector3.forward, (_at[Head] - _at[Chest]).normalized)
                                         : face * Quaternion.Euler(_reload >= 0f ? 18f : -_jolt * 20f, 0f, 0f));
             Vector3 ahead = torso * Vector3.forward, walk = limp ? hips * Vector3.forward : legs * Vector3.forward;
-            Bone(BArmL, _at[ShL], Along(_at[ShL], _at[ElL], ahead));
-            Bone(BArmR, _at[ShR], Along(_at[ShR], _at[ElR], ahead));
-            Bone(BForeL, _at[ElL], Along(_at[ElL], _at[HaL], ahead));
-            Bone(BForeR, _at[ElR], Along(_at[ElR], _at[HaR], ahead));
-            Bone(BThighL, _at[HipL], Along(_at[HipL], _at[KnL], walk));
-            Bone(BThighR, _at[HipR], Along(_at[HipR], _at[KnR], walk));
-            Bone(BShinL, _at[KnL], Along(_at[KnL], _at[FtL], walk));
-            Bone(BShinR, _at[KnR], Along(_at[KnR], _at[FtR], walk));
+            Bone(SoldierBones.ArmL, _at[ShL], Along(_at[ShL], _at[ElL], ahead));
+            Bone(SoldierBones.ArmR, _at[ShR], Along(_at[ShR], _at[ElR], ahead));
+            Bone(SoldierBones.ForeL, _at[ElL], Along(_at[ElL], _at[HaL], ahead));
+            Bone(SoldierBones.ForeR, _at[ElR], Along(_at[ElR], _at[HaR], ahead));
+            Bone(SoldierBones.ThighL, _at[HipL], Along(_at[HipL], _at[KnL], walk));
+            Bone(SoldierBones.ThighR, _at[HipR], Along(_at[HipR], _at[KnR], walk));
+            Bone(SoldierBones.ShinL, _at[KnL], Along(_at[KnL], _at[FtL], walk));
+            Bone(SoldierBones.ShinR, _at[KnR], Along(_at[KnR], _at[FtR], walk));
             // En el suelo las botas siguen a la pierna; de pie van planas.
-            Bone(BFootL, _at[FtL], limp ? Along(_at[KnL], _at[FtL], walk) : legs);
-            Bone(BFootR, _at[FtR], limp ? Along(_at[KnR], _at[FtR], walk) : legs);
+            Bone(SoldierBones.FootL, _at[FtL], limp ? Along(_at[KnL], _at[FtL], walk) : legs);
+            Bone(SoldierBones.FootR, _at[FtR], limp ? Along(_at[KnR], _at[FtR], walk) : legs);
             Vector3 barrel = _at[GunB] - _at[GunA];
-            Bone(BGun, _at[GunA], barrel.sqrMagnitude > 0.001f ? Quaternion.LookRotation(barrel.normalized, limp ? Vector3.right : Vector3.up) : face);
+            Bone(SoldierBones.Gun, _at[GunA], barrel.sqrMagnitude > 0.001f ? Quaternion.LookRotation(barrel.normalized, limp ? Vector3.right : Vector3.up) : face);
         }
 
         // ---------------------------------------------------------------- trapo

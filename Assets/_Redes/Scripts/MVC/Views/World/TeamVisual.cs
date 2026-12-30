@@ -33,7 +33,7 @@ namespace Redes.Views
         private int _hue = -1, _health;
         private float _flashUntil;
         private bool _flashing, _frenzy;
-        private Redes.Art.SoldierRig _rig;
+        private Redes.Art.ISoldierAnimator _rig;
 
         public static Color ColorOf(PlayerTeam team)
         {
@@ -54,7 +54,7 @@ namespace Redes.Views
             bool mine = TryGetComponent(out NetworkPlayer me) && !me.IsBot && me.Object.HasInputAuthority && (!SplitScreen.Enabled || seat == 0);
             _color = ColorOf(team != PlayerTeam.None ? team : mine ? PlayerTeam.Blue : PlayerTeam.Red);
             // El uniforme pinta casco, hombreras, munequeras y piernas; el resto usa los pasteles del soldado.
-            _rig = Redes.Art.SoldierRig.Of(gameObject);
+            _rig = Redes.Art.SoldierAnimators.Of(gameObject);
             _rig.Dress(_color.r > _color.b, seat);
             Tint(Color.white, Color.black);
             _hue = -1;   // LateUpdate vuelve a pintar el anillo con el color elegido

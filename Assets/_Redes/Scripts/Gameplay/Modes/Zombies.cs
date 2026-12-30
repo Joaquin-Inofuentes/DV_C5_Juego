@@ -24,6 +24,9 @@ namespace Redes.Modes
     {
         public const int Slots = 24, Pools = 10;
         public const float PlateSeconds = 3f, RefugeRadius = 5f;
+
+        /// <summary>Se puede comprar: el refugio esta abierto y el soldado esta en el (con un metro de gracia).</summary>
+        public static bool InStore(bool open, Vector3 spot, Vector3 at) => open && Vector3.Distance(at, spot) < RefugeRadius + 1f;
         private const float SpawnEvery = 0.9f, BreakSeconds = 4f, SampleSeconds = 4.5f, CardSeconds = 15f;
 
         public static float PoolRadius(PoolKind kind) => kind == PoolKind.Frag ? 4f : kind == PoolKind.Warning || kind == PoolKind.Flames ? 3f : kind == PoolKind.Lure ? 1f : 2.2f;
@@ -64,6 +67,7 @@ namespace Redes.Modes
         private int _queue, _bosses, _lastHealth;
         private bool _started, _halfCards, _evacuation;
         private float _refugeUntil, _safeTime, _nextRest;
+        private float _waveAt;   // cuando empezo la oleada, en el reloj sin refugios
         private int _shopped;
         private static bool Versus => MatchSetup.Active == Mode.Versus;
         /// <summary>Lo que cada puesto se lleva al capitulo siguiente.</summary>
@@ -84,7 +88,7 @@ namespace Redes.Modes
         private Rule Rule => (Rule)_match.Rule;
         // La campana dura el triple: menos zombis a la vez, mas espaciados y que pegan menos, o nadie llega al final.
         private int Cap => MatchSetup.Active == Mode.Versus ? Modes.Versus.Commons * 2 : _chapter != null ? Mathf.Min(Slots, _chapter.Goal == Goal.Hunt || _chapter.Goal == Goal.Boss || _chapter.Goal >= Goal.Plates ? 2 + 2 * Size : 4 + 2 * Size) : Mathf.Min(Slots, 6 + 4 * Size);
-        private int Count(int zombies) => Mathf.RoundToInt(zombies * (0.55f + 0.2f * Size) * Mathf.Sqrt(DifficultyDirector.EnemyCount));
+        private int Count(int zombies) => Mathf.RoundToInt(zombies * (0.55f + 0.2f * Size) * DifficultyDirector.WaveSize);
         private int Tier => _chapter != null ? _chapter.Tier : _match.Wave;
         private int BossKind => _chapter != null ? _chapter.Boss : (Mathf.Max(0, _match.Wave / 5 - 1) % 4) switch { 1 => Enemies.Matriarch, 2 => Enemies.Warden, 3 => Enemies.AshKing, _ => Enemies.Zero };
 
@@ -135,7 +139,7 @@ namespace Redes.Modes
 
             if ((_queue > 0 || _bosses > 0 || _extra.Count > 0) && alive < Cap && alive + nests < Slots && time >= _nextSpawn && Spawn(specials))
             {
-                _nextSpawn = time + (_extra.Count > 0 ? 0.6f : _chapter != null ? SpawnEvery * 1.6f : SpawnEvery) * (_stress > 60f ? 1.8f : 1f) / Mathf.Max(0.4f, DifficultyDirector.EnemyCount * DifficultyDirector.Pace);
+                _nextSpawn = time + (_extra.Count > 0 ? 0.6f : _chapter != null ? SpawnEvery * 1.6f : SpawnEvery) * (_stress > 60f ? 1.8f : 1f) / DifficultyDirector.SpawnRate(time - _waveAt);
                 alive++;
             }
 
@@ -587,6 +591,7 @@ namespace Redes.Modes
         {
             _started = true;
             _chapter = MatchSetup.Active == Mode.Campaign ? Campaign.At(_match.Level) : null;
+            _waveAt = 0f;
             for (int i = 0; i < Slots; i++) _match.ZombieKinds.Set(i, 0);
             for (int i = 0; i < 4; i++) _match.MissionSpots.Set(i, Vector3.zero);
             for (int i = 0; i < Pools; i++) _match.PoolKinds.Set(i, 0);
@@ -717,6 +722,7 @@ namespace Redes.Modes
         {
             _breakUntil = 0f;
             _match.Wave++;
+            _waveAt = _match.Elapsed - _safeTime;
             _queue = Count(4 + 3 * _match.Wave);
             _bosses = _match.Wave % 5 == 0 ? 1 : 0;
             if (_bosses > 0) Say(2);
@@ -922,7 +928,10 @@ namespace Redes.Modes
         private int Blow(Enemy e)
         {
             float raw = _chapter == null ? e.Damage : Mathf.Max(1, e.Health >= 220 ? e.Damage / 3 : e.Damage / 2);
-            return raw <= 0f ? 0 : Mathf.Max(1, Mathf.RoundToInt(raw * DifficultyDirector.EnemyDamage));
+            if (raw <= 0f) return 0;
+            float hit = raw * DifficultyDirector.EnemyDamage;
+            int whole = Mathf.FloorToInt(hit);
+            return Mathf.Max(1, whole + (Random.value < hit - whole ? 1 : 0));   // al azar: la media sigue la curva
         }
 
         /// <summary>Alguien lo agarro: queda fuera de combate hasta que lo suelten.</summary>
@@ -1326,6 +1335,23 @@ namespace Redes.Modes
 
     public class ZombieTarget : MonoBehaviour, IDamageable
     {
+        /// <summary>La caja de impacto del zombie numero index, sobre el cuerpo que dibuja la vista.</summary>
+        public static void Attach(GameObject body, int index)
+        {
+            body.AddComponent<Rigidbody>().isKinematic = true;
+            body.AddComponent<CapsuleCollider>();
+            body.AddComponent<ZombieTarget>().Index = index;
+        }
+
+        /// <summary>Ajusta la capsula al tipo que ocupa el hueco (el cuerpo va escalado a su tamano).</summary>
+        public static void Fit(Transform body, Enemy type)
+        {
+            var capsule = body.GetComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0f, 1.6f, 0f);
+            capsule.height = 3.2f;
+            capsule.radius = type.Radius / type.Size;
+        }
+
         public int Index;
         public bool IsAlive => gameObject.activeSelf;
         public void TakeDamage(int amount, int attackerSeat) => Zombies.Hit(Index, amount, attackerSeat);
