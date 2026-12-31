@@ -52,7 +52,7 @@ namespace Redes.Modes
         {
             new Chapter
             {
-                Name = "EL PRIMER GRITO", Tier = 1, Map = MapId.City, Goal = Goal.Purge, Target = 120,
+                Name = "EL PRIMER GRITO", Tier = 1, Map = MapId.City, Goal = Goal.Purge, Target = 80,
                 Intro = new[]
                 {
                     Title("OPERACIÓN ÚLTIMA LUZ\nCapítulo 1  ·  El primer grito"),
@@ -79,12 +79,12 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "EL ÚLTIMO TREN", Tier = 2, Map = MapId.TrainYard, Goal = Goal.Hold, Target = 240,
+                Name = "EL ÚLTIMO TREN", Tier = 2, Map = MapId.TrainYard, Goal = Goal.Hold, Target = 180,
                 Intro = new[]
                 {
                     Title("Capítulo 2  ·  El último tren"),
-                    L(Ibarra, "El maquinista necesita cuatro minutos para soltar los frenos."),
-                    L(Luna, "Cuatro minutos. Acá. Con eso viniendo de todos lados."),
+                    L(Ibarra, "El maquinista necesita tres minutos para soltar los frenos."),
+                    L(Luna, "Tres minutos. Acá. Con eso viniendo de todos lados."),
                     L(Vega, "Espalda contra espalda. Y ojo con las vías: el tren de carga no frena."),
                     L(Ibarra, "Sargento... si me muerden antes de hablar, no me dejen convertirme.")
                 },
@@ -107,11 +107,11 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "QUEMAR LOS NIDOS", Tier = 3, Map = MapId.FuelDepot, Goal = Goal.Nests, Target = 9,
+                Name = "QUEMAR LOS NIDOS", Tier = 3, Map = MapId.FuelDepot, Goal = Goal.Nests, Target = 6,
                 Intro = new[]
                 {
                     Title("Capítulo 3  ·  Quemar los nidos"),
-                    L(Ibarra, "Son tres camadas de tres. Laten. Mientras estén vivos, seguirán saliendo."),
+                    L(Ibarra, "Son dos camadas de tres. Laten. Mientras estén vivos, seguirán saliendo."),
                     L(Vega, "Los barriles explotan con un disparo. Úsenlos."),
                     L(Luna, "Central lleva una hora sin contestarme. ¿No les parece raro?"),
                     L(Vega, "Me parece que primero quemamos esto.")
@@ -134,7 +134,7 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "LA VERDAD BAJO EL HIELO", Tier = 3, Map = MapId.FrozenLake, Goal = Goal.Samples, Target = 9,
+                Name = "LA VERDAD BAJO EL HIELO", Tier = 3, Map = MapId.FrozenLake, Goal = Goal.Samples, Target = 6,
                 Intro = new[]
                 {
                     Title("Capítulo 4  ·  La verdad bajo el hielo"),
@@ -161,7 +161,7 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "LA FUNDICIÓN", Tier = 4, Map = MapId.LavaForge, Goal = Goal.Hunt, Target = 9,
+                Name = "LA FUNDICIÓN", Tier = 4, Map = MapId.LavaForge, Goal = Goal.Hunt, Target = 6,
                 Intro = new[]
                 {
                     Title("Capítulo 5  ·  La fundición"),
@@ -240,7 +240,7 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "LOS CONTENEDORES", Map = (MapId)20, Goal = Goal.Carry, Target = 4, Tier = 5, Dark = false,
+                Name = "LOS CONTENEDORES", Map = (MapId)20, Goal = Goal.Carry, Target = 3, Tier = 5, Dark = false,
                 Intro = new[] { Title("Capítulo 9  ·  Los contenedores"), L(Luna, "La grúa no tiene corriente. Sin grúa no abrimos el barco."), L(Vega, "Bidones al generador. El que carga no puede disparar."), L(Ibarra, "Los demás lo cubren. No hay otra forma.") },
                 Beats = new[]
                 {
@@ -252,7 +252,7 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "EL BOSQUE QUE CAMINA", Map = (MapId)30, Goal = Goal.Hold, Target = 200, Tier = 6, Dark = true,
+                Name = "EL BOSQUE QUE CAMINA", Map = (MapId)30, Goal = Goal.Hold, Target = 170, Tier = 6, Dark = true,
                 Intro = new[] { Title("Capítulo 10  ·  El bosque que camina"), L(Vega, "Se hace de noche. Vamos a aguantar acá hasta que haya luz."), L(Luna, "Sargento... me rasguñaron en el barco."), L(Vega, "Vemos eso cuando amanezca."), L(Luna, "Si amanece.") },
                 Beats = new[]
                 {
@@ -289,7 +289,7 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "HUELLAS EN LA NIEVE", Map = (MapId)48, Goal = Goal.Carry, Target = 5, Tier = 7, Dark = false,
+                Name = "HUELLAS EN LA NIEVE", Map = (MapId)48, Goal = Goal.Carry, Target = 3, Tier = 7, Dark = false,
                 Intro = new[] { Title("ACTO III  ·  El amanecer\nCapítulo 13  ·  Huellas en la nieve"), L(Mora, "Si quieren el transmisor, primero hay que darme calor. El generador está muerto."), L(Vega, "Bidones. Cubran al que cargue."), L(Sofia, "Yo les aviso cuando vienen. Los oigo antes.") },
                 Beats = new[]
                 {
@@ -313,7 +313,7 @@ namespace Redes.Modes
             },
             new Chapter
             {
-                Name = "LA REFINERÍA", Map = (MapId)49, Goal = Goal.Nests, Target = 9, Tier = 8, Dark = false,
+                Name = "LA REFINERÍA", Map = (MapId)49, Goal = Goal.Nests, Target = 6, Tier = 8, Dark = false,
                 Intro = new[] { Title("Capítulo 15  ·  La refinería"), L(Vega, "Si la voz no puede mandar, va a sembrar. Nueve nidos sobre los tanques."), L(Mora, "Un disparo mal puesto y volamos todos."), L(Vega, "Entonces disparen bien.") },
                 Beats = new[]
                 {

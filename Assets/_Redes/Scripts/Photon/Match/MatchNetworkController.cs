@@ -41,7 +41,7 @@ namespace Redes.Photon
         /// <summary>Cuenta para pasar sola a la siguiente partida, y si ya esta pasando.</summary>
         [Networked] private TickTimer NextTimer { get; set; }
         [Networked] public NetworkBool Advancing { get; set; }
-        private const float NextSeconds = 15f, OutroSeconds = 15f;
+        private const float NextSeconds = 15f;
         public float NextRemaining => Runner == null ? 0f : NextTimer.RemainingTime(Runner) ?? 0f;
         [Networked, OnChangedRender(nameof(OnPhaseReplicated))] public MatchPhase Phase { get; set; }
         [Networked] private TickTimer PhaseTimer { get; set; }
@@ -224,7 +224,11 @@ namespace Redes.Photon
             {
                 _cinematicPlayed = true;
                 EnterMatchView();
-                CinematicView.Play(Campaign.Intro(Level), Maps.MapDefs.Center(Maps.MapDefs.Active));
+                // El final del capitulo anterior se cuenta antes de la entrada del siguiente.
+                var scene = new System.Collections.Generic.List<Modes.Line>();
+                if (Level > 0) scene.AddRange(Campaign.Outro(Level - 1));
+                scene.AddRange(Campaign.Intro(Level));
+                CinematicView.Play(scene.ToArray(), Maps.MapDefs.Center(Maps.MapDefs.Active));
             }
         }
 
@@ -445,8 +449,8 @@ namespace Redes.Photon
             {
                 case Mode.Escort: Finish(PlayerTeam.Red, -1, false); break;   // no llego a destino
                 case Mode.Survival:
-                case Mode.Versus:
-                case Mode.Campaign: Finish(PlayerTeam.Blue, -1, false); break;
+                case Mode.Versus: Finish(PlayerTeam.Blue, -1, false); break;
+                case Mode.Campaign: Finish(PlayerTeam.Red, -1, false); break;   // se acabo el tiempo
                 case Mode.Moba:
                 case Mode.Rts:
                     // En la historia, quedarse sin tiempo es perder.
@@ -481,8 +485,7 @@ namespace Redes.Photon
             EnterPhase(MatchPhase.Finished, 0f);
 
             bool won = winnerTeam == PlayerTeam.Blue;
-            // La historia muestra antes su escena final: se le suma ese rato.
-            NextTimer = TickTimer.CreateFromSeconds(Runner, NextSeconds + (MatchSetup.Active == Mode.Campaign && won ? OutroSeconds : 0f));
+            NextTimer = TickTimer.CreateFromSeconds(Runner, NextSeconds);
             if (MatchSetup.Active == Mode.Versus)
             {
                 _nextSides = 1 - Sides;
@@ -545,19 +548,7 @@ namespace Redes.Photon
                 else view?.NotifyResult(result, single, detail);
             }
 
-            // Primero la escena final; el resultado aparece cuando termina.
-            if (MatchSetup.Active == Mode.Campaign && good)
-            {
-                CinematicView.Play(Campaign.Outro(level), Maps.MapDefs.Center(Maps.MapDefs.Active));
-                StartCoroutine(AfterCinematic(Show));
-            }
-            else Show();
-        }
-
-        private static System.Collections.IEnumerator AfterCinematic(System.Action then)
-        {
-            while (CinematicView.Busy) yield return null;
-            then();
+            Show();   // los puntajes aparecen apenas termina
         }
 
         private static readonly bool Audit = RedesLog.HasArgument("-verbose");

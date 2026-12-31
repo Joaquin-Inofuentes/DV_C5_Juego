@@ -91,6 +91,19 @@ namespace Redes.Views
             skip.gameObject.AddComponent<Button>().onClick.AddListener(Stop);
             Label(skip.transform, font, 24, Color.white, TextAnchor.MiddleCenter, Vector2.zero, Vector2.zero).text = "SALTAR";
 
+            var voices = Box(root, "Voices", Vector2.one, Vector2.one, new Color(0.2f, 0.25f, 0.36f, 0.95f));
+            voices.rectTransform.pivot = Vector2.one;
+            voices.rectTransform.sizeDelta = new Vector2(190f, 52f);
+            voices.rectTransform.anchoredPosition = new Vector2(-176f, -10f);
+            Text voiceLabel = Label(voices.transform, font, 24, Color.white, TextAnchor.MiddleCenter, Vector2.zero, Vector2.zero);
+            voiceLabel.text = Voices.On ? "VOCES: SÍ" : "VOCES: NO";
+            voices.gameObject.AddComponent<Button>().onClick.AddListener(() =>
+            {
+                Voices.On = !Voices.On;
+                voiceLabel.text = Voices.On ? "VOCES: SÍ" : "VOCES: NO";
+                if (Voices.On && _index >= 0 && _index < _lines.Length) Voices.Speak(_lines[_index]);
+            });
+
             _start = Time.unscaledTime;
             Next();
         }
@@ -113,6 +126,7 @@ namespace Redes.Views
             _text.rectTransform.offsetMax = new Vector2(-22f, title ? -10f : -48f);
             _text.fontSize = title ? 36 : 28;
             _lineStart = Time.unscaledTime;
+            Voices.Speak(_lines[_index]);
         }
 
         private void Update()
@@ -126,7 +140,7 @@ namespace Redes.Views
             string full = _lines[_index].Text;
             int shown = Mathf.Clamp(Mathf.FloorToInt((Time.unscaledTime - _lineStart) * CharactersPerSecond), 0, full.Length);
             if (_text.text.Length != shown) _text.text = full.Substring(0, shown);
-            else if (shown == full.Length && Time.unscaledTime - _lineStart > full.Length / CharactersPerSecond + HoldSeconds) Next();
+            else if (shown == full.Length && !Voices.Speaking && Time.unscaledTime - _lineStart > full.Length / CharactersPerSecond + (Voices.On ? 0.6f : HoldSeconds)) Next();
         }
 
         /// <summary>Cada linea es un plano distinto: gira alrededor del mapa y se acerca un poco.</summary>
@@ -144,6 +158,7 @@ namespace Redes.Views
         private void OnDestroy()
         {
             if (_current == this) _current = null;
+            Voices.Stop();
         }
 
         private static Image Box(Transform parent, string name, Vector2 min, Vector2 max, Color color)
@@ -224,7 +239,7 @@ namespace Redes.Views
             text.rectTransform.anchorMax = Vector2.one;
             text.rectTransform.offsetMin = new Vector2(14f, 4f);
             text.rectTransform.offsetMax = new Vector2(-14f, -4f);
-            _until = Time.unscaledTime + 5f;
+            _until = Time.unscaledTime + Mathf.Max(5f, Voices.Speak(line) + 1f);
         }
 
         private void Update()

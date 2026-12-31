@@ -19,7 +19,6 @@ namespace Redes.Controllers
 
         private ScoreboardView _view;
         private ResultView _result;
-        private float _since;
 
         [RuntimeInitializeOnLoadMethod]
         private static void Install()
@@ -37,15 +36,12 @@ namespace Redes.Controllers
             {
                 if (_view != null) Destroy(_view.gameObject);
                 _view = null;
-                _since = 0f;
                 return;
             }
             if (_view == null)
             {
                 if (_result == null) _result = FindAnyObjectByType<ResultView>();
                 if (_result == null || !_result.IsShowing) return;
-                _since += Time.unscaledDeltaTime;
-                if (_since < 1.2f) return;   // deja llegar los ultimos numeros y leer si se gano
                 Open();
             }
             int people = 0;
@@ -80,7 +76,8 @@ namespace Redes.Controllers
             if (mine != null) GameBus.Emit(new LevelShown(mine.LevelNow));
             string title = result.draw ? "EMPATE" : mine == null || SplitScreen.Split ? "RESULTADOS" : mine.Match.Won ? "¡GANASTE!" : "PERDISTE";
             _view = ScoreboardView.Create(transform, title, mine == null ? "" : Record(mine.Match.Points), table,
-                () => { UiSounds.Play(Cue.Go); _result.TriggerRetry(); }, () => _result.TriggerLobby());
+                () => { UiSounds.Play(Cue.Go); _result.TriggerRetry(); }, () => _result.TriggerLobby(),
+                mine != null && !mine.Match.Won && (MatchSetup.Active == Mode.Campaign || MatchSetup.Active == Mode.Rts && MatchSetup.RtsLevel > 0) ? "REINTENTAR MISIÓN" : "SIGUIENTE MISIÓN");
         }
 
         /// <summary>Record de esta mision: modo + mapa o nivel.</summary>

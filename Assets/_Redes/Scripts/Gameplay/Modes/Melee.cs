@@ -45,6 +45,29 @@ namespace Redes.Modes
             return distance <= w.Range + radius && (distance < 1.2f || Vector3.Angle(forward, to) <= w.Arc / 2f);
         }
 
+        private static readonly Collider[] Found = new Collider[64];
+        private static readonly System.Collections.Generic.List<object> Done = new System.Collections.Generic.List<object>();
+
+        /// <summary>Tambien caen a golpes las tropas y bases rivales y los objetos de la ciudad.</summary>
+        private static void Smash(NetworkPlayer p, MeleeWeapon w)
+        {
+            int count = p.Runner.GetPhysicsScene().OverlapSphere(p.transform.position + Vector3.up, w.Range, Found, -1, QueryTriggerInteraction.Ignore);
+            Done.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 near = Found[i].bounds.ClosestPoint(p.transform.position + Vector3.up);
+                if (!Within(p.transform.position, p.transform.forward, near, w, 0.3f)) continue;
+                var unit = Found[i].GetComponentInParent<UnitTarget>();
+                if (unit != null)
+                {
+                    if (unit.Team != p.Team && unit.IsAlive && !Done.Contains(unit)) { Done.Add(unit); unit.TakeDamage(w.Damage, p.Seat); }
+                    continue;
+                }
+                var prop = Found[i].GetComponentInParent<Combat.DestructibleProp>();
+                if (prop != null && prop.IsIntact && !Done.Contains(prop)) { Done.Add(prop); prop.ApplyDamage(w.Damage * 3); }
+            }
+        }
+
         /// <summary>Host: el golpe completo (horda y soldados rivales).</summary>
         public static void Swing(NetworkPlayer p, Zombies horde)
         {
@@ -52,6 +75,8 @@ namespace Redes.Modes
             Vector3 forward = p.transform.forward;
             p.MeleeCount++;
             horde?.Strike(p, w);
+            Maps.MapDirector.Instance?.Melee(p, w);
+            Smash(p, w);
             var all = PlayerRegistry.All;
             for (int i = 0; i < all.Count; i++)
             {

@@ -34,6 +34,33 @@ namespace Redes.Balance
             });
         }
 
+        /// <summary>Cuchillada: un silbido corto y apagado que baja y termina en un golpe seco.</summary>
+        public static float[] Stab(int rate)
+        {
+            var noise = new Random(11);
+            return Render(rate, 0.2f, (t, phase) =>
+            {
+                float white = (float)noise.NextDouble() * 2f - 1f;
+                phase[1] += (0.55f - 2.2f * Math.Min(t, 0.2f)) * (white - phase[1]);
+                phase[0] += 110f / rate;
+                float swish = phase[1] * Clamp01(t * 40f) * Exp(-t * 20f);
+                float thud = t > 0.07f ? Sin(phase[0] * Pi * 2f) * Exp(-(t - 0.07f) * 40f) : 0f;
+                return (swish * 0.5f + thud * 0.45f) * Clamp01((0.2f - t) * 60f);
+            });
+        }
+
+        /// <summary>El tiro que termina el forcejeo: estampido de ruido y cuerpo grave.</summary>
+        public static float[] Shot(int rate)
+        {
+            var noise = new Random(23);
+            return Render(rate, 0.45f, (t, phase) =>
+            {
+                phase[1] += 0.4f * ((float)noise.NextDouble() * 2f - 1f - phase[1]);
+                phase[0] += (150f - 100f * Clamp01(t / 0.2f)) / rate;
+                return (phase[1] * Exp(-t * 16f) * 0.6f + Sin(phase[0] * Pi * 2f) * Exp(-t * 11f) * 0.5f) * Clamp01(t * 600f) * Clamp01((0.45f - t) * 30f);
+            });
+        }
+
         /// <summary>Subida de nivel de racha: tres notas que suben.</summary>
         public static float[] Spree(int rate) => Render(rate, 0.42f, (t, phase) =>
         {

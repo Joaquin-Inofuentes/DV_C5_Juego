@@ -221,6 +221,7 @@ namespace Redes.Views
                 if (p.Health.IsAlive && Time.time >= s.AuraAt)
                 {
                     s.AuraAt = Time.time + 0.07f;
+                    if (p.Beast) { Fx.Flame(at + Random.insideUnitSphere * 0.5f + Vector3.up, 0.7f); Fx.Ring(at, new Color(1f, 0.5f, 0.05f, 0.8f), 0.8f, 0.3f); }
                     if (p.Movement.IsBoosted) Fx.Mote(at + Vector3.up * Random.value * 2f, -forward * 3f, new Color(1f, 0.9f, 0.2f, 0.8f), 0.35f, 0.3f);
                     if (p.Shooting.IsBoosted) Fx.Mote(at + Random.insideUnitSphere + Vector3.up, Vector3.up * 2f, new Color(1f, 0.25f, 0.55f, 0.8f), 0.35f, 0.4f);
                     if (p.HeldBy != 0) Fx.Ring(at, new Color(1f, 0.1f, 0.1f, 0.7f), 0.6f, 0.3f);

@@ -65,6 +65,7 @@ namespace Redes.Maps
 
             void Breakable(GameObject go, MapProp.Sort sort, int health)
             {
+                if (breakables.Count >= 64) return;
                 var prop = go.AddComponent<MapProp>();
                 prop.Index = breakables.Count;
                 prop.Kind = sort;
@@ -110,7 +111,7 @@ namespace Redes.Maps
                     k.Ball(new Vector3(Mathf.Cos(f * 1.257f) * 0.52f, 1.42f, Mathf.Sin(f * 1.257f) * 0.52f), new Vector3(0.17f, 0.08f, 0.17f), Pastel.Snow);
                 GameObject go = Make(k, "Jelly", at, i * 40);
                 Solid(go, 0.6f, 1.6f, true);
-                go.AddComponent<Wobble>();
+                Breakable(go, MapProp.Sort.Pot, 60);
             }
             for (int i = 0; i < 12; i++)   // arbustos y matas: se mecen, no tapan el paso
             {
@@ -122,7 +123,9 @@ namespace Redes.Maps
                 k.Ball(new Vector3(-0.35f, 0.12f, -0.2f), new Vector3(0.28f, 0.26f, 0.28f), leaf);
                 if (i % 2 == 0) k.Ball(new Vector3(0.1f, 0.7f, -0.1f), Vector3.one * 0.12f, Pastel.Pink);
                 GameObject go = Make(k, "Bush", at, i * 33);
-                go.AddComponent<Wobble>().Sway = 3f;
+                Breakable(go, MapProp.Sort.Pot, 10);
+                Wobble sway = go.GetComponent<Wobble>();
+                (sway != null ? sway : go.AddComponent<Wobble>()).Sway = 3f;
             }
             for (int i = 0; i < 4; i++)   // pelotas de playa
             {
@@ -139,7 +142,7 @@ namespace Redes.Maps
     /// <summary>Un objeto rompible del mapa.</summary>
     public class MapProp : MonoBehaviour, IDamageable
     {
-        public enum Sort { Crate, Pot, Balloon, Lamp, Tower }
+        public enum Sort { Crate, Pot, Balloon, Lamp, Tower, Wall }
         public int Index, Health, FullHealth;
         public Sort Kind;
         public bool IsAlive { get; private set; } = true;

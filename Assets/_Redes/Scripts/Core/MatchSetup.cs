@@ -100,7 +100,8 @@ namespace Redes.Core
         public static int ScoreToWin =>
             Active == Mode.Flags ? 3 : Active == Mode.Solo ? 10 : Active == Mode.Teams ? 5 * ((Size + 1) / 2) : 0;
 
-        public static float Seconds => Active == Mode.Flags ? 300f : Active == Mode.Escort || Active == Mode.Versus ? 240f : Zombies ? 3600f : War ? 600f : 180f;
+        /// <summary>Ninguna partida pasa de los cuatro minutos.</summary>
+        public static float Seconds => Active == Mode.Flags || Active == Mode.Escort || Active == Mode.Versus || Zombies || War ? 240f : 180f;
 
         public static string Summary(Mode mode, int size, bool bots)
         {

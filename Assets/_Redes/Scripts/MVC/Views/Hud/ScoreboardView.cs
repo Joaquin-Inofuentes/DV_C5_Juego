@@ -37,8 +37,10 @@ namespace Redes.Views
         private float _age, _tickAt, _total = 1f;
         private int _nextSpark;
         private bool _pressed;
+        private string _label;
+        private const float ReadSeconds = 5f;   // los puntajes se ven al menos este rato
 
-        public static ScoreboardView Create(Transform parent, string title, string record, List<Standing> table, Action next, Action menu)
+        public static ScoreboardView Create(Transform parent, string title, string record, List<Standing> table, Action next, Action menu, string label)
         {
             var go = new GameObject("Scoreboard", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.transform.SetParent(parent, false);
@@ -50,6 +52,7 @@ namespace Redes.Views
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             scaler.referenceResolution = new Vector2(1024f, 600f);
             var view = go.AddComponent<ScoreboardView>();
+            view._label = label;
             view.Build(title, record, table, next, menu);
             return view;
         }
@@ -77,10 +80,10 @@ namespace Redes.Views
             UiKit.Box(_back, new Color(1f, 1f, 1f, 0.12f), new Vector2(0f, -208f), new Vector2(600f, 10f), "Track");
             _clock = UiKit.Box(_back, UiKit.Accent, new Vector2(-300f, -208f), new Vector2(600f, 10f), "Clock").rectTransform;
             _clock.pivot = new Vector2(0f, 0.5f);
-            UiKit.TextButton(_back, "MENÚ", false, new Vector2(-250f, -256f), new Vector2(220f, 64f), 26, menu);
-            _next = UiKit.TextButton(_back, "SIGUIENTE", true, new Vector2(110f, -256f), new Vector2(440f, 64f), 32, () =>
+            UiKit.TextButton(_back, "SALIR", false, new Vector2(-250f, -256f), new Vector2(220f, 64f), 26, menu);
+            _next = UiKit.TextButton(_back, _label, true, new Vector2(110f, -256f), new Vector2(440f, 64f), 32, () =>
             {
-                if (_pressed) return;
+                if (_pressed || _age < ReadSeconds) return;
                 _pressed = true;
                 Burst(new Vector2(110f, -256f), 30);
                 next();
@@ -130,8 +133,8 @@ namespace Redes.Views
             _total = Mathf.Max(_total, remaining);
             _clock.localScale = new Vector3(Mathf.Clamp01(remaining / _total), 1f, 1f);
             _countdown.text = advancing ? "¡A LA SIGUIENTE!" : $"Siguiente partida en {Mathf.CeilToInt(remaining)} s" + (people > 1 ? $"  ·  listos {ready}/{people}" : "");
-            _button.text = advancing ? "CARGANDO..." : _pressed && people > 1 ? "ESPERANDO A LOS DEMÁS..." : "SIGUIENTE";
-            _button.fontSize = _pressed && people > 1 ? 24 : 32;
+            _button.text = advancing ? "CARGANDO..." : _pressed && people > 1 ? "ESPERANDO A LOS DEMÁS..." : _age < ReadSeconds ? $"{_label}  ({Mathf.CeilToInt(ReadSeconds - _age)})" : _label;
+            _button.fontSize = _pressed && people > 1 ? 24 : 30;
         }
 
         private void Update()

@@ -8,8 +8,9 @@ mergeInto(LibraryManager.library, {
   TabletLabels: function (s) { if (window.tabletLabels) window.tabletLabels(UTF8ToString(s)); },
   TabletShowCommands: function (v) { if (window.showCommands) window.showCommands(v); },
   TabletCommandState: function (g, a) { if (window.commandState) window.commandState(g, a); },
-  TabletBite: function (slot, left, facing) { if (window.tabletBite) window.tabletBite(slot, left, facing); },
-  TabletBiteTap: function (slot) { return window.tabletBiteTap ? window.tabletBiteTap(slot) : 0; },
+  TabletVibrate: function (ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} },
+  TabletMute: function (v) { if (window.setSound) window.setSound(!v); },
+  TabletMuted: function () { return window.soundOff ? 1 : 0; },
   TabletDeviceName: function () {
     var name = window.deviceName || 'PC', size = lengthBytesUTF8(name) + 1, at = _malloc(size);
     stringToUTF8(name, at, size);

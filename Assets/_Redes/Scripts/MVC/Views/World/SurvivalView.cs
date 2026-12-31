@@ -116,7 +116,6 @@ namespace Redes.Views
             _gear.fontSize = touch ? 30 : 22;
             _center.rectTransform.anchoredPosition = new Vector2(0f, touch ? 140f : -150f);
             _center.fontSize = touch ? 32 : 26;
-            Bites(playing);
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 0.15f;
             if (!playing)
@@ -140,35 +139,6 @@ namespace Redes.Views
             Buttons(me, picking);
         }
 
-        private readonly bool[] _bitten = new bool[2];
-        private readonly int[] _escape = new int[2];
-
-        /// <summary>La pantalla del mordisco, para cada persona de este equipo que tenga un perro encima.</summary>
-        private void Bites(bool playing)
-        {
-            var seen = new bool[2];
-            var all = Redes.Player.PlayerRegistry.All;
-            for (int i = 0; playing && i < all.Count; i++)
-            {
-                NetworkPlayer p = all[i];
-                if (p == null || p.Object == null || p.IsBot || !p.Object.HasInputAuthority || p.HeldBy <= 0 || !p.Health.IsAlive) continue;
-                int holder = p.HeldBy - 1;
-                if (holder >= Modes.Zombies.Slots || Modes.Enemies.All[_match.ZombieKinds[holder]].Trait != Modes.Trait.Bite) continue;
-                int slot = SplitScreen.Split ? SplitScreen.Slot(p.Object.InputAuthority, p.Runner) : 0;
-                seen[slot] = true;
-                // Cada sacudon que cuenta suena a punetazo.
-                if (p.Escape > _escape[slot]) UiSounds.Punch();
-                _escape[slot] = p.Escape;
-                TouchSticks.Bite(slot, Mathf.Max(0, Modes.Zombies.MashNeeded - p.Escape));
-            }
-            for (int slot = 0; slot < 2; slot++)
-            {
-                if (_bitten[slot] && !seen[slot]) TouchSticks.Bite(slot, -1);
-                if (!seen[slot]) _escape[slot] = 0;
-                _bitten[slot] = seen[slot];
-            }
-        }
-
         private void Gear(NetworkPlayer me)
         {
             _text.Clear();
@@ -177,17 +147,15 @@ namespace Redes.Views
             _text.Append("<color=#ffd040>$ ").Append(me.Coins).Append("</color>   ").Append(MeleeWeapons.Of(me).Name).Append("\nOBJETO: ").Append(item == Item.None ? "-" : Survivor.Name(item));
             _text.Append("\nLANZAR: ").Append(thing == Throwable.None ? "-" : Survivor.Name(thing));
             if (me.ModBits != 0) _text.Append("\n<color=#80d0ff>").Append(Mods.List(me)).Append("</color>");
-            if (me.Downs > 0) _text.Append("\n<color=#ff8070>TRAUMA ").Append(me.Downs).Append("/3</color>");
+            if (me.Downs > 0) _text.Append("\n<color=#ff8070>HERIDAS ").Append(me.Downs).Append("/3</color>");
             if (_match.Rule > 0) _text.Append("\n<color=#d0a0ff>").Append(Zombies.RuleNames[_match.Rule]).Append("</color>");
             _gear.text = _text.ToString();
         }
 
         private void Center(NetworkPlayer me, bool picking)
         {
-            if (me.HeldBy > 0 && me.HeldBy <= Modes.Zombies.Slots && Modes.Enemies.All[_match.ZombieKinds[me.HeldBy - 1]].Trait == Modes.Trait.Bite)
-                _center.text = "";   // la pantalla del mordisco ya explica que hacer
-            else if (me.HeldBy != 0)
-                _center.text = "<color=#ff6050>¡ATRAPADO!</color>\n" + (TouchSticks.Active ? "Toca " + MeleeWeapons.Of(me).Name + " para forcejear — tu equipo puede soltarte" : "Pulsa F para forcejear — tu equipo puede soltarte");
+            if (me.HeldBy != 0)
+                _center.text = "";   // la pantalla de forcejeo (AlertsView) ya explica que hacer
             else if (picking)
             {
                 Survivor.Offer(_match.CardRound, me, _three);

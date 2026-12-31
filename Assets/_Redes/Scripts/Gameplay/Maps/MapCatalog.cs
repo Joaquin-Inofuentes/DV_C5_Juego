@@ -71,7 +71,7 @@ namespace Redes.Maps
 
         private static bool Fits(List<MapBlock> blocks, float x, float z, float w, float d, float gap)
         {
-            if (Mathf.Abs(x) + w / 2f > MapDefs.HalfX - 1.5f || Mathf.Abs(z) + d / 2f > MapDefs.HalfZ - 1.5f) return false;
+            if (Mathf.Abs(x) + w / 2f > 20.5f || Mathf.Abs(z) + d / 2f > 15.5f) return false;
             foreach (Vector2 k in Keep)
                 if (Mathf.Abs(k.x - x) < w / 2f + 1.6f && Mathf.Abs(k.y - z) < d / 2f + 1.6f) return false;
             // En la historia del RTS quedan libres los circulos a tomar, las bases y las torres.
@@ -134,6 +134,14 @@ namespace Redes.Maps
                     for (int i = 0; i < 40 && blocks.Count < 14; i++) Add(Next(-18f, 18f), Next(-13f, 13f), Next(1.6f, 4f), Next(1.6f, 4f), i % 2 == 0, 2.6f);
                     break;
             }
+            // En guerra el mapa es mas grande: los mismos obstaculos, separados, dejan mas caminos.
+            if (Redes.Core.MatchSetup.War)
+                for (int n = 0; n < blocks.Count; n++)
+                {
+                    MapBlock b = blocks[n];
+                    b.X *= MapDefs.ScaleX; b.Z *= MapDefs.ScaleZ;
+                    blocks[n] = b;
+                }
             return blocks;
         }
 

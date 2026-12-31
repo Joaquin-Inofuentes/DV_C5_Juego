@@ -17,7 +17,7 @@ namespace Redes.Modes
     /// </summary>
     public partial class War
     {
-        public const int Slots = 48, Points = 3, ArmyCap = 12;
+        public const int Slots = 56, Points = 5, ArmyCap = 12;
         public const int SoldierCost = 50, TankCost = 140, ShotgunnerCost = 80, MedicCost = 70;
         private readonly float[] _lastCommand = { -99f, -99f };
         private const float WaveEvery = 15f, IncomeEvery = 1f;
@@ -29,7 +29,9 @@ namespace Redes.Modes
         private static readonly float[] Speed = { 0f, 2.6f, 1.8f, 0f, 0f, 2.2f, 2.6f, 2.4f, 4.4f, 5f, 1.5f, 1.8f, 2f, 2.2f, 0f, 4f, 2.4f, 1.4f, 0f, 1.7f, 2.6f };
         public static readonly float[] Radius = { 0f, 0.5f, 0.9f, 1.2f, 2.2f, 0.5f, 0.5f, 0.5f, 0.5f, 0.45f, 0.9f, 0.7f, 0.5f, 0.5f, 0.4f, 0.4f, 0.5f, 1f, 0.9f, 1.4f, 0.55f };
 
-        public static readonly Vector2[] PointSpots = { new Vector2(0f, -10f), new Vector2(0f, 0f), new Vector2(0f, 10f) };
+        /// <summary>Puestos a tomar (en las mismas unidades que At: se estiran con el mapa).</summary>
+        public static readonly Vector2[] PointSpots = { new Vector2(0f, -10f), new Vector2(0f, 0f), new Vector2(0f, 10f), new Vector2(-9f, 9f), new Vector2(9f, -9f) };
+        private const int ToWin = 3;   // puestos que hacen falta para tomar ventaja
         private const float LaneZ = 7f, CoreX = 19.5f;
 
         private static War _instance;
@@ -68,7 +70,7 @@ namespace Redes.Modes
             ? TypeOf(kind) == UnitType.General ? 3.2f : 1.3f : 1f;
         public static int MaxHealth(int kind) => Mathf.RoundToInt(Health[(int)TypeOf(kind)] * Tough(kind)) * (!Moba && TypeOf(kind) == UnitType.Core ? 2 : 1);
 
-        private static Vector3 At(float x, float z) => MapDefs.Center(MapDefs.Active) + new Vector3(x, 0f, z);
+        public static Vector3 At(float x, float z) => MapDefs.Center(MapDefs.Active) + new Vector3(x * MapDefs.ScaleX, 0f, z * MapDefs.ScaleZ);
         public static Vector3 CorePlace(PlayerTeam team) => At(Sign(team) * CoreX, 0f);
 
         /// <summary>Los soldados aparecen delante de su base.</summary>
@@ -155,11 +157,9 @@ namespace Redes.Modes
         {
             Add(UnitType.Core, PlayerTeam.Blue, CorePlace(PlayerTeam.Blue));
             Add(UnitType.Tower, PlayerTeam.Blue, At(-14f, 0f));
-            if (_story.Goal == StoryGoal.Destroy)
-            {
-                Add(UnitType.Core, PlayerTeam.Red, CorePlace(PlayerTeam.Red));
-                for (int t = 0; t < _story.Towers; t++) Add(UnitType.Tower, PlayerTeam.Red, At(14f, _story.Towers == 1 ? 0f : t == 0 ? -5f : 5f));
-            }
+            // En todos los capitulos hay base enemiga: derribarla tambien gana.
+            Add(UnitType.Core, PlayerTeam.Red, CorePlace(PlayerTeam.Red));
+            for (int t = 0; t < _story.Towers; t++) Add(UnitType.Tower, PlayerTeam.Red, At(14f, _story.Towers == 1 ? 0f : t == 0 ? -5f : 5f));
             // La guardia en dos filas; del jefe hay uno solo.
             for (int n = 0; n < _story.Guards.Length * 2; n++)
             {
@@ -207,7 +207,7 @@ namespace Redes.Modes
             }
             else if (_story.Goal == StoryGoal.Capture)
             {
-                _holding = Held(_match, PlayerTeam.Blue) == Points ? _holding + _match.Runner.DeltaTime : 0f;
+                _holding = Held(_match, PlayerTeam.Blue) >= ToWin ? _holding + _match.Runner.DeltaTime : 0f;
                 _match.StoryLeft = Mathf.Max(0, Mathf.CeilToInt(_story.Hold - _holding));
                 if (_holding >= _story.Hold) _match.Finish(PlayerTeam.Blue, -1, false);
             }
@@ -234,10 +234,10 @@ namespace Redes.Modes
         {
             if (Time_ < _nextWave) return;
             _nextWave = Time_ + WaveEvery;
-            int size = Time_ >= 240f ? 4 : 3, every = Time_ >= 420f ? 1 : Time_ >= 240f ? 2 : 4, wave = Mathf.FloorToInt(Time_ / WaveEvery);
+            int size = Time_ >= 90f ? 4 : 3, every = Time_ >= 170f ? 1 : Time_ >= 90f ? 2 : 4, wave = Mathf.FloorToInt(Time_ / WaveEvery);
             foreach (PlayerTeam team in new[] { PlayerTeam.Blue, PlayerTeam.Red })
-                for (int lane = -1; lane <= 1; lane += 2)
-                    for (int n = 0; n < size && InLane(team, lane) < 6; n++)
+                for (int lane = -1; lane <= 1; lane++)
+                    for (int n = 0; n < (lane == 0 ? size - 2 : size) && InLane(team, lane) < (lane == 0 ? 3 : 6); n++)
                     {
                         // Cada tanto la oleada trae un blindado por carril, mas seguido hacia el final.
                         UnitType type = n == 0 && wave % every == every - 1 ? UnitType.Tank : n == size - 1 ? UnitType.Rifleman : UnitType.Soldier;
@@ -329,7 +329,8 @@ namespace Redes.Modes
             int cost = type == UnitType.Tank ? TankCost : type == UnitType.Shotgunner ? ShotgunnerCost : type == UnitType.Medic ? MedicCost : SoldierCost;
             int gold = team == PlayerTeam.Blue ? _match.GoldBlue : _match.GoldRed;
             if (gold < cost || Army(team) >= ArmyCap) return;
-            if (Add(type, team, At(Sign(team) * (CoreX - 3f), Random.Range(-3f, 3f))) < 0) return;
+            // Cada compra toma uno de los tres caminos.
+            if (Add(type, team, At(Sign(team) * (CoreX - 3f), Random.Range(-3f, 3f)), Random.Range(-1, 2)) < 0) return;
             if (team == PlayerTeam.Blue) _match.GoldBlue -= cost;
             else _match.GoldRed -= cost;
         }
@@ -386,10 +387,12 @@ namespace Redes.Modes
             if (Moba)
             {
                 // Por su carril hasta pasar la torre enemiga y despues contra la base.
-                float ahead = (at.x - MapDefs.Center(MapDefs.Active).x) * -Sign(team);
+                float ahead = (at.x - MapDefs.Center(MapDefs.Active).x) * -Sign(team) / MapDefs.ScaleX;
                 return ahead < 11f ? At(-Sign(team) * 12f, _lane[i] * LaneZ) : enemy;
             }
             // Siempre se ataca. Solo en el capitulo de tomar los tres puntos las tropas van a por ellos.
+            // En RTS primero cruzan el medio por su camino (arriba, centro o abajo).
+            if (_story == null && (at.x - MapDefs.Center(MapDefs.Active).x) * -Sign(team) < -2f) return At(0f, _lane[i] * LaneZ * 1.4f);
             if (_story == null || _story.Goal != StoryGoal.Capture) return Count(Other(team), UnitType.Tower) > 0 ? At(-Sign(team) * 14f, 0f) : enemy;
             // Capturar: al punto que todavia no es propio; si son todos propios, a cuidar la base.
             Vector3 best = At(Sign(team) * 12f, 0f);
@@ -518,7 +521,7 @@ namespace Redes.Modes
             int towers = 0;
             for (int i = 0; i < Slots; i++)
                 if (match.UnitKinds[i] != 0 && TypeOf(match.UnitKinds[i]) == UnitType.Tower && SideOf(match.UnitKinds[i]) == SideOf(kind)) towers++;
-            return towers >= (Moba ? 2 : 1);
+            return towers >= (Moba ? 2 : 1);   // con la torre en pie la base no se toca
         }
 
         private void Hurt(int index, int amount, int attackerSeat, PlayerTeam by)
@@ -586,7 +589,7 @@ namespace Redes.Modes
             // Las balas de un soldado apenas mellan torres y bases: para derribarlas hacen falta tropas.
             PlayerTeam by = MatchSetup.TeamOf(attackerSeat);
             if (IsStructure(TypeOf(self._match.UnitKinds[index])))
-                amount = Mathf.Max(1, amount / (self.Escorted(index, by) ? 5 : 20));   // sin tropa al lado casi no se mella
+                amount = Mathf.Max(1, amount / (self.Escorted(index, by) ? 2 : 4));   // con tropa al lado cae el doble de rapido
             self.Hurt(index, amount, attackerSeat, by);
         }
 
@@ -601,7 +604,7 @@ namespace Redes.Modes
                 if (story.Goal == StoryGoal.Boss)
                     for (int i = 0; i < Slots; i++) if (match.UnitKinds[i] == Kind(UnitType.General, Other(team))) return match.UnitSpots[i];
                 if (story.Goal == StoryGoal.Destroy && Held(match, team) >= 1) return Towers(match, Other(team)) > 0 ? At(14f, 0f) : best;
-                if (story.Goal == StoryGoal.Capture && Held(match, team) == Points) return At(0f, 0f);
+                if (story.Goal == StoryGoal.Capture && Held(match, team) >= ToWin) return At(0f, 0f);
             }
             if (Moba)
             {
@@ -616,7 +619,7 @@ namespace Redes.Modes
                 }
                 return best;
             }
-            if (Held(match, team) >= 2) return Towers(match, Other(team)) > 0 ? At(-Sign(team) * 14f, 0f) : best;
+            if (Held(match, team) >= ToWin) return Towers(match, Other(team)) > 0 ? At(-Sign(team) * 14f, 0f) : best;
             float near = float.MaxValue;
             for (int p = 0; p < Points; p++)
             {

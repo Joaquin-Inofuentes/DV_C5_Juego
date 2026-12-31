@@ -524,7 +524,7 @@ namespace Redes.Views
             if (weapon == 0) return;
 
             var kit = new MeshKit();
-            PickupView.Gun(kit, (PickupKind)weapon, new Color(0.16f, 0.17f, 0.2f), Weapon.All[weapon].Color);
+            PickupView.Gun(kit, Weapon.KindOf(weapon), new Color(0.16f, 0.17f, 0.2f), Weapon.All[weapon].Color);
             look.Gun = kit.Build("Gun", null);
             look.Gun.transform.SetParent(p.transform, false);
             look.Gun.transform.localPosition = new Vector3(0.3f, 2.35f, 1f);

@@ -6,7 +6,7 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 
 namespace Redes.Maps
 {
-    public enum PickupKind { None, Shotgun, MachineGun, Sniper, Rocket, Triple, Health, Speed, Damage, Teleport, Medkit, Pills, Adrenaline, Defib, FireBottle, Lure, Frag }
+    public enum PickupKind { None, Shotgun, MachineGun, Sniper, Rocket, Triple, Health, Speed, Damage, Teleport, Medkit, Pills, Adrenaline, Defib, FireBottle, Lure, Frag, Harpoon, Ray, Claws, Flame, Minigun }
 
     public readonly struct Weapon
     {
@@ -15,14 +15,16 @@ namespace Redes.Maps
         public readonly float Cooldown, Speed, Spread, Life, Blast;
         public readonly bool Automatic;
         public readonly Color Color;
+        /// <summary>A cuantos enemigos atraviesa cada bala.</summary>
+        public readonly int Pierce;
 
-        private Weapon(string name, int ammo, int damage, int pellets, float cooldown, float speed, float spread, float life, float blast, bool automatic, Color color)
+        private Weapon(string name, int ammo, int damage, int pellets, float cooldown, float speed, float spread, float life, float blast, bool automatic, Color color, int pierce = 0)
         {
             Name = name; Ammo = ammo; Damage = damage; Pellets = pellets; Cooldown = cooldown; Speed = speed;
-            Spread = spread; Life = life; Blast = blast; Automatic = automatic; Color = color;
+            Spread = spread; Life = life; Blast = blast; Automatic = automatic; Color = color; Pierce = pierce;
         }
 
-        /// <summary>Indice = PickupKind de las armas (0 = la pistola de siempre).</summary>
+        /// <summary>Las seis primeras van en el orden de PickupKind (0 = la pistola); las otras, desde Harpoon.</summary>
         public static readonly Weapon[] All =
         {
             new Weapon("PISTOLA", 0, 25, 1, 0.2f, 42f, 0f, 3f, 0f, false, Color.white),
@@ -31,7 +33,18 @@ namespace Redes.Maps
             new Weapon("FRANCOTIRADOR", 4, 70, 1, 0.5f, 90f, 0f, 1f, 0f, false, new Color(0.3f, 0.65f, 1f)),
             new Weapon("COHETE", 3, 45, 1, 0.5f, 22f, 0f, 2f, 3.2f, false, new Color(1f, 0.2f, 0.2f)),
             new Weapon("TRIPLE", 10, 20, 3, 0.35f, 40f, 12f, 1f, 0f, false, new Color(0.95f, 0.35f, 1f)),
+            new Weapon("ARPÓN", 7, 80, 1, 0.5f, 55f, 0f, 1f, 0f, false, new Color(0.2f, 0.85f, 0.8f), 8),
+            new Weapon("MÁQUINA DE RAYOS", 45, 20, 1, 0.09f, 90f, 0f, 0.35f, 0f, true, new Color(0.5f, 0.9f, 1f), 3),
+            new Weapon("GARRAS", 30, 40, 3, 0.24f, 30f, 25f, 0.11f, 0f, true, new Color(1f, 0.85f, 0.35f), 2),
+            new Weapon("LANZALLAMAS", 80, 8, 3, 0.09f, 17f, 11f, 0.34f, 0f, true, new Color(1f, 0.45f, 0.05f), 2),
+            new Weapon("METRALLETA PESADA", 90, 11, 1, 0.065f, 52f, 0f, 1f, 0f, true, new Color(0.7f, 0.75f, 0.85f)),
         };
+
+        private const int Classic = 6;
+        public static bool IsGun(PickupKind kind) => (kind > PickupKind.None && kind <= PickupKind.Triple) || kind >= PickupKind.Harpoon;
+        public static int IndexOf(PickupKind kind) => kind >= PickupKind.Harpoon ? Classic + (kind - PickupKind.Harpoon) : IsGun(kind) ? (int)kind : 0;
+        public static PickupKind KindOf(int index) => index >= Classic ? PickupKind.Harpoon + (index - Classic) : (PickupKind)index;
+        public static PickupKind RandomGun() => KindOf(UnityEngine.Random.Range(1, All.Length));
     }
 
     /// <summary>Objetos que aparecen al azar. El host decide que y donde; el estado va en el arbitro de la partida.</summary>
@@ -56,11 +69,11 @@ namespace Redes.Maps
                 case PickupKind.Medkit: return "BOTIQUÍN";
                 case PickupKind.Pills: return "PASTILLAS";
                 case PickupKind.Adrenaline: return "ADRENALINA";
-                case PickupKind.Defib: return "DESFIBRILADOR";
+                case PickupKind.Defib: return "REVIVIDOR";
                 case PickupKind.FireBottle: return "BOTELLA DE FUEGO";
                 case PickupKind.Lure: return "CEBO SONORO";
                 case PickupKind.Frag: return "GRANADA";
-                default: return Weapon.All[(int)kind].Name;
+                default: return Weapon.All[Weapon.IndexOf(kind)].Name;
             }
         }
 
@@ -79,7 +92,7 @@ namespace Redes.Maps
                 case PickupKind.FireBottle: return new Color(1f, 0.45f, 0.1f);
                 case PickupKind.Lure: return new Color(0.8f, 0.4f, 1f);
                 case PickupKind.Frag: return new Color(0.45f, 0.55f, 0.3f);
-                default: return Weapon.All[(int)kind].Color;
+                default: return Weapon.All[Weapon.IndexOf(kind)].Color;
             }
         }
 
@@ -151,9 +164,9 @@ namespace Redes.Maps
         private static PickupKind Roll()
         {
             float r = Random.value;
-            if (r < 0.5f) return (PickupKind)Random.Range(1, 6);
-            if (r < 0.66f) return PickupKind.Health;
-            if (r < 0.78f) return PickupKind.Speed;
+            if (r < 0.55f) return Weapon.RandomGun();
+            if (r < 0.69f) return PickupKind.Health;
+            if (r < 0.8f) return PickupKind.Speed;
             if (r < 0.9f) return PickupKind.Damage;
             return PickupKind.Teleport;
         }
@@ -161,7 +174,7 @@ namespace Redes.Maps
         private static PickupKind SurvivorRoll()
         {
             float r = Random.value;
-            if (r < 0.3f) return (PickupKind)Random.Range(1, 6);
+            if (r < 0.3f) return Weapon.RandomGun();
             if (r < 0.55f) return (PickupKind)Random.Range((int)PickupKind.FireBottle, (int)PickupKind.Frag + 1);
             if (r < 0.7f) return PickupKind.Medkit;
             if (r < 0.82f) return PickupKind.Pills;
@@ -186,7 +199,7 @@ namespace Redes.Maps
                 case PickupKind.FireBottle: Modes.Survivor.Give(p, Modes.Throwable.Fire); break;
                 case PickupKind.Lure: Modes.Survivor.Give(p, Modes.Throwable.Lure); break;
                 case PickupKind.Frag: Modes.Survivor.Give(p, Modes.Throwable.Frag); break;
-                default: p.Shooting.Equip((int)kind); break;
+                default: p.Shooting.Equip(Weapon.IndexOf(kind)); break;
             }
             RedesLog.Info(RedesLog.TEST, $"pickup {kind} -> player {p.Object.InputAuthority}");
         }

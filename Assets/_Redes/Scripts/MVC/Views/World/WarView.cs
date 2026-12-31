@@ -41,7 +41,7 @@ namespace Redes.Views
                 if (_points[p] == null)
                 {
                     var disc = new MeshKit().Cylinder(Vector3.zero, 3.5f, 0.05f, Neutral, 24).Build("Point " + p, transform, MeshKit.Glow(Neutral * 0.6f));
-                    disc.transform.position = center + new Vector3(War.PointSpots[p].x, 0f, War.PointSpots[p].y);
+                    disc.transform.position = War.At(War.PointSpots[p].x, War.PointSpots[p].y);
                     _points[p] = disc.GetComponent<Renderer>();
                     var fill = new MeshKit().Cylinder(Vector3.zero, 3.1f, 0.08f, Neutral, 24).Build("Fill " + p, transform, MeshKit.Glow(Red * 0.3f));
                     fill.transform.position = disc.transform.position;
@@ -131,6 +131,9 @@ namespace Redes.Views
                 if (unit != null)
                 {
                     VFXManager.Instance?.PlaySpark(unit.position + Vector3.up, Quaternion.identity);
+                    int was = _kinds[i];
+                    if (kind == 0 && !War.IsStructure(War.TypeOf(was)) && War.TypeOf(was) != UnitType.Mine)
+                        Gore.Burst(unit.position, War.SideOf(was) == PlayerTeam.Blue ? new Color(0.3f, 0.55f, 0.95f) : new Color(0.95f, 0.3f, 0.25f), 0.9f);
                     Destroy(unit.gameObject);   // la malla es compartida
                     MeshKit.Dispose(_bars[i].gameObject);
                     _units[i] = unit = null;
@@ -143,7 +146,7 @@ namespace Redes.Views
                 go.transform.rotation = Quaternion.Euler(0f, War.SideOf(kind) == PlayerTeam.Blue ? 90f : -90f, 0f);
                 UnitTarget.Attach(go, i, kind);
                 _units[i] = unit = go.transform;
-                _bars[i] = new MeshKit().Box(Vector3.zero, new Vector3(1f, 0.14f, 0.22f), Color.green).Build("Life", transform, MeshKit.Glow(War.SideOf(kind) == Mine() ? new Color(0.35f, 0.75f, 1f) : new Color(1f, 0.25f, 0.2f))).transform;
+                _bars[i] = new MeshKit().Box(Vector3.zero, new Vector3(1f, 0.05f, 0.09f), Color.green).Build("Life", transform, MeshKit.Glow(War.SideOf(kind) == Mine() ? new Color(0.35f, 0.75f, 1f) : new Color(1f, 0.25f, 0.2f))).transform;
                 _health[i] = _match.UnitHealth[i];
             }
             if (unit == null) return;

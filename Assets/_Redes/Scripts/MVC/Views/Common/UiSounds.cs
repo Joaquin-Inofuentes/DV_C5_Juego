@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Redes.Views
 {
-    public enum Cue { Fail, Punch, Spree, Tick, LevelUp, RankUp, RankDown, Go }
+    public enum Cue { Fail, Punch, Spree, Tick, LevelUp, RankUp, RankDown, Go, Stab, Agh, Shot }
 
     /// <summary>
     /// Sonidos hechos por codigo (las formas estan en Balance/SoundShapes).
@@ -41,6 +41,9 @@ namespace Redes.Views
                 case Cue.RankUp: return SoundShapes.RankUp(Rate);
                 case Cue.RankDown: return SoundShapes.RankDown(Rate);
                 case Cue.Go: return SoundShapes.Go(Rate);
+                case Cue.Stab: return SoundShapes.Stab(Rate);
+                case Cue.Shot: return SoundShapes.Shot(Rate);
+                case Cue.Agh: return SoundShapes.Punch(Rate);
                 default: return SoundShapes.Fail(Rate);
             }
         }

@@ -1,6 +1,7 @@
 using Redes.Controllers;
 using Redes.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Redes.Views.Screens
 {
@@ -16,10 +17,27 @@ namespace Redes.Views.Screens
             UiKit.Label(name.transform, Core.PlayerName.Current, 34, new Vector2(0f, 9f), new Vector2(450f, 42f));
             UiKit.Label(name.transform, "toca para cambiar tu nombre", 15, new Vector2(0f, -22f), new Vector2(450f, 20f), UiKit.Soft);
             UiKit.TextButton(panel, "AL AZAR", false, new Vector2(255f, 52f), new Vector2(200f, 72f), 26, menu.RandomName);
-            UiKit.TextButton(panel, "CRÉDITOS", false, new Vector2(190f, -90f), new Vector2(340f, 110f), 34, menu.Credits);
-            UiKit.TextButton(panel, "JUGAR", true, new Vector2(-190f, -90f), new Vector2(340f, 110f), 44, menu.Play);
+            Raise(UiKit.TextButton(panel, "★  CRÉDITOS", false, new Vector2(190f, -90f), new Vector2(340f, 110f), 34, menu.Credits));
+            Raise(UiKit.TextButton(panel, "▶  JUGAR", true, new Vector2(-190f, -90f), new Vector2(340f, 110f), 46, menu.Play));
+            Button mute = null;
+            mute = UiKit.TextButton(panel, Sound.Label, false, new Vector2(400f, 185f), new Vector2(150f, 52f), 20,
+                () => { Sound.Toggle(); mute.GetComponentInChildren<Text>().text = Sound.Label; });
+            Raise(mute);
             var chip = UiKit.Button(panel, Hues.Of(Hues.Saved), new Vector2(400f, 250f), new Vector2(150f, 52f), menu.ChangeColor, "ChangeColor");
             UiKit.Label(chip.transform, "COLOR", 20, Vector2.zero, new Vector2(150f, 40f), Hues.Saved == 1 || Hues.Saved == 2 || Hues.Saved == 4 ? Color.white : Color.black);
+        }
+
+
+        /// <summary>Relieve: sombra debajo, brillo arriba y borde oscuro abajo.</summary>
+        private static void Raise(Button button)
+        {
+            var size = ((RectTransform)button.transform).sizeDelta;
+            button.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0f, -9f);
+            var outline = button.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(1f, 1f, 1f, 0.25f);
+            outline.effectDistance = new Vector2(2.5f, -2.5f);
+            UiKit.Box(button.transform, new Color(1f, 1f, 1f, 0.09f), new Vector2(0f, size.y * 0.3f), new Vector2(size.x - 14f, size.y * 0.28f), "Shine").raycastTarget = false;
+            UiKit.Box(button.transform, new Color(0f, 0f, 0f, 0.28f), new Vector2(0f, -size.y * 0.5f + 5f), new Vector2(size.x, 10f), "Edge").raycastTarget = false;
         }
     }
 

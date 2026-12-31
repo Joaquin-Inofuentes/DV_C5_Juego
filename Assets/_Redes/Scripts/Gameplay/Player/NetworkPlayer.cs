@@ -41,8 +41,12 @@ namespace Redes.Player
         public bool InFrenzy => Runner != null && !FrenzyTimer.ExpiredOrNotRunning(Runner);
         public float SpreeBonus => Runner == null ? 0f : Balance.StreakRules.Bonus(Spree, SpreeTimer.RemainingTime(Runner) ?? 0f);
         /// <summary>Cuanto mas rapido y cuanto mas fuerte se esta por la racha.</summary>
+        /// <summary>Modo bestia: cinco bajas en cinco segundos; el doble de velocidad y de dano.</summary>
+        [Networked] private TickTimer BeastTimer { get; set; }
+        private readonly Balance.KillBurst _burst = new Balance.KillBurst();
+        public bool Beast => Runner != null && !BeastTimer.ExpiredOrNotRunning(Runner);
         public float Haste => Balance.StreakRules.Haste(Streak, InFrenzy, SpreeBonus);
-        public float Power => 1f + Mathf.Min(Streak, FrenzyAt) * 0.02f + (InFrenzy ? 0.6f : 0f);
+        public float Power => (1f + Mathf.Min(Streak, FrenzyAt) * 0.02f + (InFrenzy ? 0.6f : 0f)) * (Beast ? Balance.CombatRules.BeastFactor : 1f);
 
         /// <summary>Host: una baja de este soldado.</summary>
         public void ScoreKill()
@@ -50,6 +54,7 @@ namespace Redes.Player
             Kills++;
             if (StreakTimer.ExpiredOrNotRunning(Runner)) Streak = 0;
             Streak++;
+            if (_burst.Add((float)Runner.SimulationTime)) BeastTimer = TickTimer.CreateFromSeconds(Runner, Balance.CombatRules.BeastSeconds);
             BestStreak = Mathf.Max(BestStreak, Streak);
             Spree = Balance.StreakRules.AfterKill(Spree, SpreeTimer.ExpiredOrNotRunning(Runner));
             SpreeTimer = TickTimer.CreateFromSeconds(Runner, Balance.StreakRules.Seconds);
@@ -59,7 +64,7 @@ namespace Redes.Player
         }
 
         /// <summary>Host: cayo. Se anota y se corta la racha.</summary>
-        public void ScoreDeath() { Deaths++; Spree = 0; Streak = 0; }
+        public void ScoreDeath() { Deaths++; Spree = 0; Streak = 0; _burst.Reset(); BeastTimer = TickTimer.None; }
 
         private bool HueTaken(int hue)
         {
@@ -328,9 +333,9 @@ namespace Redes.Player
             {
                 // En MOBA y RTS la camara casi no se sale del mapa: sin media pantalla negra junto a la base.
                 Vector3 c = Maps.MapDefs.Center(Maps.MapDirector.Instance.Id);
-                float x = Mathf.Max(0f, 23.4f - Camera.main.orthographicSize * Camera.main.aspect) + 6f;
+                float x = Mathf.Max(0f, Maps.MapDefs.HalfX + 1.4f - Camera.main.orthographicSize * Camera.main.aspect) + 6f;
                 at.x = Mathf.Clamp(at.x, c.x - x, c.x + x);
-                at.z = Mathf.Clamp(at.z, c.z - 6f, c.z + 8f);
+                at.z = Mathf.Clamp(at.z, c.z - 6f * Maps.MapDefs.ScaleZ * 2f, c.z + 8f * Maps.MapDefs.ScaleZ * 1.5f);
             }
             Camera.main.transform.position = at + new Vector3(0, 15f, -10f) + Views.CameraShake.Offset;
             Camera.main.transform.rotation = Quaternion.Euler(60f, 0, 0);
@@ -367,7 +372,11 @@ namespace Redes.Player
                 if (MatchSetup.War && pressed.IsSet(InputButton.Ready)) Modes.War.Command(this, InputButton.Ready);
                 // Caido se sigue mandando tropas, pero no se dispara ni se recarga.
                 if (!_health.IsAlive) return;
-                if (Maps.Weather.Carries(HeldBy)) return;   // en el aire no se dispara
+                if (Maps.Weather.Carries(HeldBy))   // en el aire no se dispara: solo se forcejea
+                {
+                    if (HeldBy == Maps.Weather.Whirled && Object.HasStateAuthority && (pressed.IsSet(InputButton.Shove) || pressed.IsSet(InputButton.Fire))) Escape++;
+                    return;
+                }
 
                 var aim = new Vector3(data.AimDirection.x, 0f, data.AimDirection.y);
                 if (Infected > 0)
@@ -377,7 +386,7 @@ namespace Redes.Player
                     return;
                 }
                 // El golpe cuerpo a cuerpo vale en todos los modos.
-                // Mordido por un perro: cada toque o disparo cuenta para soltarse.
+                // Agarrado: cada toque o disparo cuenta para soltarse.
                 if (HeldBy > 0 && pressed.IsSet(InputButton.Fire) && Object.HasStateAuthority) MatchNetworkController.Instance?.Horde?.Mash(this);
                 if (pressed.IsSet(InputButton.Shove) && Object.HasStateAuthority && MatchNetworkController.Instance != null)
                 {

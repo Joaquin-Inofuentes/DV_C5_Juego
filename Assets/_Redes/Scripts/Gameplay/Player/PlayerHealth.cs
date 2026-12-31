@@ -101,6 +101,7 @@ namespace Redes.Player
         {
             if (!Object.HasStateAuthority || !MatchRules.IsPlaying || !IsAlive) return;
 
+            amount = Redes.Balance.CombatRules.Enemy(amount, CurrentHealth, Cap);
             LastHitDirection = direction == Vector3.zero ? Vector3.up : direction;
             CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
             if (IsAlive) return;
@@ -158,9 +159,10 @@ namespace Redes.Player
             NetworkPlayer attacker = PlayerRegistry.BySeat(attackerSeat);
             LastHitDirection = attacker != null ? (transform.position - attacker.transform.position).normalized : Vector3.up;
 
-            // Las balas de la IA pegan la mitad a las personas: con el francotirador mataba en dos disparos.
             var self = GetComponent<NetworkPlayer>();
-            if (attacker != null && attacker.IsBot && !self.IsBot) amount = Mathf.Max(1, amount / 2);
+            if (attacker != null && attacker.IsBot && !self.IsBot) amount = Mathf.Max(1, Mathf.RoundToInt(amount * Redes.Balance.CombatRules.BotBullet));
+            if ((attacker == null || attacker.IsBot) && Redes.Balance.CombatRules.LastStand(CurrentHealth, Cap))
+                amount = Mathf.Max(1, Mathf.RoundToInt(amount * Redes.Balance.CombatRules.MercyScale));
 
             CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
             RedesLog.Info(RedesLog.COMBAT, $"Soldier {self.Seat} took {amount} damage from {attackerSeat}, health is now {CurrentHealth}");

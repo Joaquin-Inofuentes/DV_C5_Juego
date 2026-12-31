@@ -26,7 +26,7 @@ namespace Redes.Modes
             "PIEL DURA: -25% de daño recibido", "ESCAPISTA: te liberas solo", "ADRENALÍNICO: veloz tras matar",
             "BANQUERO: +50% monedas por baja", "SEGUNDO AIRE: te repones casi caído", "BATEADOR: +60% cuerpo a cuerpo", "SALVAVIDAS: revives el doble de rápido"
         };
-        private static readonly string[] ItemText = { "", "BOTIQUÍN", "PASTILLAS", "ADRENALINA", "DESFIBRILAR" };
+        private static readonly string[] ItemText = { "", "BOTIQUÍN", "PASTILLAS", "ADRENALINA", "REVIVIR" };
         private static readonly string[] ThrowText = { "", "BOTELLA FUEGO", "CEBO SONORO", "GRANADA" };
 
         public static string Name(Card card) => CardText[(int)card];

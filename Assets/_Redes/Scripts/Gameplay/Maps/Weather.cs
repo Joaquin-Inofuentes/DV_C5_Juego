@@ -20,7 +20,7 @@ namespace Redes.Maps
 
         private const float StrikeEvery = 5.5f, StrikeWarning = 1.4f, StrikeRadius = 2.4f;
         private const float TwisterEvery = 24f, TwisterFirst = 9f, TwisterLasts = 11f, TwisterGrab = 2.2f;
-        private const float HoldSeconds = 3f, FlightSeconds = 0.75f, FloorSeconds = 0.9f;
+        private const float HoldSeconds = 4f, FlightSeconds = 0.75f, FloorSeconds = 0.9f;
         private const float RiverWide = 4.4f;
 
         private int _seed;
@@ -133,6 +133,7 @@ namespace Redes.Maps
                     if (!Alive(p) || p.HeldBy != 0 || Flat(p.transform.position - eye).sqrMagnitude > TwisterGrab * TwisterGrab) continue;
                     if (_safe.TryGetValue(p, out float until) && time < until) continue;
                     p.HeldBy = Whirled;
+                    p.Escape = 0;
                     float angle = Random.value * Mathf.PI * 2f;
                     _grips[p] = new Grip { Since = time, Away = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) };
                 }
@@ -150,7 +151,8 @@ namespace Redes.Maps
                 NetworkPlayer p = entry.Key;
                 Grip grip = entry.Value;
                 float held = time - grip.Since;
-                if (!Alive(p) || !Carries(p.HeldBy) || held >= HoldSeconds + FlightSeconds + FloorSeconds) { (free ?? (free = new List<NetworkPlayer>())).Add(p); continue; }
+                bool shaken = Alive(p) && p.HeldBy == Whirled && p.Escape >= Modes.Zombies.MashNeeded;
+                if (shaken || !Alive(p) || !Carries(p.HeldBy) || held >= HoldSeconds + FlightSeconds + FloorSeconds) { (free ?? (free = new List<NetworkPlayer>())).Add(p); continue; }
                 if (held < HoldSeconds && blowing)
                 {
                     float spin = time * 7f + p.Seat * 1.7f;

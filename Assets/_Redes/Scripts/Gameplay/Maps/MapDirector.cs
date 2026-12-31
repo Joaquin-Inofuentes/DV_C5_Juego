@@ -25,6 +25,9 @@ namespace Redes.Maps
         public MapId Id { get; private set; }
         public MatchNetworkController Match => _match;
         public Weather Weather { get; private set; }
+        public Traps Traps { get; private set; }
+        private readonly List<Transform> _lavaMeshes = new List<Transform>();
+        private float _nextShake;
         public bool Slippery => Id == MapId.FrozenLake || MapCatalog.HazardOf((int)Id) == MapHazard.Ice;
         private bool Windy => Id == MapId.FrozenLake || MapCatalog.HazardOf((int)Id) == MapHazard.Blizzard;
 
@@ -45,7 +48,8 @@ namespace Redes.Maps
         private readonly List<int> _breaks = new List<int>();
         private long _shownProps;
         private const float PropRespawn = 25f;
-        private bool _drawn;
+        private bool _drawn, _breakable;
+        private const int MaxWalls = 18;   // los objetos rompibles viajan como bits de un long (64)
         private readonly Dictionary<NetworkPlayer, float> _immuneUntil = new Dictionary<NetworkPlayer, float>();
         private static AudioClip _boom;
 
@@ -62,7 +66,9 @@ namespace Redes.Maps
             Instance.Weather = Weather.Create(Instance, Instance._center);
             MapProps.Build(Instance, Instance._center, Instance._props);
             foreach (var _ in Instance._props) Instance._propBack.Add(0f);
+            Instance.Traps = Traps.Create(Instance, Instance._center);
             go.AddComponent<PickupView>().Bind(match);
+            go.AddComponent<AlertsView>().Bind(match);
             go.AddComponent<MatchOverlayView>();
             go.AddComponent<ModeView>().Bind(match);
             go.AddComponent<WarView>().Bind(match);
@@ -85,6 +91,52 @@ namespace Redes.Maps
 
         private void Block(MeshKit kit, float x, float z, float w, float d, float h, Color color)
         {
+            if (_breakable && _props.Count < MaxWalls) { Wall(x, z, w, d, h, color); return; }
+            Paint(kit, x, z, w, d, h, color);
+            Solid(x, z, w, d, Mathf.Max(h, 2f));
+        }
+
+        /// <summary>Una pared propia: se puede romper a tiros, con explosiones o a golpes, y despues vuelve.</summary>
+        private void Wall(float x, float z, float w, float d, float h, Color color)
+        {
+            var own = new MeshKit();
+            Vector3 center = _center;
+            _center = Vector3.zero;          // la malla se arma alrededor del origen para poder temblar y romperse
+            Paint(own, 0f, 0f, w, d, h, color);
+            _center = center;
+            GameObject go = own.Build("Wall", transform);
+            go.transform.position = At(x, 0f, z);
+            go.layer = 6;
+            var box = go.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, Mathf.Max(h, 2f) / 2f, 0f);
+            box.size = new Vector3(w, Mathf.Max(h, 2f), d);
+            go.AddComponent<Redes.Art.Wobble>();
+            var prop = go.AddComponent<MapProp>();
+            prop.Index = _props.Count;
+            prop.Kind = MapProp.Sort.Wall;
+            prop.Health = prop.FullHealth = 350;
+            _props.Add(prop);
+        }
+
+        /// <summary>El golpe cuerpo a cuerpo (F) tambien rompe el escenario y revienta barriles.</summary>
+        public void Melee(NetworkPlayer p, Modes.MeleeWeapon weapon)
+        {
+            Vector3 from = p.transform.position, forward = p.transform.forward;
+            foreach (MapProp prop in _props)
+            {
+                if (!prop.IsAlive) continue;
+                var body = prop.GetComponent<Collider>();
+                Vector3 near = body != null ? body.ClosestPoint(from + Vector3.up) : prop.transform.position;
+                if (Modes.MeleeWeapons.Within(from, forward, near, weapon, 0.3f)) prop.TakeDamage(Mathf.Max(30, weapon.Damage * 3), p.Seat);
+            }
+            foreach (ExplosiveBarrel barrel in _barrels)
+                if (barrel.IsAlive && Modes.MeleeWeapons.Within(from, forward, barrel.transform.position, weapon, 0.6f)) Detonate(barrel.Index);
+            foreach (KickBall ball in KickBall.All)
+                if (Modes.MeleeWeapons.Within(from, forward, ball.transform.position, weapon, ball.Radius)) ball.Push(from, 12f);
+        }
+
+        private void Paint(MeshKit kit, float x, float z, float w, float d, float h, Color color)
+        {
             int body = Redes.Art.Pastel.Nearest(color), light = Redes.Art.Pastel.Nearest(Color.Lerp(color, Color.white, 0.4f));
             kit.Round(At(x, h / 2f, z), new Vector3(w, h, d), body, 0.24f);
             kit.Round(At(x, 0.14f, z), new Vector3(w + 0.16f, 0.28f, d + 0.16f), Redes.Art.Pastel.Slate, 0.1f);      // zocalo
@@ -97,7 +149,6 @@ namespace Redes.Maps
                 foreach (float s in new[] { -1f, 1f })
                     kit.Ball(At(x + s * (w / 2f - 0.25f), h + 0.14f, z - d / 2f + 0.25f), Vector3.one * 0.19f, Redes.Art.Pastel.Butter, 0f, 8, 3);
             }
-            Solid(x, z, w, d, Mathf.Max(h, 2f));
         }
 
         private void Build()
@@ -124,22 +175,23 @@ namespace Redes.Maps
             // Piso liso de un solo color, siempre oscuro y apagado: es lo que hace que soldados y objetos resalten.
             int tile = Redes.Art.Pastel.Ground(floor);
             kit.Round(At(0f, -0.6f, 0f), new Vector3(180f, 1f, 140f), tile, 0f, default, 0.05f);   // fuera del mapa, aun mas oscuro
-            kit.Round(At(0f, -0.06f, 0f), new Vector3(43.8f, 0.12f, 34f), tile, 0f);
+            kit.Round(At(0f, -0.06f, 0f), new Vector3(MapDefs.HalfX * 2f - 0.2f, 0.12f, MapDefs.HalfZ * 2f), tile, 0f);
             var ground = new GameObject("Ground").AddComponent<BoxCollider>();
             ground.transform.SetParent(transform, false);
             ground.transform.position = At(0f, -0.5f, 0f);
-            ground.size = new Vector3(60f, 1f, 50f);
+            ground.size = new Vector3(MapDefs.HalfX * 2f + 16f, 1f, MapDefs.HalfZ * 2f + 16f);
 
             float hx = MapDefs.HalfX + 0.7f, hz = MapDefs.HalfZ + 0.7f;
             Block(kit, 0f, hz, hx * 2f + 1.4f, 1.4f, 1.6f, wall);
             Block(kit, 0f, -hz, hx * 2f + 1.4f, 1.4f, 1.6f, wall);
             Block(kit, -hx, 0f, 1.4f, hz * 2f, 1.6f, wall);
             Block(kit, hx, 0f, 1.4f, hz * 2f, 1.6f, wall);
+            _breakable = true;   // lo de adentro se rompe; el borde no
 
             int[] party = { Redes.Art.Pastel.Pink, Redes.Art.Pastel.Lemon, Redes.Art.Pastel.Mint, Redes.Art.Pastel.Sky, Redes.Art.Pastel.Lavender };
             for (int i = 0; i < 22; i++)   // postes con banderin a lo largo del fondo y los costados
             {
-                Vector3 post = i < 12 ? At(-22f + i * 4f, 1.6f, hz) : At(i < 17 ? -hx : hx, 1.6f, -12f + (i - 12) % 5 * 6f);
+                Vector3 post = i < 12 ? At((-22f + i * 4f) * MapDefs.ScaleX, 1.6f, hz) : At(i < 17 ? -hx : hx, 1.6f, (-12f + (i - 12) % 5 * 6f) * MapDefs.ScaleZ);
                 kit.Tube(post, post + Vector3.up * 1.5f, 0.09f, 0.07f, Redes.Art.Pastel.Cream, 6);
                 kit.Round(post + new Vector3(0.36f, 1.22f, 0f), new Vector3(0.68f, 0.44f, 0.07f), party[i % 5], 0.03f);
                 kit.Ball(post + Vector3.up * 1.56f, Vector3.one * 0.14f, party[(i + 2) % 5]);
@@ -201,7 +253,7 @@ namespace Redes.Maps
                     pool.Box(At(x, 0.04f, z), new Vector3(area.width, 0.06f, area.height), Color.white);
                     made++;
                 }
-                if (_lava.Count > 0) pool.Build("Pools", transform, MeshKit.Glow(theme.Hazard == MapHazard.Lava ? Rgb(255, 110, 20) : Rgb(130, 220, 40)));
+                if (_lava.Count > 0) _lavaMeshes.Add(pool.Build("Pools", transform, MeshKit.Glow(theme.Hazard == MapHazard.Lava ? Rgb(255, 110, 20) : Rgb(130, 220, 40))).transform);
             }
             else if (theme.Hazard == MapHazard.Geysers)
                 for (int i = 0, made = 0; i < 40 && made < 4; i++)
@@ -239,7 +291,15 @@ namespace Redes.Maps
                     kit.Box(At(field.x, 0.2f, field.y + row * 0.8f), new Vector3(7f, 0.4f, 0.3f), Rgb(214, 186, 70));
             }
             foreach (var bale in new[] { new Vector2(-13f, -3f), new Vector2(-3f, 2f), new Vector2(2f, -3f), new Vector2(13f, -11f), new Vector2(14f, 1f), new Vector2(-14f, 12f), new Vector2(3f, 12f), new Vector2(-2f, -13f) })
-                Block(kit, bale.x, bale.y, 2.4f, 1.8f, 1.5f, Rgb(224, 190, 84));
+                Block(kit, bale.x * MapDefs.ScaleX, bale.y * MapDefs.ScaleZ, 2.4f, 1.8f, 1.5f, Rgb(224, 190, 84));
+            if (MatchSetup.War)   // campo grande: muros que separan tres caminos y puestos avanzados en las esquinas
+                foreach (float sx in new[] { -1f, 1f })
+                    foreach (float sz in new[] { -1f, 1f })
+                    {
+                        Block(kit, sx * 11f, sz * 7f, 8f, 1.4f, 1.6f, Rgb(176, 72, 52));
+                        Block(kit, sx * 22f, sz * 7f, 5f, 1.4f, 1.6f, Rgb(52, 110, 140));
+                        Block(kit, sx * 19f, sz * 19f, 2.6f, 2.6f, 2.4f, Rgb(150, 105, 60));
+                    }
             foreach (var tree in new[] { new Vector2(-19f, 13f), new Vector2(19f, 13f), new Vector2(-19f, -15f), new Vector2(19f, -15f), new Vector2(0f, -16f) })
             {
                 kit.Cylinder(At(tree.x, 0f, tree.y), 0.4f, 1.4f, Rgb(110, 76, 50), 6);
@@ -337,7 +397,7 @@ namespace Redes.Maps
                 lava.Box(At(r.center.x, 0.04f, r.center.y), new Vector3(r.width, 0.06f, r.height), Color.white);
                 kit.Box(At(r.center.x, 0.02f, r.center.y), new Vector3(r.width + 0.7f, 0.06f, r.height + 0.7f), Rgb(30, 18, 16));
             }
-            lava.Build("Lava", transform, MeshKit.Glow(Rgb(255, 110, 20)));
+            _lavaMeshes.Add(lava.Build("Lava", transform, MeshKit.Glow(Rgb(255, 110, 20))).transform);
             Block(kit, 0f, 0f, 3f, 3f, 2.4f, Rgb(90, 80, 84));
             Block(kit, -15f, 6f, 3f, 3f, 1.8f, Rgb(80, 62, 60));
             Block(kit, 15f, -6f, 3f, 3f, 1.8f, Rgb(80, 62, 60));
@@ -451,6 +511,29 @@ namespace Redes.Maps
         }
 
         /// <summary>Empuje del viento sobre los jugadores en este momento.</summary>
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void TabletVibrate(int milliseconds);
+
+        /// <summary>La lava que esta quemando a alguien de este equipo tiembla, sacude la camara y hace vibrar el telefono.</summary>
+        private void Burn(bool playing)
+        {
+            bool burning = false;
+            foreach (NetworkPlayer p in PlayerRegistry.All)
+            {
+                if (!playing || p == null || p.Object == null || !p.Object.IsValid || p.IsBot || !p.Object.HasInputAuthority || !p.Health.IsAlive) continue;
+                Vector3 at = p.transform.position - _center;
+                foreach (Rect pool in _lava) burning |= pool.Contains(new Vector2(at.x, at.z));
+            }
+            Vector3 shake = burning ? new Vector3(Mathf.Sin(Time.time * 90f), 0f, Mathf.Sin(Time.time * 71f)) * 0.14f : Vector3.zero;
+            foreach (Transform mesh in _lavaMeshes) if (mesh != null) mesh.localPosition = shake;
+            if (!burning || Time.time < _nextShake) return;
+            _nextShake = Time.time + 0.25f;
+            CameraShake.Trigger(0.45f, 0.25f);
+            DamageFlashView.Instance?.Flash();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            TabletVibrate(180);
+#endif
+        }
+
         public Vector3 Wind()
         {
             float strength = Storm(out float side, out _);
@@ -466,6 +549,8 @@ namespace Redes.Maps
             else if (_drawn) return;   // termino la pelea: todo queda donde estaba
             _drawn |= time > 0f;
             if (Weather != null && time > 0f) Weather.Draw(time);
+            if (Traps != null && time > 0f) Traps.Draw(time);
+            Burn(time > 0f);
             if (_train != null)
             {
                 float x = TrainX(time, out bool warning, out float direction);
@@ -616,6 +701,7 @@ namespace Redes.Maps
 
             TrainCrush(time);
             if (Weather != null) Weather.HostTick(time, deltaTime);
+            if (Traps != null) Traps.HostTick(time, Hurt);
 
             foreach (NetworkPlayer p in PlayerRegistry.All)
             {

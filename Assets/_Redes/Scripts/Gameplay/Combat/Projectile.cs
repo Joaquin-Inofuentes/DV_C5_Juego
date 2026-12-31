@@ -112,7 +112,7 @@ namespace Redes.Combat
 
                     if (ShotBlast <= 0f || (netPlayer == null && unit == null)) ApplyDamage(damageable);   // al jugador lo dana la explosion
                     PlaySparkAt(hit);
-                    if (_pierce > 0 && ShotBlast <= 0f && damageable is Redes.Modes.ZombieTarget)
+                    if (_pierce > 0 && ShotBlast <= 0f && (damageable is Redes.Modes.ZombieTarget || unit != null || netPlayer != null))
                     {
                         _pierce--;
                         _passed = damageable;

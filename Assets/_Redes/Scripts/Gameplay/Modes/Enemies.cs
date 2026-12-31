@@ -42,6 +42,8 @@ namespace Redes.Modes
     public static class Enemies
     {
         public const int Walker = 1, Runner = 2, Brute = 3, Zero = 4, Nest = 5, Crawler = 6, Matriarch = 36, Warden = 37, AshKing = 38, Divided = 28, Hydra = 48;
+        /// <summary>El primero de los cuatro errantes de otra forma.</summary>
+        public const int Common = 49;
 
         /// <summary>Distancia al cuadrado desde la que se ve a una SOMBRA.</summary>
         public const float StalkerSightSqr = 42f;
@@ -96,7 +98,15 @@ namespace Redes.Modes
             new Enemy("FANTASMA", Trait.Blink, 100, 3f, 10, 0.6f, 1.15f, 7, Body.Tall, Gear.Hood, 90, 240, 230),
             new Enemy("TITÁN DE CUCHILLAS", Trait.Armored, 520, 2.1f, 20, 1.05f, 1.7f, 8, Body.Hulk, Gear.Blades, 70, 70, 85),
             new Enemy("LAZADOR", Trait.Lasso, 120, 2.4f, 5, 0.65f, 1.15f, 2, Body.Tall, Gear.LongArm, 190, 130, 60),
-            new Enemy("HIDRA", Trait.Splitter, 200, 2f, 7, 0.95f, 1.55f, 3, Body.Fat, Gear.Spikes, 40, 190, 150)
+            new Enemy("HIDRA", Trait.Splitter, 200, 2f, 7, 0.95f, 1.55f, 3, Body.Fat, Gear.Spikes, 40, 190, 150),
+            new Enemy("PAYASO", Trait.Melee, 45, 2.7f, 4, 0.55f, 0.95f, 1, Body.Biped, Gear.Crown, 240, 110, 160),
+            new Enemy("ZANCUDO", Trait.Melee, 40, 3.2f, 4, 0.55f, 1.2f, 1, Body.Tall, Gear.LongArm, 165, 190, 120),
+            new Enemy("GORDINFLÓN", Trait.Melee, 85, 1.7f, 6, 0.85f, 1.15f, 1, Body.Fat, Gear.None, 150, 120, 175),
+            new Enemy("OBRERO", Trait.Melee, 70, 2.1f, 5, 0.6f, 1.05f, 1, Body.Biped, Gear.Helmet, 230, 175, 60),
+            new Enemy("SAPO ESCUPIDOR", Trait.Spit, 70, 2.1f, 4, 0.7f, 0.95f, 1, Body.Crawler, Gear.Sacks, 90, 215, 110),
+            new Enemy("ATRAPADOR", Trait.Lasso, 90, 2.6f, 5, 0.6f, 1f, 1, Body.Biped, Gear.Tail, 70, 150, 190),
+            new Enemy("LENGUA LARGA", Trait.Tongue, 80, 2.2f, 5, 0.6f, 0.9f, 1, Body.Crawler, Gear.Tail, 225, 100, 120),
+            new Enemy("SIERRA", Trait.Charge, 130, 2.7f, 18, 0.65f, 1.15f, 2, Body.Biped, Gear.Blades, 200, 90, 60)
         };
 
         public static int Count => All.Length;

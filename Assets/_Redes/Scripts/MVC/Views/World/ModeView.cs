@@ -209,6 +209,21 @@ namespace Redes.Views
         private int _pings, _blasts;
         private float _pingUntil;
 
+        /// <summary>El charco de acido llega volando desde la boca del que escupio.</summary>
+        private void Glob(Vector3 at)
+        {
+            float best = 16f * 16f;
+            Vector3? mouth = null;
+            for (int i = 0; i < Zombies.Slots; i++)
+            {
+                int kind = _match.ZombieKinds[i];
+                if (kind <= 0 || kind >= Enemies.Count || Enemies.All[kind].Trait != Trait.Spit) continue;
+                float d = (_match.ZombieSpots[i] - at).sqrMagnitude;
+                if (d < best) { best = d; mouth = _match.ZombieSpots[i] + Vector3.up * 2.2f * Enemies.All[kind].Size; }
+            }
+            if (mouth.HasValue) Gore.Spit(mouth.Value, at, new Color(0.45f, 0.95f, 0.15f));
+        }
+
         private void Ground()
         {
             for (int i = 0; i < Zombies.Pools; i++)
@@ -223,6 +238,7 @@ namespace Redes.Views
                     {
                         _pools[i] = Disc("Pool " + i, Zombies.PoolRadius((PoolKind)kind), 0.07f + i * 0.003f, PoolColors[kind]);
                         _pools[i].position = _match.PoolSpots[i];
+                        if (kind == (int)PoolKind.Acid) Glob(_match.PoolSpots[i]);
                     }
                 }
                 if (_pools[i] == null) continue;
@@ -349,6 +365,25 @@ namespace Redes.Views
             }
         }
 
+        private readonly Transform[] _lives = new Transform[Zombies.Slots];
+        private readonly int[] _full = new int[Zombies.Slots];
+
+        /// <summary>Barra de vida finita sobre cada enemigo herido.</summary>
+        private void Life(int i, Vector3 at, Enemy type, bool hidden)
+        {
+            float part = Mathf.Clamp01((float)_match.ZombieHealth[i] / _full[i]);
+            bool show = part < 1f && !hidden && !type.Boss;
+            if (_lives[i] == null)
+            {
+                if (!show) return;
+                _lives[i] = new MeshKit().Box(Vector3.zero, new Vector3(1f, 0.05f, 0.09f), Color.white).Build("Life", transform, MeshKit.Glow(new Color(1f, 0.3f, 0.2f))).transform;
+            }
+            _lives[i].gameObject.SetActive(show);
+            float full = 1.4f * type.Size;
+            _lives[i].position = at + new Vector3(-full * (1f - part) / 2f, 2.9f * type.Size, 0f);
+            _lives[i].localScale = new Vector3(full * part, 1f, 1f);
+        }
+
         private void Horde()
         {
             Corpses();
@@ -362,8 +397,11 @@ namespace Redes.Views
                     {
                         VFXManager.Instance?.PlayBlood(z.position + Vector3.up * 1.6f, Vector3.up, 1.5f);
                         Fall(z);
+                        int was = _kinds[i];
+                        if (was > 0 && was < Enemies.Count && was != Enemies.Nest) Gore.Burst(z.position, Enemies.All[was].Skin, Enemies.All[was].Size);
                         z.gameObject.SetActive(false);
                     }
+                    if (_lives[i] != null) _lives[i].gameObject.SetActive(false);
                     _kinds[i] = 0;
                     continue;
                 }
@@ -387,7 +425,7 @@ namespace Redes.Views
                 if (_kinds[i] != kind)
                 {
                     _kinds[i] = kind;
-                    _health[i] = _match.ZombieHealth[i];
+                    _health[i] = _full[i] = Mathf.Max(1, _match.ZombieHealth[i]);
                     z.GetComponent<MeshFilter>().sharedMesh = EnemyModels.Mesh(kind);
                     z.localScale = Vector3.one * type.Size;
                     ZombieTarget.Fit(z, type);
@@ -414,6 +452,7 @@ namespace Redes.Views
                     VFXManager.Instance?.PlayHit(at + Vector3.up * 2f, Quaternion.identity);
                     _flash[i] = Time.time + EnemyAnimators.HitSeconds;
                 }
+                Life(i, at, type, hidden);
                 Material wanted = Motion.Paint(_flash[i] - Time.time);
                 if (shown.sharedMaterial != wanted) shown.sharedMaterial = wanted;
                 _health[i] = _match.ZombieHealth[i];

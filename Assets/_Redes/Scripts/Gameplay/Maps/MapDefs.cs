@@ -10,7 +10,11 @@ namespace Redes.Maps
     {
         public const string SessionKey = "map";
         public const int Count = 6;
-        public const float HalfX = 22f, HalfZ = 17f;   // mitad jugable de los mapas armados
+        /// <summary>MOBA y RTS usan mapas mucho mas grandes: todo lo armado para 22x17 se estira con esto.</summary>
+        public static float ScaleX => Core.MatchSetup.War ? 1.45f : 1f;
+        public static float ScaleZ => Core.MatchSetup.War ? 1.4f : 1f;
+        public static float HalfX => 22f * ScaleX;   // mitad jugable de los mapas armados
+        public static float HalfZ => 17f * ScaleZ;
 
         private static readonly string[] Names = { "CIUDAD", "ESTACIÓN", "DEPÓSITO", "FUNDICIÓN", "LAGO HELADO", "LAB LÁSER", "CAMINO RURAL" };
 

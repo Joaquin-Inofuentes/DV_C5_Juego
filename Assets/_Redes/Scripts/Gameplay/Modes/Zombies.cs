@@ -741,25 +741,31 @@ namespace Redes.Modes
             int tier = Tier;
             float r = Random.value;
             if (Versus) return r > 0.75f ? Enemies.Runner : Enemies.Walker;
-            bool allowSpecial = tier >= 2 && _match.Elapsed >= _nextSpecial && specialsAlive < 1 + Size / 2 && _stress < 60f;
-            if (allowSpecial && r < Mathf.Min(0.12f + tier * 0.04f, 0.5f))
+            bool allowSpecial = _match.Elapsed >= _nextSpecial && specialsAlive < 2 + Size / 2 && _stress < 75f;
+            if (allowSpecial && r < Mathf.Min(0.24f + tier * 0.05f, 0.6f))
             {
                 int picked = 0, seen = 0;
+                // Varias veces sale uno de los que atacan de lejos: escupen o atrapan y obligan a moverse.
+                bool ranged = Random.value < 0.4f;
                 for (int k = Enemies.Crawler + 1; k < Enemies.Count; k++)
                 {
                     Enemy e = Enemies.All[k];
-                    if (e.Boss || e.Tier > tier) continue;
+                    if (e.Boss || e.Tier > tier + 2) continue;
+                    if (ranged && e.Trait != Trait.Spit && e.Trait != Trait.Tongue && e.Trait != Trait.Lasso && e.Trait != Trait.Web) continue;
                     if (Random.Range(0, ++seen) == 0) picked = k;
                 }
                 if (picked != 0)
                 {
-                    _nextSpecial = _match.Elapsed + Mathf.Max(4f, 12f - tier);
+                    _nextSpecial = _match.Elapsed + Mathf.Max(2.5f, 8f - tier);
                     return picked;
                 }
             }
             if (tier >= 3 && r > 0.92f) return Enemies.Brute;
             if (tier >= 2 && r > 0.68f) return Enemies.Runner;
-            return r > 0.56f ? Enemies.Crawler : Enemies.Walker;
+            if (r > 0.56f) return Enemies.Crawler;
+            // La tropa comun tambien viene variada.
+            int form = Random.Range(0, 6);
+            return form < 2 ? Enemies.Walker : Enemies.Common + form - 2;
         }
 
         private bool Spawn(int specialsAlive)
@@ -938,9 +944,13 @@ namespace Redes.Modes
         /// <summary>Toques que hacen falta para sacarse un perro de encima.</summary>
         public const int MashNeeded = 8;
 
+        private readonly System.Collections.Generic.Dictionary<NetworkPlayer, float> _freeUntil = new System.Collections.Generic.Dictionary<NetworkPlayer, float>();
+
         private void Grab(int i, NetworkPlayer p)
         {
             if (p.HeldBy != 0) return;
+            // Recien soltado tiene un respiro: si no, lo encadenaban sin dejarlo jugar.
+            if (_freeUntil.TryGetValue(p, out float until) && _match.Elapsed < until) return;
             p.Escape = 0;
             p.HeldBy = i + 1;
             p.Pull = Vector3.zero;
@@ -954,7 +964,7 @@ namespace Redes.Modes
         {
             NetworkPlayer p = _victim[i];
             _victim[i] = null;
-            if (p != null && p.IsSpawned && p.HeldBy == i + 1) { p.HeldBy = 0; p.Pull = Vector3.zero; }
+            if (p != null && p.IsSpawned && p.HeldBy == i + 1) { p.HeldBy = 0; p.Pull = Vector3.zero; _freeUntil[p] = _match.Elapsed + 3.5f; }
             _stun[i] = _match.Elapsed + stun;
             _ready[i] = _match.Elapsed + stun + 4f;
         }
@@ -964,12 +974,13 @@ namespace Redes.Modes
             NetworkPlayer p = _victim[i];
             if (p == null || !p.IsSpawned || !p.Health.IsAlive || p.HeldBy != i + 1) { Release(i, 1f); return; }
             _heldFor[i] += _match.Runner.DeltaTime;
+            if (p.Escape >= MashNeeded) { Release(i, 2.5f); return; }   // se sacudio solo
             // Solo (o con la carta) se suelta despues de un rato; si no, hace falta un companero.
             bool alone = Standing <= 1;
             if (e.Trait == Trait.Bite)
             {
                 // El perro clava los dientes: no se puede caminar hasta sacudirselo (o hasta que se canse).
-                if (p.Escape >= MashNeeded || _heldFor[i] >= 10f) { Release(i, 2.5f); return; }
+                if (_heldFor[i] >= 10f) { Release(i, 2.5f); return; }
                 p.Pull = Vector3.zero;
                 _match.ZombieSpots.Set(i, Flat(p.transform.position + p.transform.forward * 0.8f));
                 if (time < _nextHit[i]) return;
@@ -979,15 +990,15 @@ namespace Redes.Modes
             }
             if (e.Trait == Trait.Lasso)
             {
-                // Atrapado por el lazo: cuatro segundos justos, arrastrado hacia el lazador.
-                if (_heldFor[i] >= 4f) { Release(i, 2f); return; }
+                // Atrapado por el lazo: hay que forcejear (si no, suelta a los nueve segundos), arrastrado hacia el lazador.
+                if (_heldFor[i] >= 9f) { Release(i, 2f); return; }
                 p.Pull = Flat(at - p.transform.position).magnitude > 2f ? Flat(at - p.transform.position).normalized * 2.2f : Vector3.zero;
                 if (time < _nextHit[i]) return;
                 _nextHit[i] = time + 1f;
                 Hurt(p, Mathf.Max(1, Blow(e) / 2), Vector3.up);
                 return;
             }
-            float free = Survivor.Has(p, Card.Escape) ? 2.5f : alone ? 4.5f : float.MaxValue;
+            float free = Survivor.Has(p, Card.Escape) ? 2.5f : alone ? 9f : float.MaxValue;
             if (_heldFor[i] >= free) { Release(i, 2.5f); return; }
 
             if (e.Trait == Trait.Tongue) p.Pull = Flat(at - p.transform.position).magnitude > 1.8f ? Flat(at - p.transform.position).normalized * 3f : Vector3.zero;
@@ -1253,15 +1264,14 @@ namespace Redes.Modes
             if (p.HeldBy < 0) return;   // lo tiene otro jugador: hay que golpearlo
             int i = p.HeldBy - 1;
             if (i < 0 || i >= Slots || _victim[i] != p) { p.HeldBy = 0; return; }
-            if (Enemies.All[_match.ZombieKinds[i]].Trait == Trait.Bite) p.Escape++;
-            else _heldFor[i] += 0.8f;
+            p.Escape++;
         }
 
         /// <summary>Disparar (o tocar) mientras un perro muerde tambien cuenta como sacudon.</summary>
         public void Mash(NetworkPlayer p)
         {
             int i = p.HeldBy - 1;
-            if (i >= 0 && i < Slots && _victim[i] == p && Enemies.All[_match.ZombieKinds[i]].Trait == Trait.Bite) p.Escape++;
+            if (i >= 0 && i < Slots && _victim[i] == p) p.Escape++;
         }
 
         // ---------------------------------------------------------------- dano

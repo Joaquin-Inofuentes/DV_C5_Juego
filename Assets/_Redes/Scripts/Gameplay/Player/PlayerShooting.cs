@@ -161,7 +161,7 @@ namespace Redes.Player
             int damage = Modes.War.Boost(_self.Team, weapon.Damage * (IsBoosted ? 2 : 1));
             if (Modes.Mods.Has(_self, Modes.Mod.Hollow)) damage = damage * 5 / 4;
             damage = Mathf.RoundToInt(damage * _self.Power);
-            int pierce = Modes.Mods.Has(_self, Modes.Mod.Pierce) ? 1 : 0;
+            int pierce = weapon.Pierce + (Modes.Mods.Has(_self, Modes.Mod.Pierce) ? 1 : 0);
             int owner = _self.Seat;
             var bullet = Runner.Spawn(_projectilePrefab, _muzzle.position, Quaternion.Euler(0f, angle, 0f) * aim, PlayerRef.None, (runner, obj) =>
             {

@@ -331,7 +331,7 @@ namespace Redes.Photon
             {
                 var kind = (PickupKind)match.PickupKinds[i];
                 if (kind == PickupKind.None || kind == PickupKind.Teleport) continue;
-                if (kind == PickupKind.Health ? !hurt : kind <= PickupKind.Triple && !unarmed) continue;
+                if (kind == PickupKind.Health ? !hurt : Weapon.IsGun(kind) && !unarmed) continue;
                 float d = (match.PickupSpots[i] - at).sqrMagnitude;
                 if (d >= best) continue;
                 best = d;

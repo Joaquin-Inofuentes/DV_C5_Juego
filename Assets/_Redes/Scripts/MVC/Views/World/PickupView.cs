@@ -123,6 +123,26 @@ namespace Redes.Views
                     kit.Box(Vector3.zero, new Vector3(0.3f, 0.34f, 0.9f), color).Box(new Vector3(0f, 0f, 0.65f), new Vector3(0.12f, 0.12f, 0.5f), dark)
                        .Box(new Vector3(0f, -0.35f, 0.05f), new Vector3(0.18f, 0.45f, 0.26f), dark).Box(new Vector3(0f, 0f, -0.6f), new Vector3(0.2f, 0.26f, 0.35f), dark);
                     break;
+                case PickupKind.Harpoon:
+                    kit.Box(new Vector3(0f, 0f, -0.15f), new Vector3(0.26f, 0.3f, 0.9f), color).Box(new Vector3(0f, 0.05f, 0.65f), new Vector3(0.07f, 0.07f, 1.1f), Color.white)
+                       .Box(new Vector3(0f, 0.05f, 1.2f), new Vector3(0.34f, 0.08f, 0.12f), Color.white).Box(new Vector3(0f, -0.28f, -0.2f), new Vector3(0.14f, 0.32f, 0.2f), dark);
+                    break;
+                case PickupKind.Ray:
+                    kit.Box(Vector3.zero, new Vector3(0.34f, 0.34f, 0.8f), dark);
+                    for (int i = 0; i < 3; i++) kit.Box(new Vector3(0f, 0f, 0.45f + i * 0.24f), new Vector3(0.5f - i * 0.1f, 0.5f - i * 0.1f, 0.09f), color);
+                    break;
+                case PickupKind.Claws:
+                    kit.Box(new Vector3(0f, 0f, -0.2f), new Vector3(0.55f, 0.22f, 0.45f), dark);
+                    for (int i = -1; i <= 1; i++) kit.Box(new Vector3(i * 0.2f, 0f, 0.42f), new Vector3(0.07f, 0.07f, 0.85f), color, i * 9f);
+                    break;
+                case PickupKind.Flame:
+                    kit.Box(Vector3.zero, new Vector3(0.24f, 0.24f, 1.1f), dark).Box(new Vector3(0f, 0f, 0.68f), new Vector3(0.36f, 0.36f, 0.24f), color)
+                       .Box(new Vector3(0f, -0.32f, -0.25f), new Vector3(0.4f, 0.4f, 0.5f), color);
+                    break;
+                case PickupKind.Minigun:
+                    kit.Box(new Vector3(0f, 0f, -0.3f), new Vector3(0.5f, 0.45f, 0.6f), color).Box(new Vector3(0.13f, 0f, 0.5f), new Vector3(0.11f, 0.11f, 1.1f), dark)
+                       .Box(new Vector3(-0.13f, 0f, 0.5f), new Vector3(0.11f, 0.11f, 1.1f), dark).Box(new Vector3(0f, 0.15f, 0.5f), new Vector3(0.11f, 0.11f, 1.1f), dark);
+                    break;
                 case PickupKind.Sniper:
                     kit.Box(new Vector3(0f, 0f, 0.55f), new Vector3(0.11f, 0.11f, 1.3f), dark).Box(new Vector3(0f, 0f, -0.25f), new Vector3(0.22f, 0.26f, 0.8f), color)
                        .Box(new Vector3(0f, 0.22f, -0.1f), new Vector3(0.14f, 0.14f, 0.55f), color);

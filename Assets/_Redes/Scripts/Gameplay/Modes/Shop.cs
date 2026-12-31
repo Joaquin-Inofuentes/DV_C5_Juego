@@ -45,7 +45,7 @@ namespace Redes.Modes
                 case Good.FireBottle: return "BOTELLA FUEGO";
                 case Good.Armor: return "BLINDAJE +25";
                 case Good.Gun: return "ARMA PESADA";
-                case Good.Defib: return "DESFIBRILAR";
+                case Good.Defib: return "REVIVIR";
                 case Good.Lure: return "CEBO SONORO";
                 default: return "DAÑO +25%";
             }

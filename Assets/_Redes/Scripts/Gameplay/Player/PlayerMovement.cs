@@ -96,7 +96,7 @@ namespace Redes.Player
             if (PlayerInputSource.TryGet(this, out NetworkInputData data))
             {
                 Vector3 dir = new Vector3(data.Move.x, 0, data.Move.y);
-                Vector3 moveVelocity = dir.normalized * (_moveSpeed * (IsBoosted ? BoostFactor : 1f) * _self.Haste);
+                Vector3 moveVelocity = dir.normalized * (_moveSpeed * (IsBoosted ? BoostFactor : 1f) * _self.Haste * (_self.Beast ? Balance.CombatRules.BeastFactor : 1f));
 
                 Vector3 wind = Vector3.zero;
                 var map = Maps.MapDirector.Instance;
@@ -107,6 +107,7 @@ namespace Redes.Player
                         var current = new Vector3(NetworkVelocity.x, 0f, NetworkVelocity.z);
                         moveVelocity = Vector3.MoveTowards(current, moveVelocity, IceGrip * Runner.DeltaTime);
                     }
+                    if (map.Traps != null) moveVelocity = map.Traps.Slow(transform.position, NetworkVelocity, moveVelocity, Runner.DeltaTime);
                     wind = map.Wind();
                     if (map.Weather != null) moveVelocity = map.Weather.Water(transform.position, moveVelocity);
                 }

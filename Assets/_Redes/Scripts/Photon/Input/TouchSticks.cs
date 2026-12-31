@@ -21,8 +21,6 @@ namespace Redes.Photon
         [DllImport("__Internal")] private static extern void TabletShowCommands(int visible);
         [DllImport("__Internal")] private static extern void TabletLabels(string spec);
         [DllImport("__Internal")] private static extern void TabletCommandState(int gold, int army);
-        [DllImport("__Internal")] private static extern void TabletBite(int slot, int left, int facing);
-        [DllImport("__Internal")] private static extern int TabletBiteTap(int slot);
 #else
         private static int TabletTouchActive() => 0;
         private static float TabletStick(int axis) => 0f;
@@ -32,8 +30,6 @@ namespace Redes.Photon
         private static void TabletShowCommands(int visible) { }
         private static void TabletLabels(string spec) { }
         private static void TabletCommandState(int gold, int army) { }
-        private static void TabletBite(int slot, int left, int facing) { }
-        private static int TabletBiteTap(int slot) => 0;
 #endif
         private const float FireThreshold = 0.3f;
         private const float FirePeriod = 0.24f;   // el disparo es por flanco: se pulsa mientras el stick esta sostenido
@@ -55,7 +51,7 @@ namespace Redes.Photon
             data.Buttons.Set(InputButton.Order, (bits & 4) != 0 || Input.GetKey(KeyCode.Alpha3));
             data.Buttons.Set(InputButton.Use, (bits & 8) != 0 || Input.GetKey(KeyCode.E));
             data.Buttons.Set(InputButton.Throw, (bits & 16) != 0 || Input.GetKey(KeyCode.Q));
-            data.Buttons.Set(InputButton.Shove, (bits & 32) != 0 || Input.GetKey(KeyCode.F) || Input.GetMouseButton(1) || BiteTapped(0));
+            data.Buttons.Set(InputButton.Shove, (bits & 32) != 0 || Input.GetKey(KeyCode.F) || Input.GetMouseButton(1) || EscapeTaps.Consume(0));
             data.Buttons.Set(InputButton.More, (bits & 128) != 0 || Input.GetKey(KeyCode.Alpha4));
             data.Buttons.Set(InputButton.Ready, (bits & 256) != 0 || Input.GetKey(KeyCode.Alpha5));
             // El teletransporte del teclado (Espacio) lo pone LocalInputReader: aqui solo se suma el boton tactil.
@@ -73,11 +69,6 @@ namespace Redes.Photon
 
         /// <summary>Para apagar los botones de compra que no alcanzan.</summary>
         public static void CommandState(int gold, int army) => TabletCommandState(gold, army);
-
-        /// <summary>Pantalla del perro mordiendo. left: toques que faltan (-1 la cierra).</summary>
-        public static void Bite(int slot, int left) => TabletBite(slot, left, Mathf.RoundToInt(SplitScreen.Split ? SplitScreen.Facing(slot) : 0f));
-
-        private static bool BiteTapped(int slot) => TabletBiteTap(slot) != 0;
 
         public static NetworkInputData Read()
         {
@@ -126,7 +117,7 @@ namespace Redes.Photon
             data.Buttons.Set(InputButton.Trigger, fireKey || aim.magnitude > FireThreshold);
             data.Buttons.Set(InputButton.Fire, (fireKey || aim.magnitude > FireThreshold) && Mathf.Repeat(Time.unscaledTime, FirePeriod) < FirePeriod * 0.5f);
             if (slot == 0) Commands(ref data);
-            else data.Buttons.Set(InputButton.Shove, BiteTapped(1));
+            else data.Buttons.Set(InputButton.Shove, EscapeTaps.Consume(1));
             return data;
         }
 

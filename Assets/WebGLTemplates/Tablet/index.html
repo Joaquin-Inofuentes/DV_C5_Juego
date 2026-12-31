@@ -48,15 +48,6 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 #cmd button.txt{width:104px}
 #cmd button{width:72px;padding:4px;font-size:13px;line-height:1.1;white-space:pre-line;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #cmd svg,#cmd small{pointer-events:none}
-.bite{position:fixed;top:0;height:100%;z-index:30;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle,rgba(120,0,0,.25),rgba(90,0,0,.85));touch-action:none;animation:biteflash .22s steps(2) infinite}
-.bite .turn{display:flex;flex-direction:column;align-items:center;gap:2vmin}
-.bite img{width:min(70vmin,520px);animation:bitejerk .31s linear infinite;pointer-events:none}
-.bite button{font:900 7vmin system-ui,sans-serif;color:#fff;background:#e11;border:1vmin solid #fff;border-radius:6vmin;padding:2vmin 7vmin;box-shadow:0 0 4vmin #ff0;animation:bitebeat .28s infinite alternate}
-.bite button small{display:block;font-size:3.4vmin}
-.bite p{color:#fff;font:700 3.4vmin system-ui,sans-serif;text-shadow:0 0 1vmin #000;margin:0;text-align:center}
-@keyframes bitejerk{0%{transform:translate(0,0) rotate(0)}15%{transform:translate(-4vmin,2vmin) rotate(-7deg)}35%{transform:translate(3vmin,-3vmin) rotate(5deg)}55%{transform:translate(-2vmin,-1vmin) rotate(-3deg)}75%{transform:translate(4vmin,2vmin) rotate(8deg)}100%{transform:translate(0,0) rotate(0)}}
-@keyframes bitebeat{to{transform:scale(1.12)}}
-@keyframes biteflash{to{filter:brightness(1.35)}}
 #rot{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;background:#10151f;color:#fff;font:700 22px sans-serif;text-align:center;padding-top:40vh}
 @media (orientation:portrait){.touch #rot{display:block}}
 /* Pantallas bajas: atras y opciones en columna para no tapar los botones del juego. */
@@ -253,6 +244,15 @@ addEventListener('popstate', function () { guard(); back(); });
 addEventListener('keydown', function (e) { if (e.key === 'Escape') back(); });
 document.getElementById('back').onclick = back;
 document.getElementById('opts').onclick = function () { if (menu.classList.contains('open')) closeMenu(); else openMenu(); };
+// Silencio total (tambien lo usa el boton de la pantalla de inicio) y queda recordado.
+function setSound(on) {
+  muted = !on; window.soundOff = muted;
+  menu.querySelector('[data-do="sound"]').textContent = 'SONIDO: ' + (muted ? 'NO' : 'SÍ');
+  try { localStorage.setItem('soundOff', muted ? '1' : ''); } catch (e) {}
+  // Se baja la salida en vez de suspender el contexto: suspendido, Unity guarda cada sonido hasta que vuelva y no libera sus voces.
+  buses.forEach(function (b, c) { b.out.gain.setTargetAtTime(muted ? 0 : LEVEL, c.currentTime, 0.03); });
+}
+try { if (localStorage.getItem('soundOff')) setSound(false); } catch (e) {}
 // La musica se apaga aparte de los efectos y queda recordada.
 function setMusic(off) {
   window.musicOff = off; document.getElementById('music').textContent = 'MÚSICA: ' + (off ? 'NO' : 'SÍ');
@@ -262,13 +262,7 @@ try { setMusic(!!localStorage.getItem('musicOff')); } catch (e) {}
 function option(change) { if (window.unity && window.unityNav) window.unity.SendMessage('[Nav]', 'Option', change); }
 menu.addEventListener('click', function (e) {
   var what = e.target.getAttribute('data-do'); if (!what) return;
-  if (what === 'sound') {
-    muted = !muted; e.target.textContent = 'SONIDO: ' + (muted ? 'NO' : 'SÍ');
-    option('sonido:' + (muted ? 'no' : 'si'));
-    // Se baja la salida en vez de suspender el contexto: suspendido, Unity guarda cada sonido hasta que vuelva y no libera sus voces.
-    buses.forEach(function (b, c) { b.out.gain.setTargetAtTime(muted ? 0 : LEVEL, c.currentTime, 0.03); });
-    return;
-  }
+  if (what === 'sound') { setSound(muted); option('sonido:' + (muted ? 'no' : 'si')); return; }
   if (what === 'music') { setMusic(!window.musicOff); option('musica:' + (window.musicOff ? 'no' : 'si')); return; }
   closeMenu();
   if (what === 'main') { if (window.unity && window.unityNav) window.unity.SendMessage('[Nav]', 'ToMenu'); else location.reload(); }
@@ -334,27 +328,6 @@ window.commandState = function (gold, army) {
   if (b.length < 2) return;
   b[0].className = gold < 50 || army >= 12 ? 'off' : '';
   b[1].className = gold < 140 || army >= 12 ? 'off' : '';
-};
-
-// ---- perro mordiendo: pantalla vibrante con boton para soltarse ----
-var bites = [null, null], biteTaps = [0, 0], biteSent = [0, 0];
-// Entre toque y toque se devuelve un 0: el juego cuenta pulsaciones, no botones mantenidos (aun con pocos cuadros).
-window.tabletBiteTap = function (slot) { if (biteSent[slot] || !biteTaps[slot]) { biteSent[slot] = 0; return 0; } biteTaps[slot]--; return (biteSent[slot] = 1); };
-window.tabletBite = function (slot, left, facing) {
-  var el = bites[slot];
-  if (left < 0) { if (el) el.remove(); bites[slot] = null; biteTaps[slot] = 0; return; }
-  if (!el) {
-    el = bites[slot] = document.createElement('div');
-    el.className = 'bite';
-    el.innerHTML = '<div class="turn"><img src="bite.png" alt="Un perro te muerde el brazo"><button>¡SOLTATE!<small></small></button><p>Un aliado también te salva si le dispara al perro</p></div>';
-    el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); biteTaps[slot] = Math.min(8, biteTaps[slot] + 1); });
-    document.body.appendChild(el);
-  }
-  var split = facing !== 0;
-  el.style.left = split && slot === 1 ? '50%' : '0';
-  el.style.width = split ? '50%' : '100%';
-  el.firstChild.style.transform = 'rotate(' + (-facing) + 'deg)';
-  el.querySelector('small').textContent = 'toca rápido · faltan ' + left;
 };
 
 // ---- Unity ----
