@@ -39,11 +39,9 @@ async function record([name, mode, query, warm, seconds, table]) {
     await page.addStyleTag({ content: '#nav,#back,#opts,#cmd,#move,#fire,#msg,#rot,#menu{display:none!important}' })
     if (!table) await page.setViewportSize({ width: 720, height: 1280 })
     await page.waitForTimeout(warm * 1000)
-    if (table) { for (let i = 0; i < 200 && !log.some(l => /moved the match to Finished/.test(l)); i++) await page.waitForTimeout(500) }
+    if (table) { for (let i = 0; i < 200 && !log.some(l => /moved the match to Finished/.test(l)); i++) await page.waitForTimeout(100) }
     const dir = path.join(OUT, name); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true })
     await page.evaluate(() => window.__manual()); await page.waitForTimeout(300)
-    // La tabla aparece 1,2 s despues del final: se avanza hasta justo antes para grabar su animacion.
-    if (table) for (let i = 0; i < 33; i++) { await page.evaluate(() => window.__step(1000 / 30)); await page.waitForTimeout(60) }
     const cdp = await page.context().newCDPSession(page)
     for (let i = 0; i < seconds * 30; i++) {
       await page.evaluate(() => window.__step(1000 / 30))

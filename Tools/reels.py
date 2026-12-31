@@ -11,7 +11,7 @@ BG, ORANGE, WHITE, YELLOW, RED, BLUE = (11, 15, 24), (255, 138, 28), (255, 255, 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = os.path.join(ROOT, 'Assets/_Redes/Art/Fonts/ScienceGothic-ExtraBold.ttf')
 URL = 'mmojoaco.itch.io/arena-duel'
-_fonts, _labels, _files = {}, {}, {}
+_fonts, _labels, _files, _plain = {}, {}, {}, {}
 
 
 def font(size):
@@ -66,6 +66,17 @@ def text(base, message, size, y, t, color=WHITE):
         paste(base, label(message, size, color), W / 2, y, k)
 
 
+TABLE = (6, 108)   # cuadros de la toma 'tabla' en los que se ve la tabla
+# Tomas con pantalla de juego: (acercamiento, altura del centro) para llenar el cuadro con la accion.
+FOCUS = {'j_equipos': (1.9, 0.43), 'j_horda': (2.1, 0.36), 'j_moba': (1.4, 0.55), 'j_rts': (1.45, 0.50)}
+
+
+def plain(path):
+    if path not in _plain:
+        _plain[path] = np.asarray(Image.open(path).convert('L').resize((90, 160)), float).std() < 14
+    return _plain[path]
+
+
 def shot(name, t, zoom=1.0):
     """Cuadro t (segundos) de una toma, recortado a 9:16 con zoom desde el centro."""
     if name not in _files:
@@ -73,16 +84,24 @@ def shot(name, t, zoom=1.0):
     files = _files[name]
     if not files:
         raise SystemExit('falta la toma ' + name)
-    im = Image.open(files[min(len(files) - 1, max(0, int(t * FPS)))]).convert('RGB')
+    i = min(len(files) - 1, max(0, int(t * FPS)))
+    if name == 'tabla':   # fuera de estos cuadros todavia no salio o ya empezo la siguiente
+        i = min(TABLE[1], max(TABLE[0], i))
+    else:   # un destello o la camara dentro de un objeto deja el cuadro liso: se repite el anterior
+        while i > 0 and plain(files[i]):
+            i -= 1
+    im = Image.open(files[i]).convert('RGB')
     if name == 'tabla':   # apaisada: entera, sobre su propio fondo
         canvas = Image.new('RGB', (W, H), BG)
+        im = im.crop((int(im.width * 0.045), 0, int(im.width * 0.70), int(im.height * 0.63)))   # nombre, puntos y nivel
         small = im.resize((W, int(W * im.height / im.width)), Image.LANCZOS)
         canvas.paste(small, (0, (H - small.height) // 2))
         return canvas
     ratio = W / H
     cw, ch = (int(im.height * ratio), im.height) if im.width / im.height > ratio else (im.width, int(im.width / ratio))
-    cw, ch = int(cw / zoom), int(ch / zoom)
-    x, y = (im.width - cw) // 2, (im.height - ch) // 2
+    closer, cy = FOCUS.get(name, (1.0, 0.5))
+    cw, ch = int(cw / (zoom * closer)), int(ch / (zoom * closer))
+    x, y = (im.width - cw) // 2, int(min(im.height - ch, max(0, im.height * cy - ch / 2)))
     im = im.resize((W, H), Image.BILINEAR, box=(x, y, x + cw, y + ch))
     return ImageEnhance.Color(im).enhance(1.15)
 
@@ -209,7 +228,7 @@ def reel1():
     beat = 60 / 140
     # (duracion, toma, desde, arriba, abajo)
     plan = [(beat * 4, 'zombie', 0.5, '¿CREES QUE', 'AGUANTAS?'),
-            (beat * 2, 'orbita', 0.3, '9 MODOS', ''), (beat * 2, 'cerca', 0.5, '', 'EQUIPOS'),
+            (beat * 2, 'orbita', 0.3, '9 MODOS', ''), (beat * 2, 'cerca', 3.2, '', 'EQUIPOS'),
             (beat * 2, 'bandera', 0.3, '', 'BANDERAS'), (beat * 2, 'escolta', 0.3, '', 'ESCOLTA'),
             (beat * 2, 'solo', 0.3, '', 'TODOS CONTRA TODOS'), (beat * 2, 'moba', 0.3, '', 'CARRILES'),
             (beat * 3, 'rts', 0.5, '', 'ESTRATEGIA'), (beat * 2, 'versus', 0.3, '', 'VERSUS'),
@@ -248,9 +267,12 @@ def reel2():
         i, local = cuts(t, plan)
         d, name, start = plan[i]
         base = shot(name, start + local, 1.0 + 0.1 * max(0, 1 - local * 3))
+        if name == 'j_horda':   # franjas que tapan los carteles del juego cortados por el acercamiento
+            stripe(base, 102, 204, BG, 255)
+            stripe(base, 1835, 170, BG, 255)
         for a, b, top, bottom in captions:
             if a <= t < b:
-                stripe(base, 330, 250, (10, 12, 20), 150)
+                stripe(base, 330, 250, (10, 12, 20), 215)
                 text(base, top, 82, 275, t - a)
                 text(base, bottom, 96, 390, t - a - 0.12, YELLOW)
         # barra de peligro que se va llenando
@@ -265,18 +287,18 @@ def reel2():
 
 # ---------- 3: cinco cosas ----------
 def reel3():
-    plan = [(2.6, 'cerca', 0.5, 0, 'COSAS QUE VAS A', 'QUERER PROBAR'),
+    plan = [(2.6, 'horda', 1.5, 0, 'COSAS QUE VAS A', 'QUERER PROBAR'),
             (4.0, 'j_equipos', 1.0, 1, 'AZUL O ROJO', 'ELIGE TU BANDO'),
             (3.6, 'orbita', 0.2, 2, 'RACHAS', '5 BAJAS = MÁS RÁPIDO'),
             (4.0, 'j_moba', 0.5, 3, 'ROMPE TORRES', 'Y DESTRUYE LA BASE'),
             (4.0, 'j_rts', 0.5, 4, 'COMPRA TROPAS', 'Y COMANDA'),
-            (5.6, 'tabla', 0.0, 5, 'SUBE DE NIVEL', 'PARTIDA A PARTIDA')]
+            (4.6, 'tabla', 0.2, 5, 'SUBE DE NIVEL', 'PARTIDA A PARTIDA')]
     body = sum(p[0] for p in plan)
     total = body + 4.0
 
     def frame(t):
         if t >= body:
-            return flash(end_card(t - body, '¿CUÁL ES TU FAVORITA?', 'cerca'), t - body, BLUE)
+            return flash(end_card(t - body, '¿CUÁL ES TU FAVORITA?', 'horda'), t - body, BLUE)
         i, local = cuts(t, plan)
         d, name, start, number, top, bottom = plan[i]
         base = shot(name, start + local, 1.0 + 0.1 * max(0, 1 - local * 3))
@@ -287,7 +309,7 @@ def reel3():
             text(base, bottom, 96, 1160, local - 0.3, YELLOW)
         else:
             if name != 'tabla':
-                stripe(base, 390, 340, (10, 12, 20), 150)
+                stripe(base, 390, 340, (10, 12, 20), 225)
             text(base, '#%d' % number, 150, 290 if name != 'tabla' else 300, local, ORANGE)
             text(base, top, 92, 440 if name != 'tabla' else 480, local - 0.1)
             text(base, bottom, 76, 540 if name != 'tabla' else 1500, local - 0.2, YELLOW)
