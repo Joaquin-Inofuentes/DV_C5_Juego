@@ -65,7 +65,7 @@ story = [Spacer(1, 3 * cm), Paragraph('ARENA DUEL', TITLE), Paragraph('Informe c
          shot('teams', 0.5, 17), Spacer(1, 0.8 * cm)]
 if link:
     story.append(Paragraph(f'Jugar: <a href="{link}" color="#d96a10">{link}</a>', CENTER))
-story += [Paragraph('Código: github.com/Joaquin-Inofuentes/DV_C5_Juego, rama webgl-tablet', CENTER), PageBreak()]
+story += [Paragraph('Código: github.com/Joaquin-Inofuentes/DV_C5_Juego, rama main', CENTER), PageBreak()]
 
 story += [Paragraph('1. Qué tiene el juego', H1),
           Paragraph('Juego de red hecho en Unity 2022.3 con Photon Fusion 2, compilado para navegador (WebGL1). Se juega en PC, en celular o tablet con dos sticks táctiles, en línea o en pantalla partida. '
@@ -159,7 +159,7 @@ story += [Paragraph('7. Publicación y auditoría de pantallas', H1),
                     'reloj visible en las escenas, marcadores poco claros y textos borrosos en los menús del celular. El recorrido se repitió después de corregir.', P),
           Spacer(1, 6),
           Paragraph('Una segunda auditoría encontró detalles de legibilidad (ayuda y marcador sin fondo, textos chicos, sala de espera), también corregidos, y el modo en línea se volvió a probar en PC y celular. '
-                    'Desde ahora cada push de la rama webgl-tablet sube a itch.io la última compilación de la PC.', P),
+                    'Desde ahora cada push de la rama main sube a itch.io la última compilación de la PC.', P),
           Spacer(1, 6),
           Paragraph('Queda pendiente: menús y marcadores siguen en inglés y la historia en español; no se probó en un celular real la nitidez de los menús.', P)]
 
