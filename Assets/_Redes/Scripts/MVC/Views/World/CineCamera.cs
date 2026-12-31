@@ -17,6 +17,8 @@ namespace Redes.Views
     public class CineCamera : MonoBehaviour
     {
         private int _shot;
+        private float _far = 1f, _tilt;   // -cinelejos=1.8 aleja la camara y la sube hasta ver por encima de las paredes
+        private Vector3 _eye;
         private float _start = -1f, _nextSweep;
         private Vector3 _focus, _way = Vector3.forward;
         private bool _placed;
@@ -28,7 +30,9 @@ namespace Redes.Views
             if (!int.TryParse(RedesLog.ReadArgument("-cine"), out int shot)) return;
             var go = new GameObject("[Cine]");
             DontDestroyOnLoad(go);
-            go.AddComponent<CineCamera>()._shot = shot;
+            var cine = go.AddComponent<CineCamera>();
+            cine._shot = shot;
+            if (float.TryParse(RedesLog.ReadArgument("-cinelejos"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float far)) cine._far = far;
         }
 
         private static void Count(Vector3 spot, Vector3 hero, ref Vector3 sum, ref int count)
@@ -120,6 +124,28 @@ namespace Redes.Views
             }
             // En vertical entra menos a lo ancho: la camara se aleja.
             if (camera.aspect < 1f && _shot < 5 && _shot != 7) eye = look + (eye - look) * 1.45f;
+            if (_far > 1f)
+            {
+                Vector3 back = (eye - look) * _far;
+                float length = back.magnitude, lift = 42f;
+                Vector3 flat = Vector3.ProjectOnPlane(back, Vector3.up).normalized;
+                // Si algo tapa, se mira mas desde arriba en vez de acercarse.
+                for (; lift < 78f; lift += 6f)
+                {
+                    Vector3 way = Quaternion.AngleAxis(lift, Vector3.Cross(flat, Vector3.up)) * flat;
+                    bool blocked = Physics.Raycast(look, way, out RaycastHit wall, length, ~0, QueryTriggerInteraction.Ignore) && wall.collider.GetComponentInParent<NetworkPlayer>() == null;
+                    if (!blocked) break;
+                }
+                _tilt = _tilt <= 0f ? lift : Mathf.Lerp(_tilt, lift, 1f - Mathf.Exp(-2f * Time.deltaTime));
+                eye = look + Quaternion.AngleAxis(_tilt, Vector3.Cross(flat, Vector3.up)) * flat * length;
+                _eye = _eye == Vector3.zero ? eye : Vector3.Lerp(_eye, eye, 1f - Mathf.Exp(-6f * Time.deltaTime));
+                camera.orthographic = false;
+                camera.fieldOfView = fov;
+                camera.farClipPlane = 160f;
+                camera.transform.position = _eye + CameraShake.Offset * 0.6f;
+                camera.transform.LookAt(look);
+                return;
+            }
             // Que una pared no tape la toma.
             Vector3 from = look, to = eye - from;
             if (Physics.Raycast(from, to.normalized, out RaycastHit hit, to.magnitude, ~0, QueryTriggerInteraction.Ignore) && hit.distance > 1.5f && hit.collider.GetComponentInParent<NetworkPlayer>() == null)
