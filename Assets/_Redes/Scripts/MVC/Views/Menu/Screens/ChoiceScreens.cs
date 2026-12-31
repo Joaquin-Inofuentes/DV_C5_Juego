@@ -67,7 +67,8 @@ namespace Redes.Views.Screens
         {
             UiKit.TextButton(panel, "CREAR SALA NUEVA", true, new Vector2(-210f, -90f), new Vector2(390f, 130f), 30, menu.CreateRoom);
             UiKit.TextButton(panel, "UNIRSE A UNA SALA", false, new Vector2(210f, -90f), new Vector2(390f, 130f), 30, menu.BrowseRooms);
-            UiKit.Label(panel, "Te vas a presentar como: " + DeviceName.Value, 21, new Vector2(0f, -205f), new Vector2(900f, 34f), UiKit.Soft);
+            UiKit.TextButton(panel, "Recibir invitaciones: " + (SocialController.AllowInvites ? "SÍ" : "NO"), false, new Vector2(0f, -200f), new Vector2(420f, 56f), 22,
+                () => { SocialController.AllowInvites = !SocialController.AllowInvites; menu.Render(); });
         }
     }
 }

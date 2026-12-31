@@ -276,6 +276,25 @@ async function campaignLevels() {
     });
   }
 
+  // Invitacion en vivo con Photon de verdad: la presencia va por Unity (entorno de pruebas, aislada con ?sala=).
+  await scenario('invitacion', async () => {
+    const host = await player('anfitrion', '&nube=pruebas');
+    const guest = await player('invitado', '&nube=pruebas');
+    await createRoom(host);
+    check('invitacion: se crea la sala', await until(host, /Phase -> WaitingForPlayers/, 45));
+    await sleep(8000);
+    await shot(host, 'invitacion_lista');
+    await click(host, 1112, 186, 7000);    // INVITAR, primera fila
+    await shot(guest, 'invitacion_aviso');
+    await click(guest, 954, 114, 3000);    // ACEPTAR
+    check('invitacion: el invitado entra a la sala', await until(host, /Player .* joined \(server=True/, 30, 2));
+    await sleep(6000);
+    await shot(host, 'invitacion_adentro');
+    await click(host, 1036, 660, 2500);    // SIGUIENTE: elegir modo y mapa
+    await startMatch(host);
+    check('invitacion: arranca para el invitado', await until(guest, /Phase -> Playing/, 60));
+  });
+
   await scenario('revancha', async () => {
     const { host, guest, joined } = await room('&auto=1');
     check('revancha: el invitado entra', joined);

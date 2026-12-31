@@ -42,7 +42,7 @@ namespace Redes.Core
             if (name == null) return "";
             var clean = new System.Text.StringBuilder();
             foreach (char c in name)
-                if (!char.IsControl(c) && !char.IsSurrogate(c) && c != '<' && c != '>' && c != '#') clean.Append(c);
+                if (!char.IsControl(c) && !char.IsSurrogate(c) && c != '<' && c != '>' && c != '#' && c != '|' && c != ';' && c != ',') clean.Append(c);
             string result = clean.ToString().Trim();
             return result.Length > MaxNameLength ? result.Substring(0, MaxNameLength).Trim() : result;
         }

@@ -41,7 +41,10 @@ namespace Redes.Controllers
         public bool JoinedWhileConfiguring => _joined?.Configuring ?? false;
         public MenuStep Step => _model.Step;
         public bool CanGoBack => _model.CanGoBack || _model.Step == MenuStep.Waiting || Hosting;
-        private bool Hosting => _style == Style.Room && _model.Step == MenuStep.Mode;
+        private bool Hosting => _style == Style.Room && _model.Step == (Social != null ? MenuStep.Room : MenuStep.Mode);
+        private static SocialController Social => SocialController.Instance;
+        // ?sinfoton=1: la sala se simula (para probar y filmar las invitaciones donde Photon no conecta).
+        private static bool NoPhoton => RedesLog.ReadArgument("-sinfoton") != null;
 
         public static MenuController Attach(GameFlowController flow)
         {
@@ -55,6 +58,7 @@ namespace Redes.Controllers
                 // Las pruebas automaticas y el que ya eligio color por la direccion van directo al inicio.
                 _instance._colorChosen = RedesLog.HasArgument("-verbose") || RedesLog.ReadArgument("-color") != null;
             }
+            SocialController.Attach(flow);
             _instance.Bind(flow);
             return _instance;
         }
@@ -91,10 +95,12 @@ namespace Redes.Controllers
             switch (phase)
             {
                 case GamePhase.MainMenu:
-                    if (_model.Step == MenuStep.None || _model.Step == MenuStep.Waiting || _model.Step == MenuStep.Rooms) _model.Reset(_colorChosen ? MenuStep.Home : MenuStep.Color);
+                    if (_model.Step == MenuStep.None || _model.Step == MenuStep.Waiting || _model.Step == MenuStep.Room) Social?.LeaveRoom();
+                    if (_model.Step == MenuStep.None || _model.Step == MenuStep.Waiting || _model.Step == MenuStep.Room || _model.Step == MenuStep.Rooms) _model.Reset(_colorChosen ? MenuStep.Home : MenuStep.Color);
                     Show(true);
                     break;
                 case GamePhase.Lobby:
+                    if (_model.Step == MenuStep.Room || _model.Step == MenuStep.Waiting) Social?.LeaveRoom();
                     if (_model.Step != MenuStep.Rooms) _model.Reset(MenuStep.Rooms, MenuStep.Home, MenuStep.Play, MenuStep.Online);
                     Show(true);
                     break;
@@ -102,7 +108,8 @@ namespace Redes.Controllers
                     if (service != null && service.IsHost && !service.Configured)
                     {
                         _style = Style.Room;
-                        _model.Reset(MenuStep.Mode);
+                        if (Social != null) Social.OpenRoom(service.Runner.SessionInfo.Name);
+                        _model.Reset(Social != null ? MenuStep.Room : MenuStep.Mode);
                         Show(true);
                     }
                     else if (service != null && !service.IsHost)
@@ -157,7 +164,33 @@ namespace Redes.Controllers
         public void Solo() { _style = Style.Solo; _model.Go(MenuStep.Mode); }
         public void Split() { _style = Style.Split; _model.Go(MenuStep.Mode); }
 
-        public void CreateRoom() { _style = Style.Room; _flow.CreateRoom(); }
+        public void CreateRoom()
+        {
+            _style = Style.Room;
+            if (NoPhoton && Social != null)
+            {
+                Social.OpenRoom(PlayerName.Current + "#" + Random.Range(1000, 10000));
+                _model.Reset(MenuStep.Room);
+                return;
+            }
+            _flow.CreateRoom();
+        }
+
+        /// <summary>Invitacion aceptada y confirmada por el dueno: entrar a su sala.</summary>
+        public static void JoinInvite(RoomInfo room)
+        {
+            if (_instance == null) return;
+            _instance._view.SetVisible(true);
+            // Si el color ya lo usa alguien de la sala, se pide otro antes de entrar (igual que entrando a mano).
+            if ((room.TakenColors & (1 << Hues.Saved)) != 0)
+            {
+                _instance._pendingRoom = room;
+                _instance._model.Reset(MenuStep.Color, MenuStep.Home);
+                _instance.Refuse();
+                return;
+            }
+            _instance.Enter(room);
+        }
         public void BrowseRooms() { Status = "Buscando salas..."; _flow.OpenLobby(); }
 
         public void Join(RoomInfo room)
@@ -185,11 +218,13 @@ namespace Redes.Controllers
         {
             _joined = room;
             if (Demo) { _model.Go(MenuStep.Waiting); return; }
+            Social?.Joined(room.Session);
+            if (NoPhoton) { _view.SetVisible(true); _model.Reset(MenuStep.Waiting); return; }
             _flow.JoinRoom(room);
         }
 
         public void ChooseMode(Mode mode) { MatchSetup.Selected = mode; Render(); }
-        public void Next() { _teamRoom = null; _model.Go(_style != Style.Split && MatchSetup.HasSides(MatchSetup.Selected) ? MenuStep.Team : MenuStep.Setup); }
+        public void Next() { _teamRoom = null; if (_model.Step == MenuStep.Room) { _model.Go(MenuStep.Mode); return; } _model.Go(_style != Style.Split && MatchSetup.HasSides(MatchSetup.Selected) ? MenuStep.Team : MenuStep.Setup); }
 
         public void StartMatch()
         {
@@ -201,7 +236,7 @@ namespace Redes.Controllers
                 if (MapDefs.Random) MapDefs.Selected = MapHistory.Pick(maps);
                 MapHistory.Played(MapDefs.Selected, maps);
             }
-            if (_style == Style.Room) { _view.SetVisible(false); _model.Reset(MenuStep.None); _flow.LaunchRoom(); }
+            if (_style == Style.Room) { Social?.CloseRoom(); _view.SetVisible(false); _model.Reset(MenuStep.None); _flow.LaunchRoom(); }
             else if (_style == Style.Split) _flow.StartSplit();
             else _flow.StartBot();
         }
@@ -210,7 +245,7 @@ namespace Redes.Controllers
         {
             var phase = _flow.Phase;
             // Salir de la sala de espera, o dejar la sala que se estaba armando.
-            if ((_model.Step == MenuStep.Waiting && !Demo) || Hosting) { _model.Reset(MenuStep.Home); _flow.TriggerReturnToLobby(); return; }
+            if ((_model.Step == MenuStep.Waiting && !Demo) || Hosting) { Social?.LeaveRoom(); _model.Reset(MenuStep.Home); if (!NoPhoton) _flow.TriggerReturnToLobby(); return; }
             if (_model.Step == MenuStep.Color) _pendingRoom = null;
             _model.Back();
             if (phase == GamePhase.Lobby && _model.Step != MenuStep.Rooms && _model.Step != MenuStep.Color && _model.Step != MenuStep.Team) _flow.BackToMainMenu();

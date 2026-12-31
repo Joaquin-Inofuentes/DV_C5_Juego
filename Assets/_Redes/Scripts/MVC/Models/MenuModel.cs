@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Redes.Models
 {
-    public enum MenuStep { None, Color, Home, Play, Online, Rooms, Mode, Team, Setup, Waiting }
+    public enum MenuStep { None, Color, Home, Play, Online, Rooms, Mode, Team, Setup, Waiting, Room }
 
     /// <summary>En que pantalla del menu se esta y por donde se llego (para volver atras).</summary>
     public class MenuModel
