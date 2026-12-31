@@ -20,6 +20,7 @@ namespace Redes.Views.Screens
             UiKit.TextButton(panel, "JUGAR", true, new Vector2(-190f, -90f), new Vector2(340f, 110f), 44, menu.Play);
             var chip = UiKit.Button(panel, Hues.Of(Hues.Saved), new Vector2(400f, 250f), new Vector2(150f, 52f), menu.ChangeColor, "ChangeColor");
             UiKit.Label(chip.transform, "COLOR", 20, Vector2.zero, new Vector2(150f, 40f), Hues.Saved == 1 || Hues.Saved == 2 || Hues.Saved == 4 ? Color.white : Color.black);
+            ConsentView.Build(panel, menu);
         }
     }
 

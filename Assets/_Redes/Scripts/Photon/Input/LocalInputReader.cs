@@ -1,4 +1,5 @@
 using System;
+using Redes.Core;
 using UnityEngine;
 
 namespace Redes.Photon
@@ -12,6 +13,13 @@ namespace Redes.Photon
         public static Func<NetworkInputData> Override { get; set; }
 
         public static NetworkInputData Read()
+        {
+            NetworkInputData data = Sample();
+            GameBus.Emit(new InputSampled(0, data.Buttons.Bits, TouchSticks.Active));
+            return data;
+        }
+
+        private static NetworkInputData Sample()
         {
             if (Override != null) return Override();
             if (TouchSticks.Active) return TouchSticks.Read();

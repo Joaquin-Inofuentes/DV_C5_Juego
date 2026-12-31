@@ -63,7 +63,12 @@ namespace Redes.Controllers
         public static void Refresh() { if (_instance != null) _instance.Render(); }
 
         public void EditName() => NameEditor.Open(PlayerName.Current);
-        public void RandomName() { PlayerName.Set(PlayerName.Other(PlayerName.Current)); Render(); }
+        public void RandomName()
+        {
+            PlayerName.Set(PlayerName.Other(PlayerName.Current));
+            GameBus.Emit(new OptionChanged("nombre", "al azar"));
+            Render();
+        }
 
         public static bool TryBack()
         {
@@ -120,13 +125,19 @@ namespace Redes.Controllers
             if (visible) Render();
         }
 
-        public void Render() { if (_view.Visible) _view.Render(_model.Step); }
+        public void Render()
+        {
+            if (!_view.Visible) return;
+            _view.Render(_model.Step);
+            GameBus.Emit(new ScreenShown(_model.Step.ToString()));
+        }
 
         // ---- lo que se toca ----
         public void PickColor(int hue)
         {
             if ((TakenColors & (1 << hue)) != 0) { Refuse(); return; }
             Hues.Saved = hue;
+            GameBus.Emit(new OptionChanged("color", hue.ToString()));
             _colorChosen = true;
             if (_pendingRoom is { } room) { _pendingRoom = null; Enter(room); }
             else _model.Reset(MenuStep.Home);
@@ -136,7 +147,11 @@ namespace Redes.Controllers
         private void Refuse() { _view.Flash("¡Color ocupado! Elige otro"); UiSounds.Fail(); }
 
         public void ChangeColor() => _model.Go(MenuStep.Color);
-        public void Credits() => TouchSticks.Credits();
+        public void Credits()
+        {
+            GameBus.Emit(new ScreenShown("creditos"));
+            TouchSticks.Credits();
+        }
         public void Play() => _model.Go(MenuStep.Play);
         public void Online() => _model.Go(MenuStep.Online);
         public void Solo() { _style = Style.Solo; _model.Go(MenuStep.Mode); }
@@ -178,6 +193,7 @@ namespace Redes.Controllers
 
         public void StartMatch()
         {
+            GameBus.Emit(new ModeChosen(MatchSetup.Selected, _style == Style.Room ? "online" : _style == Style.Split ? "dividida" : "solo"));
             // Mapa al azar: se sortea recien al empezar, asi "otra partida" desde el menu vuelve a sortear.
             if (MapDefs.UsesPicker(MatchSetup.Selected))
             {

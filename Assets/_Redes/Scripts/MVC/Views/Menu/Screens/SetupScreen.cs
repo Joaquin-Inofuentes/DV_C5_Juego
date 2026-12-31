@@ -93,7 +93,7 @@ namespace Redes.Views.Screens
             Label("MEJORES 20 · " + MatchSetup.Name(MatchSetup.Selected), 30, new Vector2(0f, 258f), new Vector2(900f, 40f));
             var list = Label("Cargando...", 17, new Vector2(0f, 6f), new Vector2(940f, 450f), new Color(0.9f, 0.93f, 1f));
             Choice("LISTO", true, new Vector2(0f, -256f), new Vector2(380f, 56f), 30, () => _top = false);
-            _menu.StartCoroutine(Ranking.Top(mode, entries =>
+            RankingController.Top(mode, entries =>
             {
                 if (list == null) return;
                 if (entries == null) { list.text = "No se pudo leer el ranking. Prueba más tarde."; return; }
@@ -101,12 +101,12 @@ namespace Redes.Views.Screens
                 var text = new System.Text.StringBuilder();
                 for (int i = 0; i < entries.Length; i++)
                 {
-                    Ranking.Entry e = entries[i];
-                    text.Append(i + 1).Append(".   ").Append(e.name).Append("   ·   ").Append(e.kills).Append(" bajas   ·   mejor racha ").Append(e.streak)
-                        .Append("   ·   ").Append(e.won == 1 ? "GANÓ" : "-").Append("   ·   ").Append(System.DateTimeOffset.FromUnixTimeSeconds(e.at).ToString("yyyy-MM-dd")).Append('\n');
+                    var e = entries[i];
+                    text.Append(i + 1).Append(".   ").Append(e.Name).Append("   ·   ").Append(e.Kills).Append(" bajas   ·   mejor racha ").Append(e.Streak)
+                        .Append("   ·   ").Append(e.Won ? "GANÓ" : "-").Append(e.At.Year > 2000 ? "   ·   " + e.At.ToString("yyyy-MM-dd") : "").Append('\n');
                 }
                 list.text = text.ToString();
-            }));
+            });
         }
 
         /// <summary>Armar el mazo: hasta ocho cartas; en la partida cada ronda ofrece tres de ellas.</summary>

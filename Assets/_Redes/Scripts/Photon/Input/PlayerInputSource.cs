@@ -25,7 +25,12 @@ namespace Redes.Photon
 #if UNITY_EDITOR
             if (Probe != null) { data = Probe(player.Seat, who.transform.position); return true; }
 #endif
-            data = SplitScreen.Split ? TouchSticks.ReadSplit(player.Seat, who.transform.position) : LocalInputReader.Read();
+            if (SplitScreen.Split)
+            {
+                data = TouchSticks.ReadSplit(player.Seat, who.transform.position);
+                GameBus.Emit(new InputSampled(player.Seat, data.Buttons.Bits, true));
+            }
+            else data = LocalInputReader.Read();
             return true;
         }
     }

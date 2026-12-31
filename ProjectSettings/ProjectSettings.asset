@@ -885,12 +885,12 @@ PlayerSettings:
   apiCompatibilityLevel: 6
   activeInputHandler: 0
   windowsGamepadBackendHint: 0
-  cloudProjectId: 597a727d-bff2-405f-8b22-2f4b653a1010
+  cloudProjectId: f01ee1cf-dc7b-4d02-9bb6-014a523a3266
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: DV_C5_Juego 2026-04-19_12-11-39
-  organizationId: unity_bac260e3c0f774210912
-  cloudEnabled: 0
+  projectName: Arena Duel
+  organizationId: mmojoaco
+  cloudEnabled: 1
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}
   platformRequiresReadableAssets: 0

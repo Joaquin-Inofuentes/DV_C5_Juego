@@ -76,7 +76,7 @@ background:#10151f;color:#fff;font:600 22px sans-serif;transition:opacity .35s;z
 <div id="namebox" role="dialog" aria-label="Tu nombre"><label for="namein">TU NOMBRE</label><input id="namein" maxlength="22" autocomplete="off">
 <button id="name-ok">GUARDAR</button><button id="name-no">CANCELAR</button></div>
 <div id="menu" role="dialog" aria-label="Menú"><div>MENÚ</div>
-<button data-do="resume">CONTINUAR</button><button data-do="main">MENÚ PRINCIPAL</button><button data-do="full">PANTALLA COMPLETA</button><button data-do="sound">SONIDO: SÍ</button><button data-do="music" id="music">MÚSICA: SÍ</button></div>
+<button data-do="resume">CONTINUAR</button><button data-do="main">MENÚ PRINCIPAL</button><button data-do="full">PANTALLA COMPLETA</button><button data-do="sound">SONIDO: SÍ</button><button data-do="music" id="music">MÚSICA: SÍ</button><button data-do="data" id="usage">DATOS DE USO: NO</button></div>
 <canvas id="unity" tabindex="-1"></canvas>
 <div class="zone" id="move"><div class="base"></div><div class="knob"></div></div>
 <div class="zone" id="fire"><div class="base"></div><div class="knob"></div></div>
@@ -259,18 +259,23 @@ function setMusic(off) {
   try { localStorage.setItem('musicOff', off ? '1' : ''); } catch (e) {}
 }
 try { setMusic(!!localStorage.getItem('musicOff')); } catch (e) {}
+window.usageData = function (on) { document.getElementById('usage').textContent = 'DATOS DE USO: ' + (on ? 'SÍ' : 'NO'); };
+function option(change) { if (window.unity && window.unityNav) window.unity.SendMessage('[Nav]', 'Option', change); }
 menu.addEventListener('click', function (e) {
   var what = e.target.getAttribute('data-do'); if (!what) return;
   if (what === 'sound') {
     muted = !muted; e.target.textContent = 'SONIDO: ' + (muted ? 'NO' : 'SÍ');
+    option('sonido:' + (muted ? 'no' : 'si'));
     // Se baja la salida en vez de suspender el contexto: suspendido, Unity guarda cada sonido hasta que vuelva y no libera sus voces.
     buses.forEach(function (b, c) { b.out.gain.setTargetAtTime(muted ? 0 : LEVEL, c.currentTime, 0.03); });
     return;
   }
-  if (what === 'music') { setMusic(!window.musicOff); return; }
+  if (what === 'music') { setMusic(!window.musicOff); option('musica:' + (window.musicOff ? 'no' : 'si')); return; }
+  if (what === 'data') { if (window.unity && window.unityNav) window.unity.SendMessage('[Nav]', 'ToggleUsageData'); return; }
   closeMenu();
   if (what === 'main') { if (window.unity && window.unityNav) window.unity.SendMessage('[Nav]', 'ToMenu'); else location.reload(); }
   if (what === 'full') {
+    option('pantalla:completa');
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(function () { if (touch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); }).catch(function () {});
   }

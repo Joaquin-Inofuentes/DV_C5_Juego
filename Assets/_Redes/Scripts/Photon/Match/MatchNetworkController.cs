@@ -524,8 +524,7 @@ namespace Redes.Photon
             bool Wins(int who) => team != PlayerTeam.None ? MatchSetup.TeamOf(who) == team : who == seat;
             var local = Redes.Player.PlayerRegistry.Local;
             bool good = local != null && Wins(local.Seat);
-            // Cada equipo anota en el ranking a la persona que juega en el.
-            if (local != null) StartCoroutine(Ranking.Send(local.Nickname, MatchSetup.Active, local.Kills, local.BestStreak, !draw && good, played));
+            GameBus.Emit(new MatchResultAnnounced(!draw && good, draw, played));
             PlayResultSound(draw || good || SplitScreen.Split ? _winSound : _loseSound);
 
             string Title(bool mine)

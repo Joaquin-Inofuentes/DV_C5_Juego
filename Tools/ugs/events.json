@@ -1,0 +1,287 @@
+{
+ "parameters": {
+  "plataforma": {
+   "type": "STRING",
+   "description": "web-movil, web-tablet o web-pc"
+  },
+  "sistema": {
+   "type": "STRING",
+   "description": "Sistema operativo"
+  },
+  "navegador": {
+   "type": "STRING",
+   "description": "Navegador"
+  },
+  "anchoPantalla": {
+   "type": "INTEGER",
+   "description": "Ancho en pixeles"
+  },
+  "altoPantalla": {
+   "type": "INTEGER",
+   "description": "Alto en pixeles"
+  },
+  "tactil": {
+   "type": "BOOLEAN",
+   "description": "Pantalla tactil"
+  },
+  "idioma": {
+   "type": "STRING",
+   "description": "Idioma del navegador"
+  },
+  "horaLocal": {
+   "type": "INTEGER",
+   "description": "Hora local 0-23"
+  },
+  "diaSemana": {
+   "type": "INTEGER",
+   "description": "1 lunes a 7 domingo"
+  },
+  "zonaHoraria": {
+   "type": "STRING",
+   "description": "Zona horaria"
+  },
+  "jugadorNuevo": {
+   "type": "BOOLEAN",
+   "description": "Primera vez en este aparato"
+  },
+  "duracionSeg": {
+   "type": "INTEGER",
+   "description": "Duracion en segundos"
+  },
+  "partidas": {
+   "type": "INTEGER",
+   "description": "Partidas jugadas en la sesion"
+  },
+  "victorias": {
+   "type": "INTEGER",
+   "description": "Partidas ganadas en la sesion"
+  },
+  "pantalla": {
+   "type": "STRING",
+   "description": "Pantalla del menu o del juego"
+  },
+  "modoJuego": {
+   "type": "STRING",
+   "description": "Modo de juego"
+  },
+  "mapa": {
+   "type": "INTEGER",
+   "description": "Numero de mapa"
+  },
+  "nivel": {
+   "type": "INTEGER",
+   "description": "Nivel o mision"
+  },
+  "conexion": {
+   "type": "STRING",
+   "description": "solo, online o dividida"
+  },
+  "jugadores": {
+   "type": "INTEGER",
+   "description": "Personas en la partida"
+  },
+  "bots": {
+   "type": "INTEGER",
+   "description": "Bots en la partida"
+  },
+  "resultado": {
+   "type": "STRING",
+   "description": "gana, pierde o empata"
+  },
+  "bajas": {
+   "type": "INTEGER",
+   "description": "Bajas"
+  },
+  "muertes": {
+   "type": "INTEGER",
+   "description": "Muertes"
+  },
+  "racha": {
+   "type": "INTEGER",
+   "description": "Mejor racha"
+  },
+  "puntos": {
+   "type": "INTEGER",
+   "description": "Puntos"
+  },
+  "nivelJugador": {
+   "type": "INTEGER",
+   "description": "Nivel alcanzado en la sesion"
+  },
+  "fps": {
+   "type": "INTEGER",
+   "description": "Cuadros por segundo promedio"
+  },
+  "disparos": {
+   "type": "INTEGER",
+   "description": "Disparos"
+  },
+  "recargas": {
+   "type": "INTEGER",
+   "description": "Recargas"
+  },
+  "cuchillazos": {
+   "type": "INTEGER",
+   "description": "Ataques con cuchillo"
+  },
+  "teletransportes": {
+   "type": "INTEGER",
+   "description": "Teletransportes"
+  },
+  "agachadas": {
+   "type": "INTEGER",
+   "description": "Veces que se agacho"
+  },
+  "lanzamientos": {
+   "type": "INTEGER",
+   "description": "Objetos lanzados"
+  },
+  "usosObjeto": {
+   "type": "INTEGER",
+   "description": "Objetos usados"
+  },
+  "ordenes": {
+   "type": "INTEGER",
+   "description": "Ordenes o compras"
+  },
+  "controles": {
+   "type": "STRING",
+   "description": "tactil o teclado"
+  },
+  "opcion": {
+   "type": "STRING",
+   "description": "Opcion cambiada"
+  },
+  "valor": {
+   "type": "STRING",
+   "description": "Valor elegido"
+  }
+ },
+ "events": {
+  "sesionInicio": {
+   "description": "Alguien abre el juego",
+   "parameters": [
+    "plataforma",
+    "controles",
+    "sistema",
+    "navegador",
+    "anchoPantalla",
+    "altoPantalla",
+    "tactil",
+    "idioma",
+    "horaLocal",
+    "diaSemana",
+    "zonaHoraria",
+    "jugadorNuevo"
+   ]
+  },
+  "sesionFin": {
+   "description": "Sale o deja la pestana",
+   "parameters": [
+    "plataforma",
+    "controles",
+    "duracionSeg",
+    "partidas",
+    "victorias",
+    "pantalla",
+    "horaLocal"
+   ]
+  },
+  "pantallaVista": {
+   "description": "Pantalla mostrada: sirve para ver donde abandonan",
+   "parameters": [
+    "plataforma",
+    "controles",
+    "pantalla"
+   ]
+  },
+  "modoElegido": {
+   "description": "Modo elegido en el menu",
+   "parameters": [
+    "plataforma",
+    "controles",
+    "modoJuego",
+    "conexion"
+   ]
+  },
+  "partidaInicio": {
+   "description": "Empieza una partida",
+   "parameters": [
+    "plataforma",
+    "controles",
+    "modoJuego",
+    "mapa",
+    "nivel",
+    "conexion",
+    "jugadores",
+    "bots",
+    "horaLocal"
+   ]
+  },
+  "partidaFin": {
+   "description": "Termina una partida",
+   "parameters": [
+    "plataforma",
+    "controles",
+    "modoJuego",
+    "mapa",
+    "nivel",
+    "conexion",
+    "jugadores",
+    "bots",
+    "bajas",
+    "muertes",
+    "racha",
+    "puntos",
+    "duracionSeg",
+    "fps",
+    "disparos",
+    "recargas",
+    "cuchillazos",
+    "teletransportes",
+    "agachadas",
+    "lanzamientos",
+    "usosObjeto",
+    "ordenes",
+    "resultado",
+    "nivelJugador"
+   ]
+  },
+  "partidaAbandonada": {
+   "description": "Sale antes del final",
+   "parameters": [
+    "plataforma",
+    "controles",
+    "modoJuego",
+    "mapa",
+    "nivel",
+    "conexion",
+    "jugadores",
+    "bots",
+    "bajas",
+    "muertes",
+    "racha",
+    "puntos",
+    "duracionSeg",
+    "fps",
+    "disparos",
+    "recargas",
+    "cuchillazos",
+    "teletransportes",
+    "agachadas",
+    "lanzamientos",
+    "usosObjeto",
+    "ordenes"
+   ]
+  },
+  "opcionCambiada": {
+   "description": "Ajuste cambiado",
+   "parameters": [
+    "plataforma",
+    "controles",
+    "opcion",
+    "valor"
+   ]
+  }
+ }
+}

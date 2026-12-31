@@ -15,9 +15,11 @@ namespace Redes.Views
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern void TabletNavReady();
         [DllImport("__Internal")] private static extern void TabletOpenMenu();
+        [DllImport("__Internal")] private static extern void TabletUsageData(int allowed);
 #else
         private static void TabletNavReady() { }
         private static void TabletOpenMenu() { }
+        private static void TabletUsageData(int allowed) { }
 #endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -26,6 +28,18 @@ namespace Redes.Views
             var nav = new GameObject("[Nav]", typeof(NavView));
             DontDestroyOnLoad(nav);
             TabletNavReady();
+            TabletUsageData(ConsentModel.Allowed ? 1 : 0);
+            GameBus.On<ConsentChanged>(e => TabletUsageData(e.Allowed ? 1 : 0));
+        }
+
+        /// <summary>Boton "datos de uso" del menu de opciones.</summary>
+        public void ToggleUsageData() => ConsentModel.Set(!ConsentModel.Allowed);
+
+        /// <summary>Ajuste cambiado en la pagina, como "musica:no".</summary>
+        public void Option(string change)
+        {
+            var parts = change.Split(':');
+            if (parts.Length == 2) GameBus.Emit(new OptionChanged(parts[0], parts[1]));
         }
 
         public void Back()

@@ -77,6 +77,7 @@ namespace Redes.Controllers
             List<Standing> table = Session.Add(Ladder.Counted(lines, bots));
 
             Standing mine = table.Find(s => s.Match.Local);
+            if (mine != null) GameBus.Emit(new LevelShown(mine.LevelNow));
             string title = result.draw ? "EMPATE" : mine == null || SplitScreen.Split ? "RESULTADOS" : mine.Match.Won ? "¡GANASTE!" : "PERDISTE";
             _view = ScoreboardView.Create(transform, title, mine == null ? "" : Record(mine.Match.Points), table,
                 () => { UiSounds.Play(Cue.Go); _result.TriggerRetry(); }, () => _result.TriggerLobby());
