@@ -28,7 +28,6 @@ mergeInto(LibraryManager.library, {
     stringToUTF8(text, at, size);
     return at;
   },
-  TabletUsageData: function (v) { if (window.usageData) window.usageData(v); },
   TabletEditName: function (s) { if (window.editName) window.editName(UTF8ToString(s)); },
   TabletCredits: function () { if (window.openCredits) window.openCredits(); },
   TabletMusicOff: function () { return window.musicOff ? 1 : 0; },

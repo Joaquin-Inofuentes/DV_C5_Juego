@@ -6,7 +6,7 @@ namespace Redes.Services
     /// <summary>A donde van las metricas. Los controladores solo conocen esta interfaz.</summary>
     public interface IAnalyticsSink
     {
-        void SetAllowed(bool allowed);
+        void Start();
         void Record(string name, Dictionary<string, object> values);
         void Flush();
     }

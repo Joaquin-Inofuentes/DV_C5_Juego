@@ -6,27 +6,23 @@ using Unity.Services.Analytics;
 namespace Redes.Services
 {
     /// <summary>
-    /// Metricas en Unity Analytics. Solo junta datos si el jugador dijo que si. Lo que pasa antes de conectar
-    /// se guarda y sale apenas hay conexion. Los eventos estan declarados en Tools/ugs/events.json.
+    /// Metricas en Unity Analytics, siempre activas (es un prototipo: no se pide permiso). Lo que pasa antes de
+    /// conectar se guarda y sale apenas hay conexion. Los eventos estan declarados en Tools/ugs/events.json.
     /// </summary>
     public class UnityAnalyticsSink : IAnalyticsSink
     {
         private const int MaxWaiting = 40;
 
         private readonly Queue<(string, Dictionary<string, object>)> _waiting = new Queue<(string, Dictionary<string, object>)>();
-        private bool _allowed, _collecting;
+        private bool _connecting, _collecting;
 
-        public async void SetAllowed(bool allowed)
+        public async void Start()
         {
-            _allowed = allowed;
-            if (!allowed)
-            {
-                _waiting.Clear();
-                if (_collecting) AnalyticsService.Instance.StopDataCollection();
-                _collecting = false;
-                return;
-            }
-            if (!await UnityCloud.Ready() || !_allowed || _collecting) return;
+            if (_connecting || _collecting) return;
+            _connecting = true;
+            bool ready = await UnityCloud.Ready();
+            _connecting = false;
+            if (!ready) return;   // sin red: se reintenta con el proximo evento
             AnalyticsService.Instance.StartDataCollection();
             _collecting = true;
             while (_waiting.Count > 0)
@@ -38,9 +34,14 @@ namespace Redes.Services
 
         public void Record(string name, Dictionary<string, object> values)
         {
-            if (!_allowed || !UnityCloud.Enabled) return;
-            if (_collecting) Send(name, values);
-            else if (_waiting.Count < MaxWaiting) _waiting.Enqueue((name, values));
+            if (!UnityCloud.Enabled) return;
+            if (_collecting)
+            {
+                Send(name, values);
+                return;
+            }
+            if (_waiting.Count < MaxWaiting) _waiting.Enqueue((name, values));
+            Start();
         }
 
         public void Flush()

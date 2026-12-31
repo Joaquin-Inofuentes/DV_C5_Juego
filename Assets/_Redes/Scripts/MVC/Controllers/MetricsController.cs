@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Redes.Balance;
 using Redes.Core;
-using Redes.Models;
 using Redes.Photon;
 using Redes.Services;
 using Redes.Views;
@@ -44,8 +43,7 @@ namespace Redes.Controllers
             GameBus.On<MatchLeft>(OnLeft);
             GameBus.On<LevelShown>(OnLevel);
             GameBus.On<OptionChanged>(OnOption);
-            GameBus.On<ConsentChanged>(OnConsent);
-            _sink.SetAllowed(ConsentModel.Allowed);
+            _sink.Start();
             SessionStart();
         }
 
@@ -59,7 +57,6 @@ namespace Redes.Controllers
             GameBus.Off<MatchLeft>(OnLeft);
             GameBus.Off<LevelShown>(OnLevel);
             GameBus.Off<OptionChanged>(OnOption);
-            GameBus.Off<ConsentChanged>(OnConsent);
         }
 
         // La pagina no avisa cuando la cierran: cada vez que se deja la pestana se manda como va la sesion.
@@ -170,10 +167,5 @@ namespace Redes.Controllers
 
         private void OnOption(OptionChanged e) => _sink.Record("opcionCambiada", Values(("opcion", e.Option), ("valor", e.Value)));
 
-        private void OnConsent(ConsentChanged e)
-        {
-            _sink.SetAllowed(e.Allowed);
-            if (e.Allowed) SessionStart();
-        }
     }
 }

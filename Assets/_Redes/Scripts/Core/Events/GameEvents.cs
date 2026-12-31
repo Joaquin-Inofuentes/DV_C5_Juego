@@ -72,10 +72,4 @@ namespace Redes.Core
         public OptionChanged(string option, string value) { Option = option; Value = value; }
     }
 
-    /// <summary>El jugador dijo si quiere que se guarden sus datos de uso.</summary>
-    public readonly struct ConsentChanged
-    {
-        public readonly bool Allowed;
-        public ConsentChanged(bool allowed) => Allowed = allowed;
-    }
 }

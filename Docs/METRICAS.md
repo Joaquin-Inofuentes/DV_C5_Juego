@@ -17,7 +17,7 @@ Elegir siempre el entorno `production`. Los datos nuevos tardan en aparecer.
 Los eventos y sus campos están en `Tools/ugs/events.json`; las consultas en `Tools/ugs/reports.json`.
 `python3 Tools/ugs/setup.py` deja el proyecto igual (entornos, rankings, eventos, informes).
 
-- Solo se envían métricas si el jugador acepta (pregunta en el inicio; se cambia en ⚙ → Datos de uso).
+- Las métricas se envían siempre, sin preguntar (es un prototipo). Antes de publicarlo como producto conviene pedir permiso: en la Unión Europea y otros países la ley suele exigirlo.
 - Geografía: país (lo pone Unity) y zona horaria. No se pide ubicación exacta.
 - La salida se registra al dejar la pestaña; si el navegador se cierra de golpe puede perderse la última.
 - Las partidas de prueba automáticas no envían nada; con `?nube=pruebas` van al entorno `pruebas`.
@@ -26,7 +26,6 @@ Los eventos y sus campos están en `Tools/ugs/events.json`; las consultas en `To
 | Capa | Archivo |
 |---|---|
 | Bus de sucesos | `Core/Events/GameBus.cs`, `GameEvents.cs` |
-| Modelos | `Balance/CommandTally.cs`, `MVC/Models/ConsentModel.cs` |
+| Modelos | `Balance/CommandTally.cs` |
 | Controladores (suscriptores) | `MatchWatcher`, `MetricsController`, `RankingController` |
-| Vista | `MVC/Views/Menu/ConsentView.cs` |
 | Servicios (se pueden cambiar) | `Services/` tras `IAnalyticsSink` e `IScoreService` |
