@@ -25,6 +25,12 @@ def build_folder(make_zip):
     with open(OUT + '/index.html', 'w', encoding='utf-8', newline='') as f:
         f.write(html)
     shutil.copy(f'{SRC}/Build/WebGL.loader.js', OUT + '/Build/')
+
+    # Lo que la pagina pide aparte del juego (como se juega, el mordisco, la configuracion de Unity).
+    for path in glob.glob(SRC + '/*.png'):
+        shutil.copy(path, OUT)
+    if os.path.isdir(SRC + '/StreamingAssets'):
+        shutil.copytree(SRC + '/StreamingAssets', OUT + '/StreamingAssets')
     for name in PACKED:
         with open(f'{SRC}/Build/{name}', 'rb') as f:
             data = brotli.compress(f.read(), quality=11)

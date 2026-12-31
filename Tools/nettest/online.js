@@ -53,9 +53,24 @@ const click = async (p, x, y, wait = 1500) => { await p.page.mouse.click(x, y); 
 // El menu por pasos (1280x720). Jugar > En linea > Crear o Unirse; el anfitrion despues elige modo y mapa.
 async function createRoom(p) { await click(p, 412, 468); await click(p, 436, 468); await click(p, 388, 468); }
 async function openRooms(p, wait = 8000) { await click(p, 412, 468); await click(p, 436, 468); await click(p, 892, 468, wait); }
-const joinFirst = (p, wait = 1500) => click(p, 640, 192, wait);
+// En los modos por equipos aparece "Elige tu equipo" (AZUL a la izquierda, ROJO a la derecha): se reconoce por
+// el color y se alterna para que no entren todos al mismo. Sin esa pantalla no se toca nada.
+let team = 0;
+async function pixel(p, x, y) {
+  const png = await p.page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+  const data = [];
+  for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at))
+    if (png.toString('ascii', at + 4, at + 8) === 'IDAT') data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+  return require('zlib').inflateSync(Buffer.concat(data)).subarray(1, 4);
+}
+async function pickTeam(p) {
+  const [r, , b] = await pixel(p, 150, 200), [r2, , b2] = await pixel(p, 1130, 200);
+  if (b > 200 && r < 80 && r2 > 200 && b2 < 80) await click(p, team++ % 2 ? 376 : 904, 360, 1500);
+}
+async function joinFirst(p, wait = 1500) { await click(p, 640, 192, 2500); await pickTeam(p); await sleep(wait); }
 async function startMatch(p) {
   await click(p, 1036, 660);                  // SIGUIENTE
+  await pickTeam(p);
   await click(p, 1036, 660, 500);             // EMPEZAR
 }
 const shot = (p, name) => p.page.screenshot({ path: `${out}/${name}.png` }).catch(() => {});
@@ -182,11 +197,8 @@ async function campaignLevels() {
     if (level === 4) break;
     check(`campana nivel ${level}: termina`, await until(host, /Announcing result/, 120, level));
     await sleep(6000);
-    // En una maquina lenta un clic instantaneo puede caer entre dos cuadros: se mantiene apretado y se repite.
-    const ready = p => count(host, p === host ? /Rematch ready from \[Player:None\]/ : /Rematch ready from \[Player:\d+\]/);
-    for (const p of [host, guest])
-      for (let attempt = 0; attempt < 4 && ready(p) < level; attempt++) { await p.page.mouse.click(640, 392, { delay: 300 }); await sleep(3000); }
-    check(`campana nivel ${level}: los dos piden seguir`, ready(host) >= level && ready(guest) >= level);
+    // La siguiente partida arranca sola (tabla con cuenta regresiva): no hay que pedirla.
+    check(`campana nivel ${level}: pasa a la siguiente`, await until(host, /Reloading scene \d+ for the rematch/, 60, level));
   }
 }
 
