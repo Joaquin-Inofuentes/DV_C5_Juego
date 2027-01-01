@@ -4,12 +4,19 @@ using UnityEngine;
 namespace Redes.Views
 {
     /// <summary>
-    /// La voz de cada linea de dialogo. Los audios se generan antes (Resources/Voices/&lt;clave&gt;), con la clave
-    /// sacada de quien habla y que dice; si una linea no tiene audio se lee como siempre.
+    /// La voz de cada linea de dialogo. Los audios se generan antes (StreamingAssets/voices/&lt;clave&gt;.mp3) y la pagina
+    /// baja cada uno cuando suena, con la clave sacada de quien habla y que dice; sin audio se lee como siempre.
     /// </summary>
     public static class Voices
     {
-        private static AudioSource _source;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void TabletVoice(string name);
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern int TabletVoiceBusy();
+#else
+        private static void TabletVoice(string name) { }
+        private static int TabletVoiceBusy() => 0;
+#endif
+        private static float _started;
 
         public static bool On
         {
@@ -17,7 +24,8 @@ namespace Redes.Views
             set { PlayerPrefs.SetInt("voices", value ? 1 : 0); PlayerPrefs.Save(); if (!value) Stop(); }
         }
 
-        public static bool Speaking => _source != null && _source.isPlaying;
+        // El primer instante se da por hablando: el audio todavia esta bajando.
+        public static bool Speaking => _started > 0f && (Time.unscaledTime - _started < 1f || TabletVoiceBusy() != 0);
 
         /// <summary>FNV-1a sobre los caracteres; la herramienta que genera los audios usa la misma cuenta.</summary>
         public static string Key(string who, string text)
@@ -27,30 +35,20 @@ namespace Redes.Views
             return hash.ToString("x8");
         }
 
-        /// <summary>Devuelve cuanto dura, o 0 si no suena.</summary>
+        /// <summary>Devuelve cuanto se calcula que dura, o 0 si no suena.</summary>
         public static float Speak(Line line)
         {
             Stop();
             if (!On || line.Who.Length == 0) return 0f;
-            var clip = Resources.Load<AudioClip>("Voices/" + Key(line.Who, line.Text));
-            if (clip == null) return 0f;
-            if (_source == null)
-            {
-                var go = new GameObject("[Voice]");
-                Object.DontDestroyOnLoad(go);
-                _source = go.AddComponent<AudioSource>();
-                _source.spatialBlend = 0f;
-                _source.ignoreListenerVolume = false;
-            }
-            _source.clip = clip;
-            _source.volume = 1f;
-            _source.Play();
-            return clip.length;
+            TabletVoice(Key(line.Who, line.Text));
+            _started = Time.unscaledTime;
+            return line.Text.Length / 14f + 0.5f;
         }
 
         public static void Stop()
         {
-            if (_source != null) _source.Stop();
+            _started = 0f;
+            TabletVoice("");
         }
     }
 }

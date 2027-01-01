@@ -86,23 +86,48 @@ body.nosticks #cmd,body.loading #cmd{display:none!important}
 #qr>div:first-child{grid-column:1/3;font-size:16px}#qr #qrimg{grid-row:2/5;width:min(64vh,280px);padding:10px}#qr input,#qr button{grid-column:2;width:min(300px,40vw)}}
 /* cartas con texto: anchas para que no se salga la palabra */
 body #cmd button.txt{width:104px;flex:0 0 104px;font-size:12px;overflow-wrap:anywhere}
+/* Botones de mando: la mitad de grandes y siempre en un solo renglon. */
+body #cmd,body.touch #cmd{flex-wrap:nowrap;width:max-content;min-width:0;max-width:98vw;gap:4px;bottom:10px}
+body #cmd button,body.touch #cmd button{width:38px;min-height:32px;height:34px;padding:1px;font-size:8px;gap:0;border-width:1px;border-radius:8px}
+body #cmd svg{width:18px;height:18px}
+@media (orientation:portrait){body.touch #cmd{bottom:196px}}
+/* Todo boton responde: se hunde y rebota. */
+button{transition:transform .08s}
+button.hit{animation:hit .28s ease-out}
+@keyframes hit{30%{transform:scale(.86);filter:brightness(1.7)}70%{transform:scale(1.08)}}
+#cmd button.hit{background:#e86a17}
+#tip{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);max-width:86vw;background:rgba(16,21,31,.96);color:#fff;font:600 14px sans-serif;border:2px solid #f2801f;border-radius:10px;padding:8px 12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s;z-index:12}
+#tip.on{opacity:1}
+body.touch #tip{bottom:240px}
+body.touch #toast{bottom:238px}
+#qr-title{max-width:92vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:50px;transform:translate(-50%,14px) scale(.9);display:flex;align-items:center;gap:8px;white-space:nowrap;background:rgba(16,21,31,.9);color:#fff;font:700 15px sans-serif;border:2px solid #ffd23c;border-radius:999px;padding:5px 14px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:7}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#toast svg{width:22px;height:22px}
+#kill{position:fixed;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border:5px solid #ff3b30;border-radius:50%;opacity:0;pointer-events:none;z-index:6;display:flex;align-items:flex-end;justify-content:center;color:#fff;font:900 18px sans-serif;text-shadow:0 0 6px #000}
+#kill.on{animation:kill .5s ease-out}
+@keyframes kill{0%{opacity:1;transform:scale(.3)}60%{opacity:.9}100%{opacity:0;transform:scale(1.5)}}
+#party{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#load .bar{width:80%;max-width:520px;height:18px;border-radius:9px;border:1px solid rgba(255,255,255,.35)}
+#load #pct{font-size:18px;opacity:1}
 </style></head><body>
 <div id="cmd"></div>
-<div id="nav"><button id="back" aria-label="Volver">&#8592;</button><button id="opts" aria-label="Opciones">&#9881;</button></div>
+<div id="nav"><button id="back" aria-label="Volver">&#8592;</button><button id="opts" aria-label="Opciones">&#9881;</button><button id="spin" aria-label="Girar la pantalla" hidden>&#8635;</button></div>
 <div id="credits" role="dialog" aria-label="Créditos"><div>Creador Joaquin Inofuentes</div>
 <a href="https://wa.me/541123504349" target="_blank" rel="noopener">WHATSAPP +54 11 2350 4349</a><button id="credits-close">CERRAR</button></div>
 <div id="namebox" role="dialog" aria-label="Tu nombre"><label for="namein">TU NOMBRE</label><input id="namein" maxlength="22" autocomplete="off">
 <button id="name-ok">GUARDAR</button><button id="name-no">CANCELAR</button></div>
 <div id="menu" role="dialog" aria-label="Menú"><div>MENÚ</div>
-<button data-do="resume">CONTINUAR</button><button data-do="invite" hidden>INVITAR CON QR</button><button data-do="change" hidden>CAMBIAR MODO / MAPA</button><button data-do="main">MENÚ PRINCIPAL</button><button data-do="full">PANTALLA COMPLETA</button><button data-do="sound">SONIDO: SÍ</button><button data-do="music" id="music">MÚSICA: SÍ</button></div>
-<div id="qr" role="dialog" aria-label="Invitar"><div>ESCANEA PARA ENTRAR A LA PARTIDA</div><div id="qrimg"></div>
-<button id="qr-share">COMPARTIR LINK</button><input id="qr-link" readonly aria-label="Link de la partida"><button id="qr-close">CERRAR</button></div>
+<button data-do="resume">CONTINUAR</button><button data-do="invite">QR Y COMPARTIR LINK</button><button data-do="change" hidden>CAMBIAR MODO / MAPA</button><button data-do="main">MENÚ PRINCIPAL</button><button data-do="full">PANTALLA COMPLETA</button><button data-do="sound">SONIDO: SÍ</button><button data-do="music" id="music">MÚSICA: SÍ</button></div>
+<div id="qr" role="dialog" aria-label="Invitar"><div id="qr-title">ESCANEA PARA ENTRAR A LA PARTIDA</div><div id="qrimg"></div>
+<button id="qr-share">COMPARTIR LINK</button><button id="qr-open" hidden>ABRIR COMO SALA EN LÍNEA (REINICIA)</button><input id="qr-link" readonly aria-label="Link de la partida"><button id="qr-close">CERRAR</button></div>
 <canvas id="unity" tabindex="-1"></canvas>
 <div class="zone" id="move"><div class="base"></div><div class="knob"></div></div>
 <div class="zone" id="fire"><div class="base"></div><div class="knob"></div></div>
 <div class="zone" id="move2"><div class="base"></div><div class="knob"></div></div>
 <div class="zone" id="fire2"><div class="base"></div><div class="knob"></div></div>
 <div id="msg"></div>
+<canvas id="party"></canvas><div id="kill"></div><div id="tip" role="tooltip"></div><div id="toast" role="status"></div>
 <!-- La animacion de carga es CSS: sigue moviendose aunque el motor tenga trabado el hilo principal. -->
 <div id="load"><div class="spin"></div><b>ARENA DUEL</b><img id="howto" alt="Cómo se juega: mueve, apunta y gana"><div class="bar"><i></i></div><span id="pct">Cargando…</span>
 <div id="box"><p></p><canvas width="480" height="300"></canvas><div class="hits"><button data-hit="punch">&#129354; PUÑO</button><button data-hit="kick">&#129462; PATADA</button></div><small></small></div></div>
@@ -214,7 +239,7 @@ addEventListener('resize', function () { showSticks(window.sticksWanted || 0); }
 
 // Unity pide el tamano del canvas en cada frame y en moviles viejos eso cuesta varios ms: se guarda hasta que cambie.
 (function () {
-  var c = document.querySelector('canvas'), rc = null;
+  var c = document.getElementById('unity'), rc = null;
   if (!c) return;
   c.getBoundingClientRect = function () { return rc || (rc = Element.prototype.getBoundingClientRect.call(c)); };
   ['resize', 'orientationchange', 'fullscreenchange', 'webkitfullscreenchange', 'scroll'].forEach(function (e) {
@@ -327,7 +352,7 @@ menu.addEventListener('click', function (e) {
 });
 
 // ---- silencio automatico: carga, menu abierto, pestana oculta, minimizado o fuera de la ventana ----
-var quiet = false, away = false;
+var quiet = false, away = false, trackHold = false;
 function hush() {
   var gone = document.hidden || away;
   var now = gone || !window.ready || menu.classList.contains('open') || document.body.classList.contains('loading');
@@ -337,6 +362,9 @@ function hush() {
     if (now !== quiet) b.out.gain.setTargetAtTime(muted || now ? 0 : LEVEL, c.currentTime, 0.02);
   });
   quiet = now;
+  // La musica tambien suena en las cargas y la sala de espera: solo se corta al salir o con el menu abierto.
+  trackHold = gone || menu.classList.contains('open');
+  if (trackHold || muted) stopTracks();
 }
 window.audioBlocked = function () { hush(); return quiet ? 1 : 0; };
 addEventListener('blur', function () { away = true; hush(); });
@@ -395,9 +423,45 @@ window.tabletLabels = function (spec) {
   var cmd = document.getElementById('cmd');
   cmd.style.display = cmd.children.length ? 'flex' : 'none';
 };
-document.getElementById('cmd').addEventListener('pointerdown', function (e) {
-  var target = e.target.closest ? e.target.closest('button') : e.target, bit = target ? +target.getAttribute('data-bit') : 0; if (!bit) return;
-  e.preventDefault(); if (queued.length < 4) queued.push(bit); if (!pumping) pump();
+var HELP = {
+  knife: 'Cuchillo: golpe de cerca, sin gastar balas.', teleport: 'Teletransporte: salta hacia donde miras para escapar.',
+  medkit: 'Botiquín: te cura. El número es lo que cuesta.', turret: 'Torreta: dispara sola a los enemigos.',
+  mine: 'Mina: explota cuando un enemigo la pisa.', trap: 'Trampa: atrapa al enemigo que la pisa.',
+  check: 'Listo: empieza la siguiente oleada sin esperar.', target: 'Marcar: señala un punto a tu equipo.',
+  soldier: 'Soldado: suma un soldado a tu ejército.', tank: 'Tanque: lento, muy resistente y pega fuerte.',
+  shotgun: 'Escopetero: fuerte de cerca.', medic: 'Médico: cura a tu ejército.',
+  pill: 'Pastillas: vida extra por un rato.', syringe: 'Adrenalina: más velocidad.', heart: 'Vida.',
+  back: 'Atrás: vuelve a la pantalla anterior.', opts: 'Opciones: sonido, música, invitar y más.', spin: 'Girar: alterna apaisado, vertical y libre.'
+};
+var tip = document.getElementById('tip'), tipTimer = 0, holdTimer = 0, held = false;
+function showTip(text) { tip.textContent = text; tip.classList.add('on'); clearTimeout(tipTimer); tipTimer = setTimeout(function () { tip.classList.remove('on'); }, 2600); }
+var clicker = null;
+function clickSound() {
+  if (muted || window.soundOff) return;
+  try {
+    var C = window.AudioContext || window.webkitAudioContext; clicker = clicker || new C();
+    var o = clicker.createOscillator(), g = clicker.createGain(), t = clicker.currentTime;
+    o.type = 'triangle'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.06);
+    g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    o.connect(g); g.connect(clicker.destination); o.start(t); o.stop(t + 0.08);
+  } catch (e) {}
+}
+function keyOf(b) { return b.getAttribute('data-bit') ? b.getAttribute('aria-label') : b.id; }
+addEventListener('pointerdown', function (e) {
+  var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
+  b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+  clickSound(); if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) {}
+  held = false; clearTimeout(holdTimer);
+  var text = HELP[keyOf(b)];
+  if (text) holdTimer = setTimeout(function () { held = true; showTip(text); }, 450);
+}, true);
+['pointerup', 'pointercancel'].forEach(function (n) { addEventListener(n, function () { clearTimeout(holdTimer); }, true); });
+// Mantener apretado solo explica: no compra ni ataca, ni dispara el clic.
+addEventListener('click', function (e) { if (held) { held = false; e.stopPropagation(); e.preventDefault(); } }, true);
+document.getElementById('cmd').addEventListener('pointerdown', function (e) { e.preventDefault(); });
+document.getElementById('cmd').addEventListener('pointerup', function (e) {
+  var target = e.target.closest ? e.target.closest('button') : e.target, bit = target ? +target.getAttribute('data-bit') : 0; if (!bit || held) return;
+  if (queued.length < 4) queued.push(bit); if (!pumping) pump();
 });
 // Los toques rapidos se encolan: el juego solo cuenta el momento en que un boton pasa a apretado.
 var queued = [], pumping = false;
@@ -415,12 +479,14 @@ window.commandState = function (gold, army) {
 
 // ---- invitar: QR y link que entran directo a la sala ----
 var room = '', qr = document.getElementById('qr'), qrLink = document.getElementById('qr-link'), shareButton = document.getElementById('qr-share');
-window.session = function (name, owner) {
-  room = name;
-  menu.querySelector('[data-do="invite"]').hidden = !name;
+window.session = function (name, owner, playing) {
+  room = name; solo = !name && !!playing;
   menu.querySelector('[data-do="change"]').hidden = !owner;
+  if (name && qr.classList.contains('open')) invite();   // la sala recien abierta ya tiene su codigo
 };
+var solo = false;
 function inviteLink() {
+  if (!room) return location.origin + location.pathname;
   var lobby = (q.match(/[?&]sala=([A-Za-z0-9_-]+)/) || [])[1];
   return location.origin + location.pathname + '?unirse=' + encodeURIComponent(room) + (lobby ? '&sala=' + lobby : '');
 }
@@ -428,8 +494,11 @@ function invite() {
   var link = inviteLink(), code = qrcode(0, 'M');
   code.addData(link); code.make();
   document.getElementById('qrimg').innerHTML = code.createSvgTag({ scalable: true, margin: 0 });
+  document.getElementById('qr-title').textContent = room ? 'ESCANEA PARA ENTRAR A LA PARTIDA' : solo ? 'ENLACE DEL JUEGO (ESTA PARTIDA ES SOLO TUYA)' : 'ESCANEA PARA ABRIR EL JUEGO';
+  document.getElementById('qr-open').hidden = !solo;
   qrLink.value = link; shareButton.textContent = 'COMPARTIR LINK'; qr.classList.add('open');
 }
+document.getElementById('qr-open').onclick = function () { this.textContent = 'ABRIENDO SALA…'; var b = this; setTimeout(function () { b.textContent = 'ABRIR COMO SALA EN LÍNEA (REINICIA)'; }, 8000); if (window.unity) window.unity.SendMessage('[Nav]', 'OpenRoom'); };
 function copied() { shareButton.textContent = '¡LINK COPIADO!'; }
 function copy() {
   qrLink.select();
@@ -442,17 +511,84 @@ shareButton.onclick = function () {
 };
 document.getElementById('qr-close').onclick = function () { qr.classList.remove('open'); };
 
+// ---- musica y voces: se bajan de a una cuando hacen falta, no vienen dentro del juego ----
+var tracks = {}, voice = null;
+function stopTracks() { if (!tracks) return; for (var n in tracks) if (!tracks[n].paused) tracks[n].pause(); if (voice && !voice.paused) voice.pause(); }
+window.tabletMusic = function (name, level, restart) {
+  var a = tracks[name];
+  if (level <= 0.001 || muted || trackHold || document.hidden) { if (a && !a.paused) a.pause(); return; }
+  if (!a) { a = tracks[name] = new Audio('StreamingAssets/music/' + name + '.mp3'); a.loop = true; a.preload = 'auto'; }
+  if (restart) try { a.currentTime = 0; } catch (e) {}
+  a.volume = Math.min(1, level * LEVEL);
+  if (a.paused) { var p = a.play(); if (p) p.catch(function () {}); }
+};
+window.tabletVoice = function (name) {
+  if (voice) voice.pause();
+  voice = null;
+  if (!name || muted || trackHold || document.hidden) return;
+  voice = new Audio('StreamingAssets/voices/' + name + '.mp3');
+  var p = voice.play(); if (p) p.catch(function () {});
+};
+window.voiceBusy = function () { return voice && !voice.paused && !voice.ended ? 1 : 0; };
+
+// ---- girar: apaisado, vertical o libre ----
+var spin = document.getElementById('spin'), turn = 0;
+if (touch && screen.orientation && screen.orientation.lock) spin.hidden = false;
+spin.onclick = function () {
+  var d = document.documentElement, full = document.fullscreenElement || !d.requestFullscreen ? Promise.resolve() : d.requestFullscreen();
+  full.then(function () {
+    var next = turn === 0 ? (innerWidth > innerHeight ? 'portrait' : 'landscape') : turn === 1 ? (screen.orientation.type.indexOf('portrait') === 0 ? 'landscape' : 'portrait') : '';
+    turn = (turn + 1) % 3;
+    if (!next) { turn = 0; screen.orientation.unlock(); showTip('Giro libre'); return; }
+    return screen.orientation.lock(next).then(function () { showTip(next === 'portrait' ? 'Vertical' : 'Apaisado'); });
+  }).catch(function () { showTip('Este equipo no deja girar solo: gira el teléfono'); });
+};
+
+// ---- fiesta al ganar, sangre al perder ----
+var sheet = document.getElementById('party'), bits = [], partyUntil = 0, partyOn = false;
+window.party = function (won) {
+  sheet.width = innerWidth; sheet.height = innerHeight; bits = [];
+  var colors = won ? ['#ffd23c', '#3cc8ff', '#5cff7a', '#ff6ad5', '#ff8a1e', '#fff'] : ['#b3101c', '#8a0a14', '#e0202c'];
+  for (var i = 0; i < (won ? 150 : 90); i++) bits.push(won
+    ? { x: Math.random() * innerWidth, y: -Math.random() * innerHeight * 0.7, vx: Math.random() * 2 - 1, vy: 2 + Math.random() * 3, r: 4 + Math.random() * 6, c: colors[i % colors.length], a: Math.random() * 6 }
+    : { x: Math.random() * innerWidth, y: -Math.random() * innerHeight * 0.5, vx: 0, vy: 1 + Math.random() * 4, r: 3 + Math.random() * 11, c: colors[i % colors.length], a: 0 });
+  partyUntil = Date.now() + 4200;
+  if (!partyOn) { partyOn = true; drawParty(won); }
+  function drawParty(w) {
+    var g = sheet.getContext('2d'); g.clearRect(0, 0, sheet.width, sheet.height);
+    var left = partyUntil - Date.now(); if (left <= 0) { partyOn = false; return; }
+    g.globalAlpha = Math.min(1, left / 900);
+    bits.forEach(function (b) {
+      b.x += b.vx; b.y += b.vy; b.a += 0.14; g.fillStyle = b.c;
+      if (colors.length > 3) { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillRect(-b.r / 2, -b.r / 4, b.r, b.r / 2 * (1 + Math.abs(Math.sin(b.a)))); g.restore(); }
+      else { b.vy += 0.06; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 6.3); g.fill(); g.fillRect(b.x - b.r * 0.35, b.y - b.r * 2.6, b.r * 0.7, b.r * 2.6); }
+    });
+    g.globalAlpha = 1; requestAnimationFrame(function () { drawParty(w); });
+  }
+};
+var killMark = document.getElementById('kill');
+window.killFx = function (n) {
+  killMark.textContent = '✖ ' + n; killMark.classList.remove('on'); void killMark.offsetWidth; killMark.classList.add('on');
+  if (navigator.vibrate) try { navigator.vibrate(25); } catch (e) {}
+};
+var toast = document.getElementById('toast'), toastTimer = 0;
+var GUN = '<svg viewBox="0 0 32 32"><path fill="#ffd23c" d="M3 10h24v7h-9l-2 4h-3l-1 6H6l2-10H3zM27 12h3v3h-3z"/></svg>';
+window.tabletToast = function (text) {
+  toast.innerHTML = GUN + '<span></span>'; toast.lastChild.textContent = text; toast.classList.remove('on'); void toast.offsetWidth; toast.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove('on'); }, 2200);
+};
+
 // ---- Unity ----
 var canvas = document.getElementById('unity');
 // Resolucion interna: segun la densidad de la pantalla (antes 640 fijo al jugar: se veia borroso). Si el equipo no
 // llega a 40 cuadros por segundo se baja de a un escalon y queda recordado. ?w=640 la fuerza.
 var forced = +(q.match(/[?&]w=(\d+)/) || [])[1];
-var STEPS = [1600, 1280, 1120, 960, 800, 640], playing = false, step = 1;
-try { step = Math.min(STEPS.length - 1, Math.max(1, +localStorage.getItem('quality') || 1)); } catch (e) {}
+var STEPS = [1600, 1440, 1280, 1120, 960], playing = false, step = 0;
+try { step = Math.min(STEPS.length - 1, Math.max(0, +localStorage.getItem('quality2') || 0)); } catch (e) {}
 function sharpest() {
   var native = Math.round(Math.max(innerWidth, innerHeight) * Math.min(devicePixelRatio || 1, 2));
   // Jugando manda el escalon; en los menus (texto) se dibuja a la densidad de la pantalla.
-  return Math.max(640, Math.min(native, playing ? STEPS[step] : 1600));
+  return Math.max(640, Math.min(native, playing ? STEPS[step] : 1920));
 }
 var width = forced || sharpest();
 // El lado largo es el que manda: en vertical no dibuja el triple de pixeles.
@@ -465,9 +601,9 @@ size(); addEventListener('resize', size);
 setInterval(function () {
   if (forced || !playing || document.hidden || step >= STEPS.length - 1 || frames.length < 150) return;
   var f = frames.slice(-150), sum = f.reduce(function (a, b) { return a + b; }, 0);
-  if (1000 * f.length / sum >= 40) return;
+  if (1000 * f.length / sum >= 26) return;
   step++; frames = []; size();
-  try { localStorage.setItem('quality', step); } catch (e) {}
+  try { localStorage.setItem('quality2', step); } catch (e) {}
 }, 4000);
 // Algunas tablets avisan el giro o la pantalla completa antes de tener las medidas nuevas (o no avisan): la imagen
 // quedaba estirada. Se vuelve a medir hasta que coincida.
@@ -504,6 +640,11 @@ setInterval(function () {
   });
 })();
 if (window.boxing) boxing(true, '');
+// Cuanto pesa la descarga: se pregunta al servidor (sin bajar nada) para decir los MB que faltan.
+var totalMB = 0;
+Promise.all(['Build/{{{ DATA_FILENAME }}}', 'Build/{{{ CODE_FILENAME }}}', 'Build/{{{ FRAMEWORK_FILENAME }}}'].map(function (u) {
+  return fetch(u, { method: 'HEAD' }).then(function (r) { return +r.headers.get('content-length') || 0; }).catch(function () { return 0; });
+})).then(function (sizes) { totalMB = (sizes[0] + sizes[1] + sizes[2]) / 1048576; });
 var s = document.createElement('script');
 s.src = 'Build/{{{ LOADER_FILENAME }}}';
 s.onload = function () {
@@ -513,7 +654,8 @@ s.onload = function () {
     webglContextAttributes: { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }
   }, function (p) {
     document.querySelector('#load i').style.transform = 'scaleX(' + Math.max(.03, p) + ')';
-    document.getElementById('pct').textContent = p < .9 ? 'Cargando ' + Math.round(p * 100) + '%' : 'Iniciando el juego…';
+    var done = Math.min(1, p / .9), left = totalMB * (1 - done);
+    document.getElementById('pct').textContent = p < .9 ? 'Descargando ' + Math.round(done * 100) + '%' + (totalMB > 1 ? ' · faltan ' + left.toFixed(left < 10 ? 1 : 0) + ' MB de ' + Math.round(totalMB) : '') : 'Descarga lista · iniciando el juego…';
   })
   .then(function (u) {
     window.unity = u; window.ready = true; document.getElementById('load').className = 'out';

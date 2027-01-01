@@ -10,6 +10,26 @@ namespace Redes.Views
         private readonly GameObject[] _shown = new GameObject[Pickups.Slots];
         private readonly int[] _kinds = new int[Pickups.Slots];
         private MatchNetworkController _match;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void TabletToast(string text);
+#else
+        private static void TabletToast(string text) { }
+#endif
+
+        /// <summary>Si lo que desaparecio estaba a los pies del soldado de este aparato, lo agarro el.</summary>
+        private void Announce(PickupKind kind, Vector3 at)
+        {
+            var local = Redes.Player.PlayerRegistry.Local;
+            if (local == null) return;
+            Vector3 d = local.transform.position - at;
+            if (d.x * d.x + d.z * d.z > 5f) return;
+            string name = Pickups.Label(kind);
+            TabletToast((Weapon.IsGun(kind) ? "Agarraste un arma: " : "Agarraste ") + name);
+            UiSounds.Play(Cue.LevelUp);
+            var burst = new GameObject("Got");
+            burst.transform.position = at + Vector3.up;
+            burst.AddComponent<GotBurst>().Color = Pickups.ColorOf(kind);
+        }
 
         public void Bind(MatchNetworkController match) => _match = match;
 
@@ -21,7 +41,11 @@ namespace Redes.Views
                 int kind = alive ? _match.PickupKinds[i] : 0;
                 if (kind != _kinds[i])
                 {
-                    if (_shown[i] != null) MeshKit.Dispose(_shown[i]);
+                    if (_shown[i] != null)
+                    {
+                        if (kind == 0) Announce((PickupKind)_kinds[i], _shown[i].transform.position);
+                        MeshKit.Dispose(_shown[i]);
+                    }
                     _shown[i] = null;   // Destroy recien corre al final del cuadro
                     _kinds[i] = kind;
                     if (kind != 0) _shown[i] = Model((PickupKind)kind, transform);
@@ -33,6 +57,38 @@ namespace Redes.Views
                 Transform icon = _shown[i].transform.GetChild(1);
                 icon.localPosition = new Vector3(0f, 1.1f + Mathf.Sin(Time.time * 3f + i) * 0.2f, 0f);
                 icon.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
+            }
+        }
+
+        /// <summary>Chispas del color del objeto que suben y se apagan.</summary>
+        private class GotBurst : MonoBehaviour
+        {
+            public Color Color;
+            private float _age;
+
+            private void Start()
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    var kit = new MeshKit();
+                    kit.Box(Vector3.zero, Vector3.one * 0.22f, Color.white);
+                    kit.Build("Spark", transform, MeshKit.Glow(Color));
+                }
+            }
+
+            private void Update()
+            {
+                _age += Time.deltaTime;
+                for (int i = 0; i < transform.childCount; i++)
+                {
+                    float a = i * Mathf.PI / 5f, far = 0.4f + _age * 3.5f;
+                    Transform spark = transform.GetChild(i);
+                    spark.localPosition = new Vector3(Mathf.Cos(a) * far, _age * 3f, Mathf.Sin(a) * far);
+                    spark.localScale = Vector3.one * Mathf.Max(0f, 1f - _age * 1.8f);
+                }
+                if (_age < 0.55f) return;
+                foreach (Transform spark in transform) MeshKit.Dispose(spark.gameObject);
+                Destroy(gameObject);
             }
         }
 

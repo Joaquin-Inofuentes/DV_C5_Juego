@@ -16,12 +16,12 @@ namespace Redes.Views
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern void TabletNavReady();
         [DllImport("__Internal")] private static extern void TabletOpenMenu();
-        [DllImport("__Internal")] private static extern void TabletSession(string name, int owner);
+        [DllImport("__Internal")] private static extern void TabletSession(string name, int owner, int playing);
         [DllImport("__Internal")] private static extern void TabletLoading(int on, string message);
 #else
         private static void TabletNavReady() { }
         private static void TabletOpenMenu() { }
-        private static void TabletSession(string name, int owner) { }
+        private static void TabletSession(string name, int owner, int playing) { }
         private static void TabletLoading(int on, string message) { }
 #endif
 
@@ -35,7 +35,7 @@ namespace Redes.Views
 
         private float _next;
         private string _session = "";
-        private bool _owner, _loading;
+        private bool _owner, _loading, _solo;
 
         /// <summary>La pagina muestra el ring en las cargas y, en partidas en linea, el boton del QR.</summary>
         private void Update()
@@ -53,11 +53,16 @@ namespace Redes.Views
             bool live = host != null && host.IsRunning && host.Runner != null && host.Runner.IsRunning;
             string session = live && host.Runner.GameMode != GameMode.Single ? host.Runner.SessionInfo.Name : "";
             bool owner = MenuController.CanChangeMatch;
-            if (session == _session && owner == _owner) return;
+            bool solo = live && host.Runner.GameMode == GameMode.Single;
+            if (session == _session && owner == _owner && solo == _solo) return;
+            _solo = solo;
             _session = session;
             _owner = owner;
-            TabletSession(session, owner ? 1 : 0);
+            TabletSession(session, owner ? 1 : 0, solo ? 1 : 0);
         }
+
+        /// <summary>Partida de un solo equipo: se vuelve a abrir como sala para que otros entren con el QR.</summary>
+        public void OpenRoom() => FindAnyObjectByType<GameFlowController>()?.OpenRoom();
 
         public void ChangeMatch() => MenuController.ChangeMatch();
 

@@ -83,6 +83,7 @@ namespace Redes.Maps
             {
                 go.AddComponent<SurvivalView>().Bind(match);
                 go.AddComponent<DefenseView>().Bind(match);
+                go.AddComponent<DoorView>().Bind(match);
             }
         }
 
@@ -570,7 +571,7 @@ namespace Redes.Maps
             return strength > 0f ? Vector3.right * (side * WindSpeed * strength) : Vector3.zero;
         }
 
-        private float LaserAngle(int i, float time) => (i == 0 ? 1f : -1f) * time * 38f + i * 90f;
+        private float LaserAngle(int i, float time) => (i == 0 ? 1f : -1f) * time * 19f + i * 90f;
 
         private void Update()
         {

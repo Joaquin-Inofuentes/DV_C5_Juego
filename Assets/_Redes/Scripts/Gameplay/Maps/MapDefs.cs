@@ -12,9 +12,9 @@ namespace Redes.Maps
         public const int Count = 6;
         /// <summary>MOBA y RTS usan mapas mucho mas grandes: todo lo armado para 22x17 se estira con esto.</summary>
         /// <summary>Los mapas armados de zombis tambien son mas grandes: entran mas caminos.</summary>
-        private static bool Roomy => Core.MatchSetup.Zombies && MapCatalog.Is((int)Active);
-        public static float ScaleX => Core.MatchSetup.War ? 1.45f : Roomy ? 1.22f : 1f;
-        public static float ScaleZ => Core.MatchSetup.War ? 1.4f : Roomy ? 1.2f : 1f;
+        private static bool Roomy => MapCatalog.Is((int)Active);
+        public static float ScaleX => Core.MatchSetup.War ? 1.6f : !Roomy ? 1f : Core.MatchSetup.Zombies ? 1.4f : 1.22f;
+        public static float ScaleZ => Core.MatchSetup.War ? 1.5f : !Roomy ? 1f : Core.MatchSetup.Zombies ? 1.35f : 1.2f;
         public static float HalfX => 22f * ScaleX;   // mitad jugable de los mapas armados
         public static float HalfZ => 17f * ScaleZ;
 

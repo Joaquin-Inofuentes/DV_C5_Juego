@@ -88,7 +88,7 @@ namespace Redes.Modes
         private Rule Rule => (Rule)_match.Rule;
         // La campana dura el triple: menos zombis a la vez, mas espaciados y que pegan menos, o nadie llega al final.
         private int Cap => MatchSetup.Active == Mode.Versus ? Modes.Versus.Commons * 2 : _chapter != null ? Mathf.Min(Slots, _chapter.Goal == Goal.Hunt || _chapter.Goal == Goal.Boss || _chapter.Goal >= Goal.Plates ? 2 + 2 * Size : 4 + 2 * Size) : Mathf.Min(Slots, 6 + 4 * Size);
-        private int Count(int zombies) => Mathf.RoundToInt(zombies * (0.55f + 0.2f * Size) * DifficultyDirector.WaveSize);
+        private int Count(int zombies) => Mathf.RoundToInt(zombies * (0.68f + 0.22f * Size) * DifficultyDirector.WaveSize);
         private int Tier => _chapter != null ? _chapter.Tier : _match.Wave;
         private int BossKind => _chapter != null ? _chapter.Boss : (Mathf.Max(0, _match.Wave / 5 - 1) % 4) switch { 1 => Enemies.Matriarch, 2 => Enemies.Warden, 3 => Enemies.AshKing, _ => Enemies.Zero };
 
@@ -160,6 +160,7 @@ namespace Redes.Modes
 
             if (_match.Phase != MatchPhase.Playing) return;
             TickPools(_match.Elapsed);
+            Barricades();
             Move(_match.Elapsed);
             Carrying();
         }
@@ -333,6 +334,9 @@ namespace Redes.Modes
             }
             if (won)
             {
+                // La ultima matanza: cae de golpe todo lo que quedaba, y se ve en camara lenta.
+                for (int i = 0; i < Slots; i++)
+                    if (_match.ZombieKinds[i] != 0) Damage(i, 100000, -1, false);
                 var team = PlayerRegistry.All;
                 for (int i = 0; i < team.Count; i++)
                     if (team[i] != null) Carry[team[i].Seat] = (team[i].Coins + 40, team[i].Melee, team[i].Mines * 10 + team[i].Turrets, team[i].ModBits);
@@ -563,6 +567,7 @@ namespace Redes.Modes
             for (int i = 0; i < Slots; i++) _match.ZombieKinds.Set(i, 0);
             for (int i = 0; i < 4; i++) _match.MissionSpots.Set(i, Vector3.zero);
             for (int i = 0; i < Pools; i++) _match.PoolKinds.Set(i, 0);
+            ClearDoors();
             var all = PlayerRegistry.All;
             if (_match.Level == 0 || MatchSetup.Active != Mode.Campaign) Carry.Clear();
             if (Versus) { Modes.Versus.Reset(); _nextSpawn = _match.Elapsed + 8f; }
@@ -1004,6 +1009,7 @@ namespace Redes.Modes
                 if (_victim[i] != null && !_victim[i].IsSpawned) _victim[i] = null;   // se fue de la partida
                 if (_victim[i] != null) { Holding(i, e, time, at); continue; }
                 if (time < _stun[i]) continue;
+                if (Chewing(e, at, step)) continue;
 
                 if (_rush[i] > 0f) { Rush(i, e, at, step); continue; }
 

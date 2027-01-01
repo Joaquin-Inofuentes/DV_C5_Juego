@@ -34,6 +34,12 @@ mergeInto(LibraryManager.library, {
   TabletAudioBlocked: function () { return window.audioBlocked ? window.audioBlocked() : 0; },
   TabletMusicOff: function () { return window.musicOff ? 1 : 0; },
   TabletState: function (s) { window.gameState = UTF8ToString(s); },
-  TabletSession: function (name, owner) { if (window.session) window.session(UTF8ToString(name), owner); },
+  TabletSession: function (name, owner, playing) { if (window.session) window.session(UTF8ToString(name), owner, playing); },
+  TabletMusic: function (name, level, restart) { if (window.tabletMusic) window.tabletMusic(UTF8ToString(name), level, restart); },
+  TabletVoice: function (name) { if (window.tabletVoice) window.tabletVoice(UTF8ToString(name)); },
+  TabletVoiceBusy: function () { return window.voiceBusy ? window.voiceBusy() : 0; },
+  TabletKill: function (n) { if (window.killFx) window.killFx(n); },
+  TabletParty: function (won) { if (window.party) window.party(!!won); },
+  TabletToast: function (s) { if (window.tabletToast) window.tabletToast(UTF8ToString(s)); },
   TabletLoading: function (on, message) { if (window.boxing) window.boxing(!!on, UTF8ToString(message)); }
 });

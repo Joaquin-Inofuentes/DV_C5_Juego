@@ -71,7 +71,8 @@ namespace Redes.Maps
 
         private static bool Fits(List<MapBlock> blocks, float x, float z, float w, float d, float gap)
         {
-            if (Mathf.Abs(x) + w / 2f > 20.5f || Mathf.Abs(z) + d / 2f > 15.5f) return false;
+            bool war = Redes.Core.MatchSetup.War;   // en guerra se arma chico y se estira despues, igual que las bases
+            if (Mathf.Abs(x) + w / 2f > (war ? 20.5f : MapDefs.HalfX - 1.5f) || Mathf.Abs(z) + d / 2f > (war ? 15.5f : MapDefs.HalfZ - 1.5f)) return false;
             foreach (Vector2 k in Keep)
                 if (Mathf.Abs(k.x - x) < w / 2f + 1.6f && Mathf.Abs(k.y - z) < d / 2f + 1.6f) return false;
             // En la historia del RTS quedan libres los circulos a tomar, las bases y las torres.
@@ -97,8 +98,13 @@ namespace Redes.Maps
             float Next(float a, float b) => a + (float)random.NextDouble() * (b - a);
             MapTheme theme = Theme(id);
 
+            bool war = Redes.Core.MatchSetup.War;
+            float spreadX = war ? 1f : MapDefs.ScaleX, spreadZ = war ? 1f : MapDefs.ScaleZ;
+
             void Add(float x, float z, float w, float d, bool alt, float gap = 2.2f)
             {
+                x *= spreadX;
+                z *= spreadZ;
                 if (!Fits(blocks, x, z, w, d, gap)) return;
                 blocks.Add(new MapBlock { X = x, Z = z, W = w, D = d, H = Next(1.3f, 2.6f), Color = alt ? theme.PropB : theme.PropA, Round = theme.Round && Mathf.Abs(w - d) < 0.6f });
             }
@@ -119,7 +125,10 @@ namespace Redes.Maps
                     for (int s = -1; s <= 1; s += 2) { Add(s * 8f, 0f, Next(6f, 8f), 1.5f, false); Add(0f, s * 7f, 1.5f, Next(4f, 6f), false); }
                     for (int i = 0; i < 6; i++) Add(Next(-17f, 17f), Next(-12f, 12f), 2.2f, 2.2f, true);
                     break;
-                case 3:   // laberinto
+                case 3 when !war:   // laberinto de verdad: pasillos con vueltas y algunos atajos
+                    Maze(blocks, random, theme);
+                    break;
+                case 3:
                     for (int gx = -3; gx <= 3; gx++)
                         for (int gz = -2; gz <= 2; gz++)
                         {
@@ -141,7 +150,7 @@ namespace Redes.Maps
                     break;
             }
             // Contra la horda se agregan tabiques que parten el campo en calles: mas caminos para rodear y huir.
-            if (Redes.Core.MatchSetup.Zombies)
+            if (Redes.Core.MatchSetup.Zombies && Layout(id) != 3)
             {
                 foreach (Vector2 at in Lanes)
                 {
@@ -149,16 +158,60 @@ namespace Redes.Maps
                     Add(at.x, at.y, upright ? 1.1f : 3.8f, upright ? 3.8f : 1.1f, true, 2.4f);
                 }
             }
-            // En guerra y contra la horda el mapa es mas grande: los mismos obstaculos, separados, dejan mas caminos.
-            if (Redes.Core.MatchSetup.War || Redes.Core.MatchSetup.Zombies)
+            // En guerra el mapa es mas grande: los mismos obstaculos, separados, dejan mas caminos.
+            if (war)
                 for (int n = 0; n < blocks.Count; n++)
                 {
                     MapBlock b = blocks[n];
-                    bool war = Redes.Core.MatchSetup.War;
-                    b.X *= war ? 1.45f : 1.22f; b.Z *= war ? 1.4f : 1.2f;
+                    b.X *= MapDefs.ScaleX; b.Z *= MapDefs.ScaleZ;
                     blocks[n] = b;
                 }
             return blocks;
+        }
+
+        /// <summary>
+        /// Laberinto por celdas: se excava un camino que las une a todas (asi nunca queda un rincon cerrado) y despues
+        /// se sacan mas paredes para que haya atajos y los bots y la horda no se traben.
+        /// </summary>
+        private static void Maze(List<MapBlock> blocks, System.Random random, MapTheme theme)
+        {
+            const int cols = 6, rows = 4;
+            float w = (MapDefs.HalfX - 2f) * 2f / cols, h = (MapDefs.HalfZ - 2f) * 2f / rows;
+            var seen = new bool[cols, rows];
+            var open = new HashSet<int>();   // pared abierta: celda * 2 (+0 derecha, +1 arriba)
+            var path = new Stack<Vector2Int>();
+            path.Push(Vector2Int.zero);
+            seen[0, 0] = true;
+            Vector2Int[] ways = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
+            while (path.Count > 0)
+            {
+                Vector2Int cell = path.Peek();
+                var free = new List<Vector2Int>();
+                foreach (Vector2Int way in ways)
+                {
+                    Vector2Int n = cell + way;
+                    if (n.x >= 0 && n.x < cols && n.y >= 0 && n.y < rows && !seen[n.x, n.y]) free.Add(n);
+                }
+                if (free.Count == 0) { path.Pop(); continue; }
+                Vector2Int next = free[random.Next(free.Count)], low = Vector2Int.Min(cell, next);
+                open.Add((low.y * cols + low.x) * 2 + (cell.x == next.x ? 1 : 0));
+                seen[next.x, next.y] = true;
+                path.Push(next);
+            }
+            for (int x = 0; x < cols; x++)
+                for (int y = 0; y < rows; y++)
+                    for (int side = 0; side < 2; side++)
+                    {
+                        if (side == 0 ? x == cols - 1 : y == rows - 1) continue;
+                        if (open.Contains((y * cols + x) * 2 + side) || random.NextDouble() < 0.3) continue;
+                        float cx = -MapDefs.HalfX + 2f + w * (x + (side == 0 ? 1f : 0.5f)), cz = -MapDefs.HalfZ + 2f + h * (y + (side == 0 ? 0.5f : 1f));
+                        // Un poco mas cortas que la celda: las esquinas quedan abiertas para doblar.
+                        float bw = side == 0 ? 1.1f : w - 2.2f, bd = side == 0 ? h - 2.2f : 1.1f;
+                        bool keep = false;
+                        foreach (Vector2 k in Keep)
+                            if (Mathf.Abs(k.x - cx) < bw / 2f + 1.6f && Mathf.Abs(k.y - cz) < bd / 2f + 1.6f) keep = true;
+                        if (!keep) blocks.Add(new MapBlock { X = cx, Z = cz, W = bw, D = bd, H = 1.9f, Color = (x + y) % 2 == 0 ? theme.PropB : theme.PropA });
+                    }
         }
 
         private static Color Soft(Color c) => Redes.Art.Pastel.Of(Redes.Art.Pastel.Nearest(c));

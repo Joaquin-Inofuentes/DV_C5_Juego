@@ -12,8 +12,10 @@ namespace Redes.Views
     {
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern int TabletMusicOff();
+        [DllImport("__Internal")] private static extern void TabletMusic(string name, float level, int restart);
 #else
         private static int TabletMusicOff() => 0;
+        private static void TabletMusic(string name, float level, int restart) { }
 #endif
         private enum Track { Menu, Calm, Action }
 
@@ -29,10 +31,9 @@ namespace Redes.Views
 
         private readonly int[] _theme = new int[3];
         private readonly bool[] _change = new bool[3];
+        private readonly float[] _level = new float[3], _sent = new float[3];
         private bool _inMatch;
-
-        private readonly AudioSource[] _sources = new AudioSource[3];
-        private readonly float[] _level = new float[3], _nextTry = new float[3];
+        private float _next;
         private static float _duckUntil;
 
         /// <summary>La musica baja mientras suenan las campanas del resultado (estan en otro tono) y despues vuelve.</summary>
@@ -43,29 +44,7 @@ namespace Redes.Views
 
         private void Awake()
         {
-            for (int i = 0; i < _sources.Length; i++)
-            {
-                _sources[i] = gameObject.AddComponent<AudioSource>();
-                _theme[i] = Random.Range(0, Themes[i].Length);
-                _sources[i].clip = Load(i);
-                _sources[i].loop = true;
-                _sources[i].playOnAwake = false;
-                _sources[i].volume = 0f;
-            }
-        }
-
-        private AudioClip Load(int track) => Resources.Load<AudioClip>("Music/" + Themes[track][_theme[track]]);
-
-        /// <summary>Cambia de tema solo cuando esa pista esta callada, y suelta el anterior (la memoria del movil).</summary>
-        private void NextTheme(int track)
-        {
-            _change[track] = false;
-            var source = _sources[track];
-            var old = source.clip;
-            source.Stop();
-            _theme[track] = (_theme[track] + 1) % Themes[track].Length;
-            source.clip = Load(track);
-            if (old != null) Resources.UnloadAsset(old);
+            for (int i = 0; i < _theme.Length; i++) _theme[i] = Random.Range(0, Themes[i].Length);
         }
 
         private static Track Wanted()
@@ -87,28 +66,24 @@ namespace Redes.Views
                 if (_inMatch) _change[(int)Track.Menu] = true;
                 else _change[(int)Track.Calm] = _change[(int)Track.Action] = true;
             }
-            for (int i = 0; i < _sources.Length; i++)
+            bool beat = Time.unscaledTime >= _next;
+            if (beat) _next = Time.unscaledTime + 0.15f;
+            for (int i = 0; i < _level.Length; i++)
             {
-                var source = _sources[i];
                 bool on = !off && i == (int)wanted;
                 // La accion entra rapido y se va despacio.
                 float speed = !on ? (i == (int)Track.Action ? 0.3f : 0.7f) : i == (int)Track.Action ? 1.2f : 0.45f;
                 _level[i] = Mathf.MoveTowards(_level[i], on ? 1f : 0f, speed * Time.unscaledDeltaTime);
-                source.volume = _level[i] * Volumes[i] * duck;
-                if (_level[i] <= 0f)
+                if (_level[i] <= 0f && _change[i])
                 {
-                    if (_change[i]) { NextTheme(i); continue; }
-                    // La tranquila se pausa (sigue donde iba); la de accion arranca de nuevo en cada pelea.
-                    if (source.isPlaying) { if (i == (int)Track.Calm) source.Pause(); else source.Stop(); }
-                    continue;
+                    _change[i] = false;
+                    _theme[i] = (_theme[i] + 1) % Themes[i].Length;
                 }
-                // En la web el tema puede tardar en cargarse: se vuelve a pedir cada tanto, no en cada cuadro.
-                if (!source.isPlaying && source.clip != null && Time.unscaledTime >= _nextTry[i])
-                {
-                    _nextTry[i] = Time.unscaledTime + 1f;
-                    source.UnPause();
-                    if (!source.isPlaying) source.Play();
-                }
+                if (!beat) continue;
+                // La pagina reproduce y pausa; la de accion arranca de nuevo en cada pelea.
+                float level = _level[i] * Volumes[i] * duck;
+                TabletMusic(Themes[i][_theme[i]], level, i == (int)Track.Action && _sent[i] <= 0f && level > 0f ? 1 : 0);
+                _sent[i] = level;
             }
         }
     }

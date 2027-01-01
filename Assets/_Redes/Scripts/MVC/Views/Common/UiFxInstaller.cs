@@ -88,4 +88,26 @@ namespace Redes.Views
             if (go.GetComponent<PanelFx>() == null) go.AddComponent<PanelFx>().FromScale = from;
         }
     }
+
+    /// <summary>Todo boton que se toca suena y responde, tambien los que se crean despues de cargar la escena.</summary>
+    public class ButtonClickSound : MonoBehaviour
+    {
+        private readonly System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult> _hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Create() => DontDestroyOnLoad(new GameObject("[Clicks]", typeof(ButtonClickSound)));
+
+        private void Update()
+        {
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            if (events == null || !Input.GetMouseButtonDown(0)) return;
+            var pointer = new UnityEngine.EventSystems.PointerEventData(events) { position = Input.mousePosition };
+            _hits.Clear();
+            events.RaycastAll(pointer, _hits);
+            var button = _hits.Count > 0 ? _hits[0].gameObject.GetComponentInParent<Button>() : null;
+            if (button == null || !button.IsInteractable()) return;
+            if (button.GetComponent<ButtonFx>() == null) button.gameObject.AddComponent<ButtonFx>().OnPointerDown(pointer);
+            UiSounds.Play(Cue.Tick);
+        }
+    }
 }

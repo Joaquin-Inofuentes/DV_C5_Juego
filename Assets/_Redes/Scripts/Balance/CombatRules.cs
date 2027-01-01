@@ -6,7 +6,7 @@ namespace Redes.Balance
     public static class CombatRules
     {
         public const float EnemyScale = 1.9f;    // los enemigos pegan casi el doble
-        public const float BotBullet = 0.8f;     // balas de la IA contra personas (antes la mitad)
+        public const float BotBullet = 0.9f;     // balas de la IA contra personas (antes la mitad)
         public const float MercyBelow = 0.35f;   // con menos de un tercio de vida...
         public const float MercyScale = 0.4f;    // ...pegan menos de la mitad: se vive al limite
 

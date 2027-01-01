@@ -13,7 +13,7 @@ namespace Redes.Balance
         public const float ComfortLow = 0.6f, ComfortHigh = 0.8f;   // entre 60 % y 80 % de vida no se toca nada
         public const float GainUp = 0.75f, GainDown = 0.6f;
         public const float Lowest = 0.45f, Highest = 1.9f;
-        public const float EasePerSecond = 0.06f, HardenPerSecond = 0.025f;   // aflojar sigue siendo mas rapido que apretar
+        public const float EasePerSecond = 0.06f, HardenPerSecond = 0.04f;   // aflojar sigue siendo mas rapido que apretar
         public const float DownPenalty = 0.15f, DownForget = 30f;
         public const float GoodRate = 8f, SkillGain = 0.04f, SkillTop = 0.5f, KillWindow = 30f;   // bajas por minuto y por persona
         // Dominio: pasar mucho rato sin caidos y con salud tambien aprieta, aunque se mate despacio.
@@ -58,7 +58,7 @@ namespace Redes.Balance
         /// (asi el que se traba en un nivel lo encuentra mas facil y al que le sobra, no).
         /// </summary>
         public static float Inherit(float adjust, bool won, int deaths) =>
-            Clamp(!won ? Math.Min(adjust, 1f) * DefeatStep : deaths == 0 ? Math.Max(adjust, 1f) * FlawlessStep : adjust, Lowest, 1.6f);
+            Clamp(!won ? Math.Min(adjust, 1f) * DefeatStep : deaths <= 1 ? Math.Max(adjust, 1f) * FlawlessStep : adjust, Lowest, 1.6f);
 
         public static float Target(float health, float downs, float killsPerMinute = 0f) =>
             Clamp(1f + GainUp * Math.Max(0f, health - ComfortHigh) - GainDown * Math.Max(0f, ComfortLow - health) - DownPenalty * downs
@@ -89,7 +89,7 @@ namespace Redes.Balance
         public float EnemyCount => (1f + 0.8f * P) * Adjust;
         public float WaveSize => (float)Math.Sqrt(EnemyCount);
         public float SpawnRate(float sinceWave) => Clamp(EnemyCount * Pace(sinceWave), MinSpawnRate, MaxSpawnRate);
-        public float BotSkill => Clamp((0.85f + 0.3f * P) * Adjust, 0.45f, 1.8f);
+        public float BotSkill => Clamp((1f + 0.3f * P) * Adjust, 0.45f, 1.8f);
 
         private static float Clamp(float value, float min, float max) => Math.Max(min, Math.Min(max, value));
     }

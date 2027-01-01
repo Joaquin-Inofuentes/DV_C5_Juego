@@ -103,6 +103,16 @@ namespace Redes.Controllers
                 OpenLobby();   // el aviso se ve en la lista de salas, no detras del menu
                 StatusChanged?.Invoke(message);
             }
+            else if (_openRoom) CreateRoom();
+        }
+
+        private static bool _openRoom;
+
+        /// <summary>De jugar solo a sala en linea: se cierra la partida y se abre igual, con codigo para invitar.</summary>
+        public void OpenRoom()
+        {
+            _openRoom = true;
+            TriggerReturnToLobby();
         }
 
         public void OpenLobby()
@@ -209,6 +219,11 @@ namespace Redes.Controllers
             if (_model.Phase == GamePhase.Playing || _model.Phase == GamePhase.Finished) return;
             LoadingScreenView.Instance?.HideLoading();
             _model.SetPhase(GamePhase.WaitingForPlayers);
+            if (_openRoom)
+            {
+                _openRoom = false;
+                LaunchRoom();
+            }
         }
 
         private void HandlePlayerCountChanged(int count)
@@ -260,6 +275,7 @@ namespace Redes.Controllers
 
         private void HandleConnectionFailed(string reason)
         {
+            _openRoom = false;
             LoadingScreenView.Instance?.HideLoading();
             RedesLog.Error(RedesLog.NET, $"Connection failed: {reason}");
 

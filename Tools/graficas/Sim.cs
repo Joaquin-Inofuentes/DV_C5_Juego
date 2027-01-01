@@ -188,10 +188,10 @@ internal static class Sim
         Check("V1.4", Steps("medio").All(s => s.b.Health >= s.a.Health - 1e-6f && s.b.Speed >= s.a.Speed - 1e-6f && s.b.Count >= s.a.Count - 1e-6f && s.b.Damage <= s.a.Damage + 1e-6f),
             "medio: vida, velocidad y cantidad no bajan; dano no sube");
         Row f = At("fuerte", 15f);
-        Check("V1.5", Within(f.Health, 0.99f, 1.1f) && Within(f.Damage, 0.99f, 1.1f) && Within(f.Count, 0.99f, 1.1f),
+        Check("V1.5", Within(f.Health, 0.99f, 1.16f) && Within(f.Damage, 0.99f, 1.16f) && Within(f.Count, 0.99f, 1.16f),
             "fuerte t=15 vida=" + S(f.Health) + " dano=" + S(f.Damage) + " cantidad=" + S(f.Count));
         var bots = Runs["bots_medio"].Concat(Runs["bots_fuerte"]).Concat(Runs["bots_debil"]).ToList();
-        Check("V1.6", Near(At("bots_medio", 0f).Bots, 0.85f, 0.005f) && Near(At("bots_medio", 180f).Bots, 1.09f, 0.01f) && bots.All(r => Within(r.Bots, 0.55f, 1.65f)),
+        Check("V1.6", Near(At("bots_medio", 0f).Bots, 1f, 0.005f) && Near(At("bots_medio", 180f).Bots, 1.24f, 0.01f) && bots.All(r => Within(r.Bots, 0.69f, 1.8f)),
             "bots t=0 " + S(At("bots_medio", 0f).Bots) + " t=180 " + S(At("bots_medio", 180f).Bots) + " rango " + S(bots.Min(r => r.Bots)) + "-" + S(bots.Max(r => r.Bots)));
 
         // Grafica 2

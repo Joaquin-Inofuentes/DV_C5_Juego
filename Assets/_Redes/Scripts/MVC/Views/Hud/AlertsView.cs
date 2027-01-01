@@ -187,22 +187,23 @@ namespace Redes.Views
             panel.Title = Label(panel.Grab, 44, new Vector2(0f, 300f), new Color(1f, 0.85f, 0.3f));
             panel.Icon = new GameObject("Icon", typeof(RawImage)).GetComponent<RawImage>();
             panel.Icon.transform.SetParent(panel.Grab, false);
-            panel.Icon.rectTransform.sizeDelta = new Vector2(240f, 240f);
+            panel.Icon.rectTransform.sizeDelta = new Vector2(180f, 180f);
+            panel.Icon.rectTransform.anchoredPosition = new Vector2(0f, 210f);
             panel.Icon.raycastTarget = false;
-            Box(panel.Grab, new Color(0f, 0f, 0f, 0.6f), new Vector2(0f, 245f), new Vector2(Track, 22f));
-            panel.Fill = Box(panel.Grab, new Color(0.4f, 1f, 0.4f), new Vector2(-Track / 2f, 245f), new Vector2(Track, 22f)).rectTransform;
+            Box(panel.Grab, new Color(0f, 0f, 0f, 0.6f), new Vector2(0f, 320f), new Vector2(Track, 22f));
+            panel.Fill = Box(panel.Grab, new Color(0.4f, 1f, 0.4f), new Vector2(-Track / 2f, 320f), new Vector2(Track, 22f)).rectTransform;
             panel.Fill.pivot = new Vector2(0f, 0.5f);
 
-            Image bomb = Box(panel.Grab, new Color(0.9f, 0.1f, 0.1f), new Vector2(0f, -130f), new Vector2(170f, 170f));
+            Image bomb = Box(panel.Grab, new Color(0.9f, 0.1f, 0.1f), Vector2.zero, new Vector2(200f, 200f));   // en el centro justo de la pantalla
             bomb.sprite = Disc();
             bomb.raycastTarget = true;
             // Al apoyar el dedo, no al levantarlo: asi cuentan los toques rapidos.
             var press = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
             press.callback.AddListener(_ => Press(panel, slot));
             bomb.gameObject.AddComponent<EventTrigger>().triggers.Add(press);
-            Icons.Make(bomb.transform, Icon.Fist, Color.white, 104f);
+            Icons.Make(bomb.transform, Icon.Fist, Color.white, 122f);
             panel.Bomb = bomb.rectTransform;
-            panel.Help = Label(panel.Grab, 28, new Vector2(0f, -320f), Color.white);
+            panel.Help = Label(panel.Grab, 28, new Vector2(0f, -170f), Color.white);
             for (int i = 0; i < panel.Shards.Length; i++)
             {
                 Image shard = Box(panel.Grab, i % 3 == 0 ? new Color(1f, 0.9f, 0.2f) : i % 3 == 1 ? new Color(1f, 0.45f, 0.1f) : new Color(0.9f, 0.1f, 0.1f), Vector2.zero, new Vector2(34f + i % 4 * 12f, 34f + i % 4 * 12f));

@@ -103,6 +103,7 @@ namespace Redes.Photon
         [Networked, Capacity(Zombies.Pools)] public NetworkArray<int> PoolKinds => default;
         [Networked, Capacity(Zombies.Pools)] public NetworkArray<Vector3> PoolSpots => default;
         [Networked] public int Rule { get; set; }
+        [Networked, Capacity(Maps.Entrances.Doors)] public NetworkArray<int> Planks => default;
         [Networked] public int CardRound { get; set; }
         [Networked] public int CallId { get; set; }
         [Networked] public int CallCount { get; set; }
@@ -548,7 +549,8 @@ namespace Redes.Photon
                 else view?.NotifyResult(result, single, detail);
             }
 
-            Show();   // los puntajes aparecen apenas termina
+            // Primero el cierre en camara lenta con fiesta o sangre; despues los puntajes.
+            Redes.Views.FinishFx.Play(draw || good || SplitScreen.Split, Show);
         }
 
         private static readonly bool Audit = RedesLog.HasArgument("-verbose");

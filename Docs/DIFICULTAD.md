@@ -12,7 +12,7 @@ modelo; los estados del equipo son **simulados**, no partidas reales medidas.
 2. **Cómo se está jugando** (vida media suavizada 4 s, caídas y bajas por minuto): entre 60 y 80 % de vida no se
    toca nada. Por encima, el objetivo sube `0,75 ×` lo que pase de 80 %; por debajo, baja `0,6 ×` lo que falte para
    60 %; cada caído reciente resta 0,15 (`DownForget` 30 s). Además, cada baja por minuto y por persona por encima
-   de 8 suma 0,04 (hasta 0,5; menos de un tercio si hubo caídas). Límites 0,50 a 1,90. Sube 0,025 por segundo y baja
+   de 8 suma 0,04 (hasta 0,5; menos de un tercio si hubo caídas). Límites 0,50 a 1,90. Sube 0,04 por segundo y baja
    0,06. En los primeros 12 s no pasa de donde arrancó. El ajuste se recuerda para la partida siguiente
    (`PlayerPrefs "dda"`, al 80 %). La cantidad y el daño reciben el ajuste entero, la vida 0,7 y la velocidad 0,15.
 3. **Ritmo** (solo apariciones): ciclo de 40 s que empieza con cada oleada: 24 s subiendo de 0,9 a 1,3, 4 s de pico
@@ -76,7 +76,7 @@ es un criterio nuestro, no de un estudio.
 | Kumar et al. 2012, J. Neurosci. 32(41) ([texto](https://pmc.ncbi.nlm.nih.gov/articles/PMC3505833)) | Los sonidos más desagradables tienen frecuencia espectral alta y modulación temporal baja. El artículo no da la banda en Hz | texto leído |
 | Kumar et al. 2008, J. Acoust. Soc. Am. 124(6) ([resumen](https://pubmed.ncbi.nlm.nih.gov/19206807/)) | La zona desagradable está entre 2500 y 5500 Hz (modulación de 1 a 16 Hz): es la banda que mide la gráfica 8 | solo resumen |
 
-**Límites:** ningún estudio valida esta combinación exacta ni los números (6 %, 0,75, 240 s, 0,025 y 0,06 por
+**Límites:** ningún estudio valida esta combinación exacta ni los números (6 %, 0,75, 240 s, 0,04 y 0,06 por
 segundo, 12 s de gracia, ciclo de 40 s, 1,5 s de entrada, 4 s de apagado, tope 1,6, 15 %): son valores de partida que
 conviene ajustar jugando. No encontré estudios empíricos sobre bonos por racha.
 
@@ -85,7 +85,7 @@ conviene ajustar jugando. No encontré estudios empíricos sobre bonos por racha
 Con las partidas medidas (campaña 1 y 2 ganadas con 0 o 1 caídas, y derrotas con 7 u 8 más adelante) se agregó:
 
 - **Dominio:** tras 20 s sin caídos y con salud, el objetivo sube hasta +0,30 a lo largo de 75 s.
-- **Herencia:** ganar sin caer empieza la siguiente ×1,15; perder la empieza ×0,80 (nunca por encima de 1).
+- **Herencia:** ganar cayendo una vez como mucho empieza la siguiente ×1,15; perder la empieza ×0,80 (nunca por encima de 1).
 - El piso baja a 0,45 (antes 0,5).
 
 

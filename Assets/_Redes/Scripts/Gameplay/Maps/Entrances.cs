@@ -5,6 +5,17 @@ namespace Redes.Maps
     /// <summary>Las puertas por las que entra la horda: lugares fijos del mapa, que se dibujan y se pueden vigilar.</summary>
     public static class Entrances
     {
+        public const int Doors = 8;
+
+        /// <summary>Donde van las tablas de una puerta (un poco hacia adentro) y hacia donde mira.</summary>
+        public static Vector3 Boards(Vector3 door, out Vector3 inward)
+        {
+            inward = MapDefs.Center(MapDefs.Active) - door;
+            inward.y = 0f;
+            inward = inward.normalized;
+            return door + inward * 1.5f;
+        }
+
         /// <summary>Puertas en los lados del rectangulo que encierra las apariciones, nunca encima de ellas.</summary>
         private static Vector3[] Around(Vector3[] spawns)
         {

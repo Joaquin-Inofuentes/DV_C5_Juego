@@ -17,7 +17,10 @@ namespace Redes.Modes
     /// </summary>
     public partial class War
     {
-        public const int Slots = 56, Points = 5, ArmyCap = 12;
+        public const int Slots = 96, Points = 5, ArmyCap = 12;
+        private const int Auto = 64, AutoCap = 18;   // los subditos que salen solos: cuenta y tope aparte de lo que se compra
+        private const float AutoEvery = 12f;
+        private float _nextAuto = 4f;
         public const int SoldierCost = 50, TankCost = 140, ShotgunnerCost = 80, MedicCost = 70;
         private readonly float[] _lastCommand = { -99f, -99f };
         private const float WaveEvery = 15f, IncomeEvery = 1f;
@@ -113,20 +116,33 @@ namespace Redes.Modes
             return n;
         }
 
-        private int Army(PlayerTeam team) => Army(_match, team);
+        /// <summary>Toda la tropa de un bando, comprada o no.</summary>
+        private int Army(PlayerTeam team) => Army(_match, team) + Autos(team);
 
+        private int Autos(PlayerTeam team)
+        {
+            int n = 0;
+            for (int i = 0; i < Slots; i++)
+            {
+                int kind = _match.UnitKinds[i];
+                if (kind != 0 && (kind & Auto) != 0 && SideOf(kind) == team) n++;
+            }
+            return n;
+        }
+
+        /// <summary>La tropa comprada: es la unica que se muestra y la que tiene tope de compra.</summary>
         public static int Army(MatchNetworkController match, PlayerTeam team)
         {
             int n = 0;
             for (int i = 0; i < Slots; i++)
             {
                 int kind = match.UnitKinds[i];
-                if (kind != 0 && SideOf(kind) == team && IsTroop(TypeOf(kind))) n++;
+                if (kind != 0 && (kind & Auto) == 0 && SideOf(kind) == team && IsTroop(TypeOf(kind))) n++;
             }
             return n;
         }
 
-        private int Troops(PlayerTeam team) => Army(_match, team);
+        private int Troops(PlayerTeam team) => Army(team);
 
         private void Begin()
         {
@@ -136,6 +152,7 @@ namespace Redes.Modes
             _match.GoldBlue = _match.GoldRed = 100;
             _match.LevelBlue = _match.LevelRed = 1;
             _pending.Clear();
+            _nextAuto = 4f;
             _story = MatchSetup.Active == Mode.Rts ? Story.At(_match.Level) : null;
             _cap = _story != null ? _story.Cap + 2 : ArmyCap;
             if (_story != null) { Prepare(); return; }
@@ -193,8 +210,8 @@ namespace Redes.Modes
             if (Time_ < _nextWave) return;
             _nextWave = Time_ + _story.Every * 0.8f;
             // Cuantos mas soldados hay del lado propio, mas enemigos vienen.
-            int count = Mathf.RoundToInt(_story.Wave.Length * (0.6f + 0.15f * MatchSetup.Size));
-            for (int n = 0; n < count && Troops(PlayerTeam.Red) < _cap; n++)
+            int count = Mathf.RoundToInt(_story.Wave.Length * (0.6f + 0.15f * MatchSetup.Size) * 2f);
+            for (int n = 0; n < count && Troops(PlayerTeam.Red) < _cap * 2; n++)
                 Add(_story.Wave[n % _story.Wave.Length], PlayerTeam.Red, Clear(At(17f - n % 3 * 1.2f, Random.Range(-8f, 8f))));
         }
 
@@ -217,7 +234,11 @@ namespace Redes.Modes
         {
             if (!_started) Begin();
             if (Moba) Waves();
-            else Economy();
+            else
+            {
+                Economy();
+                if (MatchSetup.Active == Mode.Rts) Militia();
+            }
             if (_story != null) { Assault(); Progress(); }
             if (_match.Phase != MatchPhase.Playing) return;
             Resolve();
@@ -243,6 +264,24 @@ namespace Redes.Modes
                         UnitType type = n == 0 && wave % every == every - 1 ? UnitType.Tank : n == size - 1 ? UnitType.Rifleman : UnitType.Soldier;
                         Add(type, team, At(Sign(team) * (CoreX - 3f - n * 1.3f), lane * LaneZ), lane);
                     }
+        }
+
+        /// <summary>RTS: cada tanto salen solos tres soldados por bando, uno por camino, ademas de los que se compran.</summary>
+        private void Militia()
+        {
+            if (Time_ < _nextAuto) return;
+            _nextAuto = Time_ + AutoEvery;
+            foreach (PlayerTeam team in new[] { PlayerTeam.Blue, PlayerTeam.Red })
+            {
+                if (_story != null && team == PlayerTeam.Red) continue;   // la historia ya trae sus oleadas
+                for (int lane = -1; lane <= 1 && Autos(team) < AutoCap; lane++)
+                    Enlist(Add(UnitType.Soldier, team, At(Sign(team) * (CoreX - 3f), lane * 3f), lane));
+            }
+        }
+
+        private void Enlist(int slot)
+        {
+            if (slot >= 0) _match.UnitKinds.Set(slot, _match.UnitKinds[slot] | Auto);
         }
 
         private int InLane(PlayerTeam team, int lane)
@@ -293,14 +332,14 @@ namespace Redes.Modes
                     // Quien todavia no toco un boton recibe la ayuda completa de la IA.
                     if (last < 0f) { if (Time_ < 15f) return; break; }
                     // Despues de mandar, solo compra soldados si hace rato que no toca nada, y deja para un blindado.
-                    if (Time_ - last > 20f && purse >= SoldierCost + TankCost) Buy(team, UnitType.Soldier);
+                    if (Time_ - last > 20f && purse >= SoldierCost + TankCost) Buy(team, UnitType.Soldier, true);
                     return;
                 }
             int gold = team == PlayerTeam.Blue ? _match.GoldBlue : _match.GoldRed;
-            if (gold >= TankCost && Random.value < 0.5f) Buy(team, UnitType.Tank);
+            if (gold >= TankCost && Random.value < 0.5f) Buy(team, UnitType.Tank, true);
             // Con tropa suficiente la IA ahorra para un blindado.
             else if (gold >= SoldierCost && (gold > TankCost || Army(team) < 6))
-                Buy(team, Count(team, UnitType.Medic) == 0 && Army(team) >= 4 ? UnitType.Medic : Random.value < 0.3f ? UnitType.Shotgunner : UnitType.Soldier);
+                Buy(team, Count(team, UnitType.Medic) == 0 && Army(team) >= 4 ? UnitType.Medic : Random.value < 0.3f ? UnitType.Shotgunner : UnitType.Soldier, true);
         }
 
         public static int Held(MatchNetworkController match, PlayerTeam team)
@@ -324,13 +363,15 @@ namespace Redes.Modes
             return n;
         }
 
-        private void Buy(PlayerTeam team, UnitType type)
+        private void Buy(PlayerTeam team, UnitType type, bool alone = false)
         {
             int cost = type == UnitType.Tank ? TankCost : type == UnitType.Shotgunner ? ShotgunnerCost : type == UnitType.Medic ? MedicCost : SoldierCost;
             int gold = team == PlayerTeam.Blue ? _match.GoldBlue : _match.GoldRed;
-            if (gold < cost || Army(team) >= ArmyCap) return;
+            if (gold < cost || (alone ? Army(team) : Army(_match, team)) >= ArmyCap) return;
             // Cada compra toma uno de los tres caminos.
-            if (Add(type, team, At(Sign(team) * (CoreX - 3f), Random.Range(-3f, 3f)), Random.Range(-1, 2)) < 0) return;
+            int slot = Add(type, team, At(Sign(team) * (CoreX - 3f), Random.Range(-3f, 3f)), Random.Range(-1, 2));
+            if (slot < 0) return;
+            if (alone) Enlist(slot);
             if (team == PlayerTeam.Blue) _match.GoldBlue -= cost;
             else _match.GoldRed -= cost;
         }
