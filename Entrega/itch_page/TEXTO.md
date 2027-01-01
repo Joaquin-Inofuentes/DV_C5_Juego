@@ -4,37 +4,44 @@
 Arena Duel
 
 ## Short description or tagline
-Shooter gratis en el navegador: zombies, 9 modos y hasta 8 jugadores. PC, tablet y celular.
+Zombies, banderas y 9 modos: shooter gratis en tu navegador, hasta 8 jugadores. PC, tablet y celular.
 
 ## Description
-**Arena Duel** es un shooter visto desde arriba que se juega gratis en el navegador, en PC, tablet o celular.
+**Arena Duel** es un shooter visto desde arriba, gratis y sin instalar: lo abres y juegas en PC, tablet o celular. Todo en español.
 
-**9 modos:** todos contra todos, equipos, captura la bandera, escolta, supervivencia zombie, campaña de 18 capítulos, MOBA, estrategia en tiempo real y versus (jugá de infectado).
+**9 modos:** solos, equipos, banderas, la limusina, carriles (MOBA), historia zombie, supervivencia, estrategia (RTS) y versus.
 
-**Historia IRON FRONT (modo estrategia):** 10 capítulos contra el Ejército de Hierro, con fusileros, granaderos, kamikazes, perros de guerra, robots con láser, escuderos, francotiradores, ingenieros con minas, drones, portadores, oficiales, morteros, médicos y el General de Hierro.
-
-- En línea hasta 8 jugadores, contra la IA o en pantalla partida
-- Elegí tu color: nadie más lo usa
-- Más de 40 mapas y más de 40 tipos de enemigos
-- Rachas, logros y modo furia
-- Ranking público (botón TOP antes de empezar)
+### Lo que vas a encontrar
+- 🧟 **58 tipos de zombies y jefes**: algunos te ciegan con su líquido, otros te paralizan, otros te arrastran desde lejos
+- 🚩 **Banderas** con aviso claro: sabes cuándo la tienes, cuándo te la roban y dónde entregarla
+- 🔫 **24 armas** para recoger en el mapa, y casi todo se puede destruir
+- 🛒 **Entre oleadas:** botiquín, torreta automática o mina. Las trampas solo dañan a tus enemigos
+- ⚔️ **Historia IRON FRONT** (estrategia): 10 capítulos contra el Ejército de Hierro, más una campaña zombie de 18 niveles
+- 🗺️ **60 mapas** con lava, hielo, ácido, viento y ventisca
+- 🔥 **Rachas:** mata 5 en 5 segundos y entra en modo bestia
+- 📈 **Dificultad que se adapta** a cómo juegas
+- 👥 **En línea hasta 8 jugadores:** crea una sala e invita con un enlace o un QR. Los puestos libres los completan los bots
+- 📱 **Pensado para el celular:** dos sticks, auto apuntado y pantalla partida en móviles
 
 ### Controles
 | Acción | PC | Celular |
 |---|---|---|
 | Moverse | WASD | stick izquierdo |
 | Apuntar y disparar | mouse y click | stick derecho |
-| Cuchillo | F o click derecho | botón KNIFE |
-| Teletransporte | Espacio | botón TELEPORT |
-| Recargar | R | automático |
-| Objeto / lanzar / marcar | E / Q / G | botones |
+| Cuchillo | F o click derecho | botón del cuchillo |
+| Teletransporte | Espacio | botón del rayo |
+| Recargar | R o automático | automático |
+| Usar | E | botón |
+| Marcar | G | botón |
+| Soltarte de un agarre | F repetido | toca el botón central |
 
-El juego está en inglés. Creado por **Joaquin Inofuentes**.
+Creado por **Joaquin Inofuentes**.
 
 ## Tags
-shooter, multiplayer, zombies, top-down, browser, mobile, co-op, arena, webgl, survival
+shooter, multiplayer, zombies, top-down, browser, mobile, co-op, capture-the-flag, survival, spanish
 
 ## Imágenes
+- Cover image animada: `ArenaDuel_accion.gif` (630×500, menos de 3 MB); la fija es `Cover image.png`
 - Cover image: `portada_630x500.png`
 - Póster para redes o imprimir: `poster_2000x3000.jpg`; si lo subes a itch usa `poster_itch_1440x2160.jpg`
 - Screenshots: `epica_*.jpg` (con títulos) o `captura_*.png` (sin títulos)

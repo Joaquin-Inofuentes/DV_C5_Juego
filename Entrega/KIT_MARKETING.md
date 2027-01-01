@@ -10,7 +10,7 @@ Para otro juego: reemplazá `[JUEGO]`, `[MODOS]`, `[URL]`, `[AUTOR]` y los color
 | Género en una frase | Shooter visto desde arriba, gratis en el navegador |
 | Gancho (3 palabras) | Zombies · Online · Gratis |
 | Lema de acción | Dispara · Sobrevive · Conquista |
-| Cifras que venden | 9 modos, hasta 8 jugadores, +40 mapas, +40 enemigos, 18 capítulos, 10 capítulos RTS |
+| Cifras que venden | 9 modos, hasta 8 jugadores, 60 mapas, 58 zombies, 24 armas, 18 capítulos, 10 capítulos RTS |
 | Plataformas | PC · Tablet · Celular |
 | Llamado a la acción | JUGÁ GRATIS |
 | URL | mmojoaco.itch.io/arena-duel |
@@ -100,7 +100,7 @@ Formato: 30 fps, H.264 ~6 Mbps, AAC 160 kbps, volumen -14 LUFS, música propia a
 |---|---|---|---|---|
 | Gancho | 0–1,9 | SHOOTER GRATIS | EN TU NAVEGADOR | Enemigo de frente |
 | Marca | 1,9–3,8 | ARENA DUEL | DISPARA · SOBREVIVE · CONQUISTA | Escuadrón |
-| 1 | 3,8–5,6 | SOBREVIVE A LA HORDA | más de 40 enemigos | Horda |
+| 1 | 3,8–5,6 | SOBREVIVE A LA HORDA | 58 zombies distintos | Horda |
 | 2 | 5,6–7,5 | 9 MODOS | hasta 8 en línea | Órbita en la ciudad |
 | 3 | 7,5–9,4 | 4 VS 4 | rachas y furia | Cámara cercana |
 | 4 | 9,4–11,3 | CAPTURA LA BANDERA | — | Carrera |
@@ -141,7 +141,7 @@ Arena Duel: shooter visto desde arriba, gratis y sin instalar. Jugalo en PC, tab
 https://mmojoaco.itch.io/arena-duel
 
 🔥 9 modos: todos contra todos, equipos, captura la bandera, escolta, supervivencia zombie, campaña de 18 capítulos, MOBA, estrategia y versus
-🧟 Más de 40 mapas y más de 40 tipos de enemigos
+🧟 60 mapas, 58 tipos de zombies y 24 armas
 👥 Hasta 8 jugadores en línea, contra la IA o en pantalla partida
 🏆 Rachas, logros y ranking público
 
@@ -156,37 +156,7 @@ Hecho por Joaquin Inofuentes.
 
 **Descripción corta:** Shooter gratis en el navegador: zombies, 9 modos y hasta 8 jugadores. PC, tablet y celular.
 
-**Descripción larga:**
-
-```markdown
-**Arena Duel** es un shooter visto desde arriba que se juega gratis en el navegador, en PC, tablet o celular.
-
-**9 modos:** todos contra todos, equipos, captura la bandera, escolta, supervivencia zombie, campaña de 18 capítulos, MOBA, estrategia en tiempo real y versus (jugá de infectado).
-
-**Historia IRON FRONT (modo estrategia):** 10 capítulos contra el Ejército de Hierro, con fusileros, granaderos, kamikazes, perros de guerra, robots con láser, escuderos, francotiradores, ingenieros con minas, drones, portadores, oficiales, morteros, médicos y el General de Hierro.
-
-- En línea hasta 8 jugadores, contra la IA o en pantalla partida
-- Elegí tu color: nadie más lo usa
-- Más de 40 mapas y más de 40 tipos de enemigos
-- Rachas, logros y modo furia
-- Ranking público (botón TOP antes de empezar)
-
-### Controles
-| Acción | PC | Celular |
-|---|---|---|
-| Moverse | WASD | stick izquierdo |
-| Apuntar y disparar | mouse y click | stick derecho |
-| Cuchillo | F o click derecho | botón KNIFE |
-| Teletransporte | Espacio | botón TELEPORT |
-| Recargar | R | automático |
-| Objeto / lanzar / marcar | E / Q / G | botones |
-
-El juego está en inglés. Creado por **Joaquin Inofuentes**.
-```
-
-**Tags:** shooter, multiplayer, zombies, top-down, browser, mobile, co-op, arena, webgl, survival
-
-**Enlace de video:** la dirección de YouTube del tráiler (itch no acepta el archivo).
+**Descripción larga, controles y tags:** están en `itch_page/TEXTO.md` (una sola fuente para no desactualizarse).
 
 ## 10. Material de apoyo (no es publicidad directa)
 
@@ -215,7 +185,7 @@ El juego está en inglés. Creado por **Joaquin Inofuentes**.
 10. Textos, tema de itch, YouTube.
 11. Revisar la página sin sesión iniciada, en PC y celular.
 
-Scripts reutilizables: `Tools/grabar.js` (grabación), `Tools/trailer.py` (tráiler, reel, póster), `Tools/epicas.py` (capturas con título). Tienen textos y tomas de Arena Duel escritos adentro. El generador del GIF quedó en una carpeta temporal, no en el repo.
+Scripts reutilizables: `Tools/grabar.js` (grabación), `Tools/trailer.py` (tráiler, reel, póster e imágenes), `Tools/epicas.py` (capturas con título), `Tools/gif.py` (GIF), `Tools/reels_grabar.js` y `Tools/reels.py` (reels). Tienen textos y tomas de Arena Duel escritos adentro.
 
 ## 12. Cosas a corregir antes de copiar
 

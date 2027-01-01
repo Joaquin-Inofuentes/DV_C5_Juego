@@ -127,7 +127,7 @@ def caption(im, title, sub, i, vertical):
 
 # (toma, primer cuadro, tiempos (beats), titulo, bajada)
 SHOTS = [
-    ('horda', 280, 4, 'SOBREVIVE A LA HORDA', 'más de 40 enemigos'),
+    ('horda', 280, 4, 'SOBREVIVE A LA HORDA', '58 zombies distintos'),
     ('orbita', 8, 4, '9 MODOS', 'hasta 8 en línea'),
     ('cerca', 10, 4, '4 VS 4', 'rachas y furia'),
     ('bandera', 6, 4, 'CAPTURA LA BANDERA', ''),
@@ -385,7 +385,7 @@ def hero(name, frame, width, height, drop):
     return ImageEnhance.Brightness(art).enhance(1.3) if name.startswith('zombie') else art
 
 
-def panels(size, drop, heroes=(('heroe1', 1), ('heroe2', 7), ('zombie_v', 210))):
+def panels(size, drop, heroes=(('heroe1', 4), ('heroe2', 6), ('zombie_v', 154))):
     """Tres heroes en franjas inclinadas; el del medio, mas ancho."""
     w, h = size
     page = Image.new('RGB', size, BG)
@@ -463,7 +463,7 @@ def page_images():
 def title_art(size, title_y, big, sub=None, sub_size=0):
     """Los tres heroes con el nombre encima."""
     w, h = size
-    art = panels(size, int(h * 0.07), (('heroe1', 1), ('heroe2', 7), ('zombie_cuerpo', 210)))
+    art = panels(size, int(h * 0.07), (('heroe1', 4), ('heroe2', 6), ('zombie_cuerpo', 154)))
     fade_band(art, int(h * 0.48), int(h * 0.74), 0, 220)
     fade_band(art, int(h * 0.74), h, 220, 250)
     stamp(art, label('ARENA DUEL', big, ORANGE, int(w * 0.92)), w / 2, h * title_y)
@@ -520,7 +520,7 @@ def promo():
 def theme():
     """Imagenes del tema de la pagina: Banner, Background y Embed BG."""
     folder = os.path.join(OUT, 'itch_page')
-    trio = (('heroe1', 1), ('heroe2', 7), ('zombie_cuerpo', 210))
+    trio = (('heroe1', 4), ('heroe2', 6), ('zombie_cuerpo', 154))
 
     def veil(im, color, alpha):
         return Image.blend(im, Image.new('RGB', im.size, color), alpha)

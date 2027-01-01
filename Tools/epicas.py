@@ -1,5 +1,5 @@
-"""Capturas "epicas" para la pagina: instantes reales del juego (vista normal), acercados a la accion y titulados.
-python Tools/epicas.py <carpeta_de_momentos> <carpeta_salida>"""
+"""Capturas "epicas" para la pagina: instantes reales del juego, acercados a la accion y titulados.
+python Tools/epicas.py <carpeta_de_Tools/grabar.js> <carpeta_salida>"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
@@ -8,17 +8,20 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT = os.path.join(ROOT, 'Assets/_Redes/Art/Fonts/ScienceGothic-ExtraBold.ttf')
 W, H = 1920, 1080
-# toma, cuadro, centro de la accion (x, y), acercamiento, titulo, bajada, colores, arriba
+# toma (de Tools/grabar.js), cuadro, centro de la accion (x, y), acercamiento, titulo, bajada, colores, arriba
 SHOTS = [
-    ('horda', 21, 0.36, 0.48, 1.7, '¡FUEGO!', 'QUE LA HORDA NO SE ACERQUE', ((255, 240, 90), (255, 90, 0)), False),
-    ('rts', 52, 0.6, 0.45, 1.55, 'JEFE FINAL', 'EL GENERAL DE HIERRO NO PERDONA', ((255, 120, 90), (190, 0, 20)), False),
-    ('bandera', 4, 0.52, 0.46, 1.55, '¡ROBA LA BANDERA!', '4 VS 4 SOBRE LAVA', ((255, 245, 130), (255, 130, 0)), True),
-    ('versus', 46, 0.34, 0.45, 1.7, 'CAOS TOTAL', 'SOBREVIVIENTES CONTRA INFECTADOS', ((200, 255, 90), (20, 160, 40)), False),
-    ('escolta', 21, 0.47, 0.47, 1.7, '¡DEFIENDE AL VIP!', 'TODOS DISPARAN A LA LIMUSINA', ((150, 230, 255), (20, 100, 255)), True),
-    ('ventisca', 12, 0.56, 0.44, 1.6, 'FRÍO MORTAL', 'LA HORDA NO SE CONGELA', ((235, 250, 255), (60, 160, 255)), True),
-    ('horda2', 66, 0.47, 0.47, 1.65, 'INFIERNO ZOMBIE', 'OLEADA 4 Y SIGUEN LLEGANDO', ((255, 200, 80), (230, 30, 0)), False),
-    ('moba', 70, 0.53, 0.46, 1.5, '¡A LA CARGA!', 'MOBA: DERRIBA SU BASE', ((240, 170, 255), (130, 30, 230)), False),
+    ('horda', 245, 0.5, 0.5, 1.15, '¡FUEGO!', 'QUE LA HORDA NO SE ACERQUE', ((255, 240, 90), (255, 90, 0)), False),
+    ('general', 52, 0.6, 0.48, 1.15, 'JEFE FINAL', 'EL GENERAL DE HIERRO NO PERDONA', ((255, 120, 90), (190, 0, 20)), False),
+    ('bandera', 37, 0.5, 0.52, 1.1, '¡ROBA LA BANDERA!', 'TÓMALA Y LLÉVALA A TU BASE', ((255, 245, 130), (255, 130, 0)), True),
+    ('versus', 22, 0.42, 0.5, 1.2, 'CAOS TOTAL', 'SOBREVIVIENTES CONTRA INFECTADOS', ((200, 255, 90), (20, 160, 40)), False),
+    ('escolta', 37, 0.5, 0.52, 1.2, '¡DEFIENDE AL VIP!', 'TODOS DISPARAN A LA LIMUSINA', ((150, 230, 255), (20, 100, 255)), True),
+    ('ventisca', 52, 0.5, 0.5, 1.15, 'FRÍO MORTAL', 'LA HORDA NO SE CONGELA', ((235, 250, 255), (60, 160, 255)), True),
+    ('horda', 105, 0.62, 0.48, 1.25, 'INFIERNO ZOMBIE', 'NO PARAN DE LLEGAR', ((255, 200, 80), (230, 30, 0)), False),
+    ('juego_moba', 2, 0.45, 0.55, 1.6, '¡A LA CARGA!', 'MOBA: DERRIBA SU BASE', ((240, 170, 255), (130, 30, 230)), False),
 ]
+
+
+NAMES = ['horda', 'rts', 'bandera', 'versus', 'escolta', 'ventisca', 'horda2', 'moba']   # los mismos archivos de siempre
 
 
 def word(text, size, top, bottom, width):
@@ -52,7 +55,7 @@ def word(text, size, top, bottom, width):
 
 
 def make(name, frame, cx, cy, zoom, title, sub, colors, up):
-    src = Image.open(os.path.join(SRC, name, '%03d.jpg' % frame)).convert('RGB')
+    src = Image.open(os.path.join(SRC, name, '%04d.jpg' % frame)).convert('RGB')
     cw, ch = src.width / zoom, src.height / zoom
     x = min(max(cx * src.width - cw / 2, 0), src.width - cw)
     y = min(max(cy * src.height - ch / 2, 0), src.height - ch)
@@ -85,5 +88,5 @@ def make(name, frame, cx, cy, zoom, title, sub, colors, up):
 
 os.makedirs(OUT, exist_ok=True)
 for n, shot_ in enumerate(SHOTS):
-    make(*shot_).save(os.path.join(OUT, 'epica_%d_%s.jpg' % (n + 1, shot_[0])), quality=92)
+    make(*shot_).save(os.path.join(OUT, 'epica_%d_%s.jpg' % (n + 1, NAMES[n])), quality=92)
     print('listo', shot_[0])

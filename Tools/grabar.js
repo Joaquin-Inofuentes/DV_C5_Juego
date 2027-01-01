@@ -29,7 +29,8 @@ const STILLS = [['heroe0', 'modo=4&jug=4&cine=5&color=0', 30], ['heroe1', 'modo=
 
 const server = http.createServer((req, res) => {
   let file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0])); if (file.endsWith('/') || file === ROOT) file = path.join(ROOT, 'index.html')
-  fs.readFile(file, (err, data) => { if (err) { res.writeHead(404); return res.end() } res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' }); res.end(data) })
+  fs.readFile(file, (err, data) => { if (err) { res.writeHead(404); return res.end() } const br = file.endsWith('.br'), ext = path.extname(br ? file.slice(0, -3) : file)
+    res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', ...(br ? { 'Content-Encoding': 'br' } : {}) }); res.end(data) })
 })
 
 async function open(browser, query, width, height, scale) {
@@ -38,7 +39,12 @@ async function open(browser, query, width, height, scale) {
   const color = /color=/.test(query) ? '' : '&color=0'
   await page.goto(`http://localhost:${PORT}/?${query}&bots=1&auto=1&verbose=1&nocine=1${color}`, { timeout: 120000 })
   await page.waitForFunction('window.ready', null, { timeout: 180000 }); await page.waitForTimeout(6000)
-  await page.mouse.click(640, 471); await page.waitForTimeout(4000); await page.mouse.click(868, 660); await page.waitForTimeout(4000)
+  // Jugar, Solo, Siguiente (modo), equipo (si el modo lo pide) y Empezar.
+  const mode = Number((/modo=(\d+)/.exec(query) || [0, 1])[1])
+  const tap = async (x, y, wait) => { await page.mouse.click(x, y, { delay: 150 }); await page.waitForTimeout(wait) }
+  await tap(413, 473, 3000); await tap(843, 467, 3000); await tap(1033, 660, 3000)
+  if (mode !== 4 && mode !== 5) await tap(373, 360, 3000)
+  await tap(1033, 660, 8000)
   await page.addStyleTag({ content: '#nav,#cmd,#move,#fire,#msg,#rot,#menu{display:none!important}' })
   await page.setViewportSize({ width, height })
   return page
