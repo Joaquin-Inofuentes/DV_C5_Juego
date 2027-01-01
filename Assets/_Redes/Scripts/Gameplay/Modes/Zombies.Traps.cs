@@ -26,7 +26,7 @@ namespace Redes.Modes
                 {
                     int target = ClosestZombie(at, TurretRange);
                     _poolNext[slot] = time + TurretEvery;
-                    if (target >= 0) Damage(target, TurretDamage, seat, false);
+                    if (target >= 0) { Log("torreta"); Damage(target, TurretDamage, seat, false); }
                 }
             }
             else
@@ -34,6 +34,7 @@ namespace Redes.Modes
                 int stepped = ClosestZombie(at, PoolRadius(kind));
                 if (stepped >= 0)
                 {
+                    Log(kind == PoolKind.Bear ? "trampa" : "mina");
                     if (kind == PoolKind.Bear)
                     {
                         _stun[stepped] = _match.Elapsed + (Enemies.All[_match.ZombieKinds[stepped]].Boss ? 1f : 3.5f);
@@ -52,6 +53,8 @@ namespace Redes.Modes
             }
             if (time >= _poolEnd[slot]) _match.PoolKinds.Set(slot, 0);
         }
+
+        private static void Log(string what) => RedesLog.Info(RedesLog.MATCH, "defensa " + what);
 
         private int ClosestZombie(Vector3 at, float reach)
         {

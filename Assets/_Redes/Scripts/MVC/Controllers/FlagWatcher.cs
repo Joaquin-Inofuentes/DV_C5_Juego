@@ -32,8 +32,8 @@ namespace Redes.Controllers
 
             // Capturada: sube el marcador. La bandera capturada es la contraria del que anoto.
             bool blueScored = _ready && _match.ScoreBlue > _blue, redScored = _ready && _match.ScoreRed > _red;
-            if (blueScored) GameBus.Emit(new FlagChanged(FlagMoment.Captured, 1, myFlag == 1, false));
-            if (redScored) GameBus.Emit(new FlagChanged(FlagMoment.Captured, 0, myFlag == 0, false));
+            if (blueScored) Say(FlagMoment.Captured, 1, myFlag == 1, false);
+            if (redScored) Say(FlagMoment.Captured, 0, myFlag == 0, false);
             _blue = _match.ScoreBlue;
             _red = _match.ScoreRed;
 
@@ -45,9 +45,9 @@ namespace Redes.Controllers
                 if (_ready && !scored)
                 {
                     bool mine = mineKnown && carrier == me.Seat + 1;
-                    if (carrier > 0 && _carrier[f] != carrier) GameBus.Emit(new FlagChanged(FlagMoment.Taken, f, f == myFlag, mine));
-                    else if (carrier == 0 && _carrier[f] > 0) GameBus.Emit(new FlagChanged(AtBase(f, spot) ? FlagMoment.Returned : FlagMoment.Dropped, f, f == myFlag, false));
-                    else if (carrier == 0 && AtBase(f, spot) && !AtBase(f, _spot[f])) GameBus.Emit(new FlagChanged(FlagMoment.Returned, f, f == myFlag, false));
+                    if (carrier > 0 && _carrier[f] != carrier) Say(FlagMoment.Taken, f, f == myFlag, mine);
+                    else if (carrier == 0 && _carrier[f] > 0) Say(AtBase(f, spot) ? FlagMoment.Returned : FlagMoment.Dropped, f, f == myFlag, false);
+                    else if (carrier == 0 && AtBase(f, spot) && !AtBase(f, _spot[f])) Say(FlagMoment.Returned, f, f == myFlag, false);
                 }
                 _carrier[f] = carrier;
                 _spot[f] = spot;
@@ -56,5 +56,11 @@ namespace Redes.Controllers
         }
 
         private bool AtBase(int flag, Vector3 spot) => (spot - _bases[flag]).sqrMagnitude < 0.5f;
+
+        private static void Say(FlagMoment moment, int flag, bool ours, bool mine)
+        {
+            RedesLog.Info(RedesLog.MATCH, "bandera " + flag + " " + moment + (ours ? " propia" : " rival") + (mine ? " (la llevo)" : ""));
+            GameBus.Emit(new FlagChanged(moment, flag, ours, mine));
+        }
     }
 }

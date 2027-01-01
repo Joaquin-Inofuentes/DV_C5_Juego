@@ -84,7 +84,8 @@ def main(folder):
             failed.append(name)
 
     voices = list(csv.DictReader(open(folder / 'voces.csv')))
-    effect = max((r for r in rows if r[1] != MUSIC), key=lambda r: r[4])
+    voiced = {p.stem for p in used if 'Voices' in p.parts}   # de a una: no se suman entre si
+    effect = max((r for r in rows if r[1] != MUSIC and r[0] not in voiced), key=lambda r: r[4])
     mix = effect[4] + float(voices[-1]['sum_db'])
     check('V7.3', mix <= MIX_MAX, f'{effect[0]} {effect[4]:.1f} dBFS + 12 sonidos = {mix:.1f} dBFS (limite {MIX_MAX})')
     names = [r[0] for r in rows]

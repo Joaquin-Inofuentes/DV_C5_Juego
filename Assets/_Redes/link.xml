@@ -1,0 +1,5 @@
+<linker>
+  <!-- El servicio de Analytics usa estos tipos por reflexion; sin esto el recorte los quita. -->
+  <assembly fullname="UnityEngine.UnityAnalyticsModule" preserve="all"/>
+  <assembly fullname="UnityEngine.UnityAnalyticsCommonModule" preserve="all"/>
+</linker>

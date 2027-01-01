@@ -239,8 +239,9 @@ namespace Redes.Views
             var rect = panel.rectTransform;
             rect.SetParent(transform, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
-            rect.sizeDelta = new Vector2(640f, 74f);
-            rect.anchoredPosition = new Vector2(-60f, -8f);
+            // En vertical va debajo de los botones, el reloj y las fichas; entero dentro de la pantalla.
+            rect.sizeDelta = new Vector2(Tall.Now ? 600f : 640f, 84f);
+            rect.anchoredPosition = Tall.Now ? new Vector2(0f, -200f) : new Vector2(-40f, -8f);
 
             var text = new GameObject("Text", typeof(Text)).GetComponent<Text>();
             text.transform.SetParent(rect, false);

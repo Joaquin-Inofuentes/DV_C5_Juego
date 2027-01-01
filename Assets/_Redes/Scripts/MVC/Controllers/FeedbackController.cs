@@ -14,6 +14,23 @@ namespace Redes.Controllers
             GameBus.On<ShakeRequested>(Shake);
             GameBus.On<BulletFired>(Trace);
             GameBus.On<SoldierFaded>(Fade);
+            GameBus.On<CameraFollowRequested>(Follow);
+            GameBus.On<HitLanded>(Hit);
+            GameBus.On<TeamShown>(Paint);
+        }
+
+        private static void Follow(CameraFollowRequested e) => FollowCamera.Follow(e.At);
+
+        private static void Hit(HitLanded e)
+        {
+            var cursor = Object.FindAnyObjectByType<CustomCursorView>();
+            if (cursor != null) cursor.TriggerHit();
+        }
+
+        private static void Paint(TeamShown e)
+        {
+            var visual = e.Soldier != null ? e.Soldier.GetComponent<TeamVisual>() : null;
+            if (visual != null) visual.Apply(e.Team, e.Seat);
         }
 
         private static void Play(SoundRequested e) => Sfx.Play(e.Clip, e.Volume, null, e.Vary, e.Own);

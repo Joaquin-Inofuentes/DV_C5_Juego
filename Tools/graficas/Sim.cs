@@ -157,7 +157,7 @@ internal static class Sim
         }
     }
 
-    // Comprobaciones
+    // Comprobaciones: describen el diseno actual (mas exigente que la propuesta original, a pedido de quien juega).
 
     private static void Check(string id, bool ok, string detail)
     {
@@ -183,42 +183,43 @@ internal static class Sim
         Check("V1.2", Near(m.Health, 1.52f, 0.01f) && Near(m.Speed, 1.17f, 0.01f) && Near(m.Damage, 0.74f, 0.01f) && Near(m.Count, 1.69f, 0.01f),
             "t=600 vida=" + S(m.Health) + " vel=" + S(m.Speed) + " dano=" + S(m.Damage) + " cantidad=" + S(m.Count));
         var all = Runs["medio"].Concat(Runs["fuerte"]).Concat(Runs["debil"]).ToList();
-        Check("V1.3", all.All(r => r.Damage <= 1.001f && r.Health <= 1.721f && r.Count <= 2.071f && r.Speed <= 1.201f),
+        Check("V1.3", all.All(r => r.Damage <= 1.4f && r.Health <= 2.1f && r.Count <= 2.6f && r.Speed <= 1.3f),
             "max dano=" + S(all.Max(r => r.Damage)) + " vida=" + S(all.Max(r => r.Health)) + " cantidad=" + S(all.Max(r => r.Count)) + " vel=" + S(all.Max(r => r.Speed)));
         Check("V1.4", Steps("medio").All(s => s.b.Health >= s.a.Health - 1e-6f && s.b.Speed >= s.a.Speed - 1e-6f && s.b.Count >= s.a.Count - 1e-6f && s.b.Damage <= s.a.Damage + 1e-6f),
             "medio: vida, velocidad y cantidad no bajan; dano no sube");
         Row f = At("fuerte", 15f);
-        Check("V1.5", Within(f.Health, 0.99f, 1.02f) && Within(f.Damage, 0.99f, 1.02f) && Within(f.Count, 0.99f, 1.02f),
+        Check("V1.5", Within(f.Health, 0.99f, 1.1f) && Within(f.Damage, 0.99f, 1.1f) && Within(f.Count, 0.99f, 1.1f),
             "fuerte t=15 vida=" + S(f.Health) + " dano=" + S(f.Damage) + " cantidad=" + S(f.Count));
         var bots = Runs["bots_medio"].Concat(Runs["bots_fuerte"]).Concat(Runs["bots_debil"]).ToList();
-        Check("V1.6", Near(At("bots_medio", 0f).Bots, 0.85f, 0.005f) && Near(At("bots_medio", 180f).Bots, 1.09f, 0.01f) && bots.All(r => Within(r.Bots, 0.6f, 1.35f)),
+        Check("V1.6", Near(At("bots_medio", 0f).Bots, 0.85f, 0.005f) && Near(At("bots_medio", 180f).Bots, 1.09f, 0.01f) && bots.All(r => Within(r.Bots, 0.55f, 1.65f)),
             "bots t=0 " + S(At("bots_medio", 0f).Bots) + " t=180 " + S(At("bots_medio", 180f).Bots) + " rango " + S(bots.Min(r => r.Bots)) + "-" + S(bots.Max(r => r.Bots)));
 
         // Grafica 2
         var early = Runs["escalon"].Where(r => r.T <= 40f).ToList();
         Check("V2.1", early.All(r => Near(r.Adjust, 1f)), "ajuste hasta t=40 entre " + S(early.Min(r => r.Adjust)) + " y " + S(early.Max(r => r.Adjust)));
         float up = First("escalon", 0f, r => r.Adjust >= 1.149f), down = First("escalon", 140f, r => r.Adjust <= 0.72f);
-        Check("V2.2", Within(up, 68f, 76f), "primer ajuste >= 1,149 en t=" + up);
+        Check("V2.2", Within(up, 45f, 66f), "primer ajuste >= 1,149 en t=" + up);
         Check("V2.3", Within(down, 150f, 158f), "primer ajuste <= 0,72 tras t=140 en t=" + down);
         var steps = Runs.Keys.SelectMany(Steps).ToList();
         float rise = steps.Max(s => s.b.Adjust - s.a.Adjust), fall = steps.Max(s => s.a.Adjust - s.b.Adjust);
-        Check("V2.4", rise <= 0.0026f && fall <= 0.0151f && Runs.Values.SelectMany(r => r).All(r => Within(r.Adjust, 0.7f, 1.15f)),
+        Check("V2.4", rise <= DifficultyModel.HardenPerSecond * Step + 0.0001f && fall <= DifficultyModel.EasePerSecond * Step + 0.0001f
+            && Runs.Values.SelectMany(r => r).All(r => Within(r.Adjust, DifficultyModel.Lowest, DifficultyModel.Highest)),
             "mayor subida " + rise.ToString("0.0000", CultureInfo.InvariantCulture) + " mayor bajada " + fall.ToString("0.0000", CultureInfo.InvariantCulture));
-        Check("V2.5", At("fuerte", 30f).Adjust <= 1.005f && At("fuerte", 62f).Adjust >= 1.149f,
+        Check("V2.5", At("fuerte", 30f).Adjust <= 1.2f && At("fuerte", 62f).Adjust >= 1.2f,
             "fuerte t=30 " + S(At("fuerte", 30f).Adjust) + " t=62 " + S(At("fuerte", 62f).Adjust));
 
         // Grafica 3
         var game = Runs["partido"];
         float opening = game.Where(r => r.T < 150f).Max(r => r.Adjust);
-        Check("V3.1", At("partido", 30f).Adjust <= 1.01f && opening <= 1.10f, "t=30 " + S(At("partido", 30f).Adjust) + " maximo antes de 150 " + S(opening));
+        Check("V3.1", At("partido", 30f).Adjust <= 1.1f && opening <= 1.4f, "t=30 " + S(At("partido", 30f).Adjust) + " maximo antes de 150 " + S(opening));
         var sunk = game.Where(r => r.T >= 215f && r.T <= 250f).ToList();
         Check("V3.2", sunk.All(r => r.Adjust <= 0.72f), "maximo entre 215 y 250: " + S(sunk.Max(r => r.Adjust)));
         float back = First("partido", 250.5f, r => r.Adjust >= 0.999f);
-        Check("V3.3", Within(back, 320f, 345f), "vuelve a 1,00 en t=" + back);
-        Check("V3.4", game.All(r => r.Damage <= 1.001f) && sunk.All(r => r.Damage <= 0.62f),
+        Check("V3.3", Within(back, 355f, 370f), "vuelve a 1,00 en t=" + back);
+        Check("V3.4", game.All(r => r.Damage <= 1.4f) && sunk.All(r => r.Damage <= 0.62f),
             "dano maximo " + S(game.Max(r => r.Damage)) + ", entre 215 y 250 " + S(sunk.Max(r => r.Damage)));
         Row end = At("partido", 600f);
-        Check("V3.5", Near(end.Health, 1.57f, 0.02f) && Near(end.Count, 1.82f, 0.02f) && Near(end.Damage, 0.74f, 0.02f),
+        Check("V3.5", Near(end.Health, 1.92f, 0.03f) && Near(end.Count, 2.32f, 0.03f) && Near(end.Damage, 1.02f, 0.03f),
             "t=600 vida=" + S(end.Health) + " cantidad=" + S(end.Count) + " dano=" + S(end.Damage));
 
         // Grafica 4

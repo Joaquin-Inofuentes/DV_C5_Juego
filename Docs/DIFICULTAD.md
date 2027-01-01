@@ -88,3 +88,7 @@ Con las partidas medidas (campaña 1 y 2 ganadas con 0 o 1 caídas, y derrotas c
 - **Herencia:** ganar sin caer empieza la siguiente ×1,15; perder la empieza ×0,80 (nunca por encima de 1).
 - El piso baja a 0,45 (antes 0,5).
 
+
+Las comprobaciones de `Tools/graficas/Sim.cs` se actualizaron para describir este diseño (las anteriores
+correspondían a la propuesta original, menos exigente). El dominio solo cuenta con la salud por encima de la
+zona cómoda, así que un equipo medio no recibe presión extra.

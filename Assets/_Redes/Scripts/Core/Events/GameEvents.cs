@@ -120,4 +120,20 @@ namespace Redes.Core
         public readonly float Alpha;
         public SoldierFaded(UnityEngine.GameObject soldier, float alpha) { Soldier = soldier; Alpha = alpha; }
     }
+
+    public readonly struct CameraFollowRequested
+    {
+        public readonly UnityEngine.Vector3 At;
+        public CameraFollowRequested(UnityEngine.Vector3 at) => At = at;
+    }
+
+    public readonly struct HitLanded { }
+
+    public readonly struct TeamShown
+    {
+        public readonly UnityEngine.GameObject Soldier;
+        public readonly PlayerTeam Team;
+        public readonly int Seat;
+        public TeamShown(UnityEngine.GameObject soldier, PlayerTeam team, int seat) { Soldier = soldier; Team = team; Seat = seat; }
+    }
 }

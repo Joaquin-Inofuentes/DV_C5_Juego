@@ -99,8 +99,27 @@ namespace Redes.Maps
             box.gameObject.layer = 6;
         }
 
+        private readonly List<Rect> _taken = new List<Rect>();
+
+        /// <summary>Contra la horda: los mismos tabiques del catalogo, donde no pisan nada, para rodear y huir.</summary>
+        private void Streets(MeshKit kit, Color color)
+        {
+            int added = 0;
+            foreach (Vector2 lane in MapCatalog.Lanes)
+            {
+                bool upright = Mathf.Abs(lane.x) > Mathf.Abs(lane.y);
+                float w = upright ? 1.1f : 3.8f, d = upright ? 3.8f : 1.1f;
+                var room = new Rect(lane.x - w / 2f - 2.4f, lane.y - d / 2f - 2.4f, w + 4.8f, d + 4.8f);
+                if (_taken.Exists(other => other.Overlaps(room))) continue;
+                Block(kit, lane.x, lane.y, w, d, 1.6f, color);
+                added++;
+            }
+            RedesLog.Info(RedesLog.SYNC, $"mapa {Id}: {added} tabiques nuevos contra la horda");
+        }
+
         private void Block(MeshKit kit, float x, float z, float w, float d, float h, Color color)
         {
+            if (Mathf.Abs(x) < 20f && Mathf.Abs(z) < 14f) _taken.Add(new Rect(x - w / 2f, z - d / 2f, w, d));   // el borde no cuenta
             if (_breakable && _props.Count < MaxWalls) { Wall(x, z, w, d, h, color); return; }
             Paint(kit, x, z, w, d, h, color);
             Solid(x, z, w, d, Mathf.Max(h, 2f));
@@ -217,6 +236,7 @@ namespace Redes.Maps
                 case MapId.Fields: BuildFields(kit); break;
                 default: BuildCatalog(kit); break;
             }
+            if (MatchSetup.Zombies && !MapCatalog.Is((int)Id)) Streets(kit, wall);
             kit.Build("Scenery", transform);
             Physics.SyncTransforms();
         }

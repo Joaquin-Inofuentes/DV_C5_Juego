@@ -45,7 +45,7 @@ namespace Redes.Balance
             _downs = _downs * (float)Math.Exp(-delta / DownForget) + newDowns;
             _kills = _kills * (float)Math.Exp(-delta / KillWindow) + newKills;
             float rate = _kills * (60f / KillWindow) / Math.Max(1, people);
-            _clean = newDowns > 0 || TeamHealth < ComfortLow ? 0f : _clean + delta;
+            _clean = newDowns > 0 || TeamHealth < ComfortHigh ? 0f : _clean + delta;
             float target = Clamp(Target(TeamHealth, _downs, rate) + Mastery(_clean), Lowest, Highest);
             if (elapsed < GraceSeconds) target = Math.Min(target, Math.Max(1f, _start));   // al empezar no se aprieta
             Adjust = target > Adjust ? Math.Min(target, Adjust + HardenPerSecond * delta) : Math.Max(target, Adjust - EasePerSecond * delta);

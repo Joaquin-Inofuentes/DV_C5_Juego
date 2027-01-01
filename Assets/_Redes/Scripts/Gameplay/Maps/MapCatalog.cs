@@ -83,7 +83,7 @@ namespace Redes.Maps
             return true;
         }
 
-        private static readonly Vector2[] Lanes =
+        public static readonly Vector2[] Lanes =
         {
             new Vector2(-11f, 0f), new Vector2(11f, 0f), new Vector2(-5f, 5.5f), new Vector2(5f, -5.5f),
             new Vector2(-9f, -4.5f), new Vector2(9f, 4.5f), new Vector2(0f, -4f), new Vector2(0f, 4f), new Vector2(-15f, 5f), new Vector2(15f, -5f)

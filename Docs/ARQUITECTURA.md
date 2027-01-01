@@ -118,8 +118,8 @@ La simulación no llama a la presentación para sonar ni para dibujar golpes: em
 las vistas. Las banderas salen como `FlagChanged` (las detecta `FlagWatcher`) y el corte de audio como
 `AudioGateChanged`.
 
-Pendiente: `MapDirector` compone las vistas del mapa (es la raíz de composición) y `NetworkPlayer` todavía
-usa la cámara, el cursor y `TeamVisual` de forma directa.
+La cámara, la marca de impacto y los colores de equipo también salen por el bus (`CameraFollowRequested`,
+`HitLanded`, `TeamShown`). `MapDirector` compone las vistas del mapa: es la raíz de composición.
 
 ## Puntos para mods
 

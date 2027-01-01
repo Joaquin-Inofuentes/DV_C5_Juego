@@ -3,7 +3,6 @@ using UnityEngine;
 using Redes.Core;
 using Redes.Photon;
 using Redes.Controllers;
-using Redes.Views;
 
 namespace Redes.Player
 {
@@ -172,6 +171,8 @@ namespace Redes.Player
         {
             HeldBy = Downs = Infected = 0;
             Coins = Modes.Shop.StartCoins;
+            // Solo para pruebas (pide ademas la nube de pruebas): empezar con monedas.
+            if (RedesLog.ReadArgument("-nube") == "pruebas" && int.TryParse(RedesLog.ReadArgument("-monedas"), out int coins)) Coins = coins;
             ModBits = 0;
             Melee = Modes.MeleeWeapons.Start;
             Ready = false;
@@ -194,7 +195,7 @@ namespace Redes.Player
 
         private void ReportTeam()
         {
-            GetComponent<TeamVisual>()?.Apply(Team, Seat);
+            GameBus.Emit(new TeamShown(gameObject, Team, Seat));
             RedesLog.Info(RedesLog.SYNC, $"team of player#{Object.InputAuthority.PlayerId} = {Team} (seen on {RedesLog.Peer})");
         }
 
@@ -233,11 +234,7 @@ namespace Redes.Player
         [Rpc(RpcSources.StateAuthority, RpcTargets.InputAuthority)]
         public void RpcNotifyHitMarker()
         {
-            var cursor = FindAnyObjectByType<Redes.Views.CustomCursorView>();
-            if (cursor != null)
-            {
-                cursor.TriggerHit();
-            }
+            GameBus.Emit(new HitLanded());
         }
 
         /// <summary>Falso mientras Fusion no termino de crearlo (o ya lo quito): sus datos de red no se pueden leer.</summary>
@@ -287,7 +284,7 @@ namespace Redes.Player
             {
                 var pc = FindAnyObjectByType<Redes.Controllers.HudController>();
                 pc?.Bind(this);
-                UpdateCamera();
+                GameBus.Emit(new CameraFollowRequested(transform.position));
             }
         }
 
@@ -313,32 +310,11 @@ namespace Redes.Player
             return true;
         }
 
-        private static float _baseView;
-
-        private void UpdateCamera()
-        {
-            if (Camera.main == null) return;
-            // En vertical (o casi cuadrada) entra muy poco a lo ancho: se aleja la camara, hasta el doble.
-            if (_baseView <= 0f) _baseView = Camera.main.orthographicSize;
-            Camera.main.orthographicSize = _baseView * Mathf.Clamp(1.33f / Camera.main.aspect, 1f, 2f);
-            Vector3 at = transform.position;
-            if (MatchSetup.War && Maps.MapDirector.Instance != null)
-            {
-                // En MOBA y RTS la camara casi no se sale del mapa: sin media pantalla negra junto a la base.
-                Vector3 c = Maps.MapDefs.Center(Maps.MapDirector.Instance.Id);
-                float x = Mathf.Max(0f, Maps.MapDefs.HalfX + 1.4f - Camera.main.orthographicSize * Camera.main.aspect) + 6f;
-                at.x = Mathf.Clamp(at.x, c.x - x, c.x + x);
-                at.z = Mathf.Clamp(at.z, c.z - 6f * Maps.MapDefs.ScaleZ * 2f, c.z + 8f * Maps.MapDefs.ScaleZ * 1.5f);
-            }
-            Camera.main.transform.position = at + new Vector3(0, 15f, -10f) + Views.CameraShake.Offset;
-            Camera.main.transform.rotation = Quaternion.Euler(60f, 0, 0);
-        }
-
         public override void Render()
         {
             if (Object.HasInputAuthority && !SplitScreen.Split)   // en partida la camara la maneja SplitScreenView
             {
-                UpdateCamera();
+                GameBus.Emit(new CameraFollowRequested(transform.position));
             }
         }
 
