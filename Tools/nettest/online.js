@@ -182,6 +182,39 @@ async function match(mode, players) {
   check(`${name}: cae el anfitrion y el invitado vuelve`, await until(guests[0], /Phase -> (Lobby|MainMenu)/, 60));
 }
 
+// Entrar con el link del QR (sin tocar nada) y seguir al dueno cuando cambia de modo en plena partida.
+async function qrJoin() {
+  const host = await player('anfitrion', '&jug=4&bots=1');
+  await createRoom(host);
+  check('qr: se crea la sala', await until(host, /Phase -> WaitingForPlayers/, 45));
+  await startMatch(host);
+  check('qr: arranca la partida', await until(host, /Phase -> Playing/, 60));
+  await sleep(5000);
+  await host.page.evaluate(() => { document.getElementById('opts').click(); document.querySelector('[data-do=invite]').click(); });
+  await sleep(1000);
+  await shot(host, 'qr');
+  const link = await host.page.evaluate(() => document.querySelector('#qr input').value);
+  const join = (link.match(/[?&]unirse=([^&]+)/) || [])[1];
+  check('qr: el link trae la partida', !!join, link);
+  await host.page.keyboard.press('Escape');
+  await host.page.evaluate(() => { const q = document.getElementById('qr'); if (q) q.style.display = 'none'; });
+  const guest = await player('invitado', '&unirse=' + join);
+  check('qr: el invitado entra solo con el link', await until(host, /Player .* joined \(server=True/, 40, 2));
+  check('qr: el invitado queda jugando', await until(guest, /Phase -> Playing/, 60));
+  await shot(guest, 'qr_invitado');
+  // El dueno cambia a SOLOS sin cerrar la sala.
+  await host.page.evaluate(() => { document.getElementById('opts').click(); document.querySelector('[data-do=change]').click(); });
+  await sleep(2000);
+  await click(host, 170, 182);
+  await click(host, 1036, 660);
+  await click(host, 1036, 660, 500);
+  check('qr: cambio de modo, el anfitrion vuelve a jugar', await until(host, /Phase -> Playing/, 90, 2));
+  check('qr: cambio de modo, el invitado sigue dentro y juega', await until(guest, /Phase -> Playing/, 90, 2));
+  await sleep(6000);
+  await inSync('qr', host, guest);
+  await shot(guest, 'qr_modo_nuevo');
+}
+
 // Al pasar de nivel en la campana no tiene que sumarse ni faltar ningun soldado.
 async function campaignLevels() {
   const { host, guest, joined } = await room('&modo=5&nivel=0&jug=4&bots=1&auto=1&nocine=1&matchseconds=40', { start: false });
@@ -204,6 +237,7 @@ async function campaignLevels() {
 
 (async () => {
   await new Promise(r => server.listen(8123, r));
+  if (process.argv[3] === 'qr') { await scenario('qr', qrJoin); return finish(); }
   if (process.argv[3] === 'niveles') { await scenario('campana_niveles', campaignLevels); return finish(); }
   if (process.argv[3] !== undefined) {
     const mode = Number(process.argv[3]);

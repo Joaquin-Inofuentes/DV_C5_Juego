@@ -84,6 +84,8 @@ body.nosticks #cmd,body.loading #cmd{display:none!important}
 /* Apaisado bajo (telefono acostado): el codigo a un lado y los botones al otro. */
 @media (max-height:520px){#qr.open{display:grid;grid-template-columns:auto auto;grid-auto-rows:min-content;align-content:center;justify-content:center;column-gap:24px}
 #qr>div:first-child{grid-column:1/3;font-size:16px}#qr #qrimg{grid-row:2/5;width:min(64vh,280px);padding:10px}#qr input,#qr button{grid-column:2;width:min(300px,40vw)}}
+/* cartas con texto: anchas para que no se salga la palabra */
+body #cmd button.txt{width:104px;flex:0 0 104px;font-size:12px;overflow-wrap:anywhere}
 </style></head><body>
 <div id="cmd"></div>
 <div id="nav"><button id="back" aria-label="Volver">&#8592;</button><button id="opts" aria-label="Opciones">&#9881;</button></div>
@@ -144,7 +146,7 @@ if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues)
 // ---- sticks ----
 function stick(id, at) {
   var z = document.getElementById(id), base = z.children[0], knob = z.children[1], finger = null, R = at === 2 || at === 6 ? 30 : 60;
-  function home() { var r = z.getBoundingClientRect(); return { x: z.atRight ? r.width - z.inset : z.inset, y: z.atTop ? z.inset : r.height - z.inset }; }
+  function home() { var r = z.getBoundingClientRect(); return { x: z.atRight ? r.width - z.inset : z.inset, y: z.atTop ? z.inset + z.below : r.height - z.inset }; }
   function put(el, p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; }
   function rest() { z.classList.remove('on'); var h = home(); put(base, h); put(knob, h); tabletInput.a[at] = tabletInput.a[at + 1] = 0; finger = null; }
   function move(t) {
@@ -174,6 +176,7 @@ function layout(mode) {
     z.inset = Math.round((mode === 1 || !mode ? 105 : 88) * k);
     if (!q) { z.style.display = 'none'; return; }
     z.style.display = 'block'; z.atRight = q[4]; z.atTop = q[5];
+    z.below = q[5] && !q[4] ? 56 : 0;   // arriba a la izquierda estan los botones de volver y opciones
     z.style.left = q[0] * W + 'px'; z.style.top = q[1] * H + 'px'; z.style.width = q[2] * W + 'px'; z.style.height = q[3] * H + 'px';
     var fire = id.indexOf('fire') === 0;
     z.children[0].style.width = z.children[0].style.height = Math.round((fire ? 70 : 140) * k) + 'px';

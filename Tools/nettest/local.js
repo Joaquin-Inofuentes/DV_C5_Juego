@@ -1,5 +1,6 @@
 // La prueba en linea que antes hacia GitHub Actions, en esta maquina (no gasta cupo ni ancho de banda de LFS).
 //   node Tools/nettest/local.js            las 14 pruebas, de a una (mas de 1 hora)
+//   node Tools/nettest/local.js qr           entrar con el link del QR y cambiar de modo en plena partida
 //   node Tools/nettest/local.js base       solo salida, revancha, nombres y musica
 //   node Tools/nettest/local.js 3          un modo (0..8) con tres jugadores
 //   node Tools/nettest/local.js 1 5        un modo con esa cantidad de jugadores
