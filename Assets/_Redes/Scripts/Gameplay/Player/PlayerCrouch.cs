@@ -84,7 +84,7 @@ namespace Redes.Player
             _currentAlpha = Mathf.MoveTowards(_currentAlpha, targetAlpha, Time.deltaTime * SCALE_SPEED);
             if (_currentAlpha == _appliedAlpha) return;
             _appliedAlpha = _currentAlpha;
-            Redes.Views.SoldierFade.Apply(gameObject, _currentAlpha);
+            Redes.Core.GameBus.Emit(new Redes.Core.SoldierFaded(gameObject, _currentAlpha));
         }
 
         private float _appliedAlpha = 1f;

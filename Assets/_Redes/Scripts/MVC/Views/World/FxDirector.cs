@@ -20,7 +20,7 @@ namespace Redes.Views
         private class Seen
         {
             public NetworkPlayer Player;
-            public int Shots, Health, Melee, Coins, Streak, Round, Infected;
+            public int Shots, Health, Melee, Coins, Streak, Infected;
             public bool Reloading, Frenzy;
             public float StepAt, AuraAt, ReloadStart, FireStart;
             public Vector3 Last;
@@ -104,7 +104,7 @@ namespace Redes.Views
             if (_storm.enabled) _storm.color = new Color(0.4f, 0.5f, 0.7f, 0.34f * strength);
             bool show = warning || strength > 0f;
             _stormText.enabled = show && (!warning || Mathf.Repeat(Time.time, 0.5f) < 0.35f);
-            if (show) _stormText.text = side > 0f ? (warning ? "SE VIENE LA VENTISCA  >>>" : "VENTISCA  >>>") : (warning ? "<<<  SE VIENE LA VENTISCA" : "<<<  VENTISCA");
+            if (show) _stormText.text = side > 0f ? (warning ? "!  >>>" : ">>>>>>") : (warning ? "<<<  !" : "<<<<<<");   // hacia donde empuja, sin palabras
             NetworkPlayer me = PlayerRegistry.Local;
             if (strength <= 0f || me == null) return;
             for (int i = 0; i < Mathf.CeilToInt(strength * 4f); i++)
@@ -151,7 +151,7 @@ namespace Redes.Views
                 {
                     s.Player = p;
                     s.Shots = p.Shooting.ShootCount; s.Health = p.Health.CurrentHealth; s.Melee = p.MeleeCount;
-                    s.Coins = p.Coins; s.Streak = p.Streak; s.Round = p.PickedRound; s.Infected = p.Infected; s.Last = at;
+                    s.Coins = p.Coins; s.Streak = p.Streak; s.Infected = p.Infected; s.Last = at;
                     Fx.Ring(at, new Color(0.5f, 0.8f, 1f), 0.8f);
                 }
                 bool local = p == PlayerRegistry.Local;
@@ -198,10 +198,9 @@ namespace Redes.Views
                 }
                 Swing(s, at, p.Melee);
 
-                if (p.Coins > s.Coins && local && s.Coins >= 0) Fx.Text(at + Vector3.up * 3.6f, "+" + (p.Coins - s.Coins) + " $", new Color(1f, 0.85f, 0.2f), 0.8f);
+                if (p.Coins > s.Coins && local && s.Coins >= 0) Fx.Text(at + Vector3.up * 3.6f, "+" + (p.Coins - s.Coins), new Color(1f, 0.85f, 0.2f), 0.8f);
                 s.Coins = p.Coins;
 
-                if (p.PickedRound != s.Round) { s.Round = p.PickedRound; if (_ready) Fx.Sparkle(at, new Color(0.8f, 0.55f, 1f)); }
                 if (p.Infected != s.Infected) { s.Infected = p.Infected; if (p.Infected > 0) Fx.SpawnDust(at, 1.3f); }
 
                 Streaks(s, p, at, local);
@@ -304,7 +303,6 @@ namespace Redes.Views
                 {
                     s.ReloadStart = Time.time;
                     Fx.Chips(at + Vector3.up * 1.2f + p.transform.forward * 0.5f, new Color(0.2f, 0.22f, 0.26f), 2);
-                    Fx.Text(at + Vector3.up * 3.3f, "RECARGA", new Color(1f, 0.85f, 0.3f), local ? 1.8f : 1.1f, p.Ammo.Duration + 0.15f);
                 }
                 else if (p.Health.IsAlive)
                 {
@@ -347,7 +345,7 @@ namespace Redes.Views
             if (tier > s.Tier && _ready)
             {
                 Color color = TierColors[tier - 1];
-                Fx.Text(at + Vector3.up * 6f, "RACHA x" + tier * Redes.Balance.StreakRules.Every + " · +" + Mathf.RoundToInt(tier * Redes.Balance.StreakRules.SpeedPerTier * 100f) + "% VELOCIDAD Y CADENCIA", color, 1.5f, 1.8f);
+                Fx.Text(at + Vector3.up * 6f, "x" + tier * Redes.Balance.StreakRules.Every + " >>", color, 1.5f, 1.8f);
                 Fx.Ring(at, color, 2f + tier * 0.5f, 0.8f);
                 Fx.Firework(at + Vector3.up * 4f);
                 if (local) UiSounds.Spree();
@@ -368,7 +366,7 @@ namespace Redes.Views
             bool frenzy = p.InFrenzy;
             if (frenzy && !s.Frenzy && _ready)
             {
-                Fx.Text(at + Vector3.up * 5.5f, "¡FRENESÍ!", new Color(1f, 0.2f, 0.9f), 2.6f, 2f);
+                Fx.Text(at + Vector3.up * 5.5f, "!!!", new Color(1f, 0.2f, 0.9f), 2.6f, 2f);
                 Fx.Explosion(at, 2.5f);
                 if (local) CameraShake.Trigger(0.8f, 0.5f);
             }
@@ -380,17 +378,15 @@ namespace Redes.Views
             {
                 if (streak > s.Streak)
                 {
-                    string[] names = { "BAJA DOBLE", "BAJA TRIPLE", "BAJA CUÁDRUPLE", "PENTA BAJA" };
                     if (streak % 10 == 0)
                     {
-                        Fx.Text(at + Vector3.up * 5f, "LOGRO: " + streak + " SEGUIDAS", new Color(1f, 0.85f, 0.15f), 1.9f, 2f);
+                        Fx.Text(at + Vector3.up * 5f, "x" + streak + "!", new Color(1f, 0.85f, 0.15f), 1.9f, 2f);
                         Fx.Ring(at, new Color(1f, 0.85f, 0.15f), 2.2f, 0.9f);
                         Fx.Firework(at + Vector3.up * 4f);
                     }
-                    else if (streak >= 2 && streak <= 5) Fx.Text(at + Vector3.up * 4.5f, names[streak - 2], new Color(1f, 0.55f, 0.1f), 1.3f + streak * 0.12f, 1.1f);
+                    else if (streak >= 2 && streak <= 5) Fx.Text(at + Vector3.up * 4.5f, "x" + streak, new Color(1f, 0.55f, 0.1f), 1.3f + streak * 0.12f, 1.1f);
                     else if (streak > 5) Fx.Text(at + Vector3.up * 4.5f, "x" + streak, new Color(1f, 0.55f, 0.1f), 1.4f, 0.7f);
                 }
-                else if (streak == 0 && s.Streak >= 3) Fx.Text(at + Vector3.up * 4.5f, "RACHA PERDIDA (" + s.Streak + ")", new Color(0.75f, 0.75f, 0.8f), 1f, 1.1f);
             }
             s.Streak = streak;
         }
@@ -411,7 +407,7 @@ namespace Redes.Views
                         Fx.SpawnDust(at, born.Size);
                         if (born.Boss)
                         {
-                            Fx.Text(at + Vector3.up * 5f, born.Name, new Color(1f, 0.25f, 0.2f), 2.2f, 2.5f);
+                            Fx.Text(at + Vector3.up * 5f, "!!", new Color(1f, 0.25f, 0.2f), 2.2f, 2.5f);
                             Fx.Ring(at, new Color(1f, 0.1f, 0.1f), 3f, 1.2f);
                             CameraShake.Trigger(0.8f, 0.4f);
                         }
@@ -473,6 +469,7 @@ namespace Redes.Views
                 {
                     var old = (PoolKind)_pools[i];
                     if (_ready && old == PoolKind.Warning) Fx.Explosion(_poolSpots[i], 2.4f);
+                    if (_ready && (old == PoolKind.Ink || old == PoolKind.Stun)) { Color wet = old == PoolKind.Ink ? new Color(0.55f, 0.15f, 0.85f) : new Color(0.3f, 0.9f, 1f); Fx.Sparks(_poolSpots[i] + Vector3.up * 0.5f, wet, 30); Fx.Ring(_poolSpots[i], wet, 2.2f, 0.4f); }
                     if (_ready && (kind == (int)PoolKind.Flames || kind == (int)PoolKind.Fire)) { Fx.Flash(at + Vector3.up, new Color(1f, 0.6f, 0.2f), 6f, 0.2f); Fx.Sparks(at + Vector3.up, new Color(1f, 0.7f, 0.2f), 20); }
                     _pools[i] = kind;
                 }
@@ -488,6 +485,8 @@ namespace Redes.Views
                     case PoolKind.Flames: Fx.Flame(p, 0.8f); Fx.Flame(at + new Vector3(-c.x, 0.2f, -c.y), 0.6f); break;
                     case PoolKind.Warning: if (Random.value < 0.35f) Fx.Ring(at, new Color(1f, 0.2f, 0.1f, 0.6f), radius * 0.55f, 0.3f); break;
                     case PoolKind.Lure: if (Random.value < 0.4f) Fx.Ring(at, new Color(0.7f, 0.35f, 1f, 0.8f), 1f, 0.6f); Fx.Mote(p, Vector3.up * 3f, new Color(0.8f, 0.5f, 1f), 0.3f, 0.4f); break;
+                    case PoolKind.Ink: Fx.Bubble(p, new Color(0.55f, 0.15f, 0.85f)); Fx.Mote(at + Vector3.up * 3f, Vector3.down * 5f, new Color(0.55f, 0.15f, 0.85f), 0.45f, 0.5f); break;
+                    case PoolKind.Stun: Fx.Sparks(p, new Color(0.3f, 0.9f, 1f), 3); Fx.Mote(at + Vector3.up * 3f, Vector3.down * 5f, new Color(0.3f, 0.9f, 1f), 0.45f, 0.5f); break;
                     case PoolKind.Web: Fx.Mote(p, Vector3.zero, new Color(0.9f, 0.9f, 0.95f, 0.4f), 0.3f, 0.8f); break;
                 }
             }
@@ -501,13 +500,13 @@ namespace Redes.Views
                 {
                     Vector3 at = PlayerRegistry.Local.transform.position;
                     Fx.Sparkle(at, new Color(0.3f, 0.9f, 1f), 40);
-                    Fx.Text(at + Vector3.up * 4.5f, "¡OBJETIVO!", new Color(0.4f, 0.9f, 1f), 1.5f, 1.3f);
+                    Fx.Text(at + Vector3.up * 4.5f, "+1", new Color(0.4f, 0.9f, 1f), 1.5f, 1.3f);
                 }
                 _mission = _match.MissionDone;
             }
             if (MatchSetup.Active == Mode.Survival && _match.Wave != _wave)
             {
-                if (_ready && PlayerRegistry.Local != null) Fx.Text(PlayerRegistry.Local.transform.position + Vector3.up * 4.5f, "OLEADA " + _match.Wave, new Color(1f, 0.8f, 0.2f), 2f, 1.8f);
+                if (_ready && PlayerRegistry.Local != null) Fx.Text(PlayerRegistry.Local.transform.position + Vector3.up * 4.5f, _match.Wave.ToString(), new Color(1f, 0.8f, 0.2f), 2f, 1.8f);
                 _wave = _match.Wave;
             }
             if (_match.Refuge && PlayerRegistry.Local != null && Random.value < 0.35f)

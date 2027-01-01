@@ -44,11 +44,8 @@ namespace Redes.Views
         private readonly Dictionary<NetworkPlayer, Look> _looks = new Dictionary<NetworkPlayer, Look>();
         private Canvas _canvas;
         private Camera _second;
-        private Text _score, _hint;
-        private Image _scorePlate, _hintPlate;
-        private float _hintUntil;
+        private ChipRow _score;
         private static readonly Color GoalColor = new Color(1f, 0.85f, 0.2f);
-        private string _scored;
         private float _nextScore;
 
         private void Awake()
@@ -64,91 +61,45 @@ namespace Redes.Views
             scaler.matchWidthOrHeight = 0.5f;
             OrientedScaler.Add(scaler, new Vector2(600f, 1060f));
             for (int i = 0; i < _views.Length; i++) _views[i] = Build(i);
-            _scorePlate = Box(_canvas.transform, "Score Plate", new Color(0f, 0f, 0f, 0.55f));
-            _scorePlate.gameObject.SetActive(false);
-            _hintPlate = Box(_canvas.transform, "Hint Plate", new Color(0f, 0f, 0f, 0.65f));
-            _hintPlate.gameObject.SetActive(false);
-            _score = new GameObject("Score", typeof(Text)).GetComponent<Text>();
-            _score.transform.SetParent(_canvas.transform, false);
-            _score.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _score.fontSize = 22;
-            _score.fontStyle = FontStyle.Bold;
-            _score.alignment = TextAnchor.MiddleRight;
-            _score.raycastTarget = false;
-            _score.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _score.verticalOverflow = VerticalWrapMode.Overflow;
-            _score.gameObject.AddComponent<Outline>().effectDistance = new Vector2(1.5f, -1.5f);
-
-            _hint = new GameObject("Hint", typeof(Text)).GetComponent<Text>();
-            _hint.transform.SetParent(_canvas.transform, false);
-            _hint.font = _score.font;
-            _hint.fontSize = 15;
-                        _hint.alignment = TextAnchor.MiddleCenter;
-            _hint.raycastTarget = false;
-            _hint.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _hint.verticalOverflow = VerticalWrapMode.Overflow;
-            _hint.gameObject.AddComponent<Outline>().effectDistance = new Vector2(1f, -1f);
-            // Una tira fina pegada al borde de abajo: no tapa el juego.
-            _hint.rectTransform.anchorMin = _hint.rectTransform.anchorMax = _hint.rectTransform.pivot = new Vector2(0.5f, 0f);
-            _hint.rectTransform.anchoredPosition = new Vector2(0f, 2f);
-            _hint.rectTransform.sizeDelta = new Vector2(1000f, 20f);
-            _hint.gameObject.SetActive(false);
+            _score = ChipRow.Make(_canvas.transform, "Score", 30f, new Vector2(1f, 1f), new Vector2(-10f, -96f));
+            _newsRow = ChipRow.Make(_canvas.transform, "News", 44f, new Vector2(0.5f, 0f), new Vector2(0f, 40f));
         }
 
-        /// <summary>Durante la cuenta regresiva: que hay que hacer y con que.</summary>
-        private void Hint()
-        {
-            var match = Photon.MatchNetworkController.Instance;
-            bool live = match != null && match.Object != null && match.Object.IsValid && !CinematicView.Busy;
-            // En la cuenta regresiva y unos segundos mas, para que alcance a leerse.
-            // Los primeros segundos de pelea (ya no hay cuenta regresiva).
-            if (live && match.Phase == MatchPhase.Playing && match.Elapsed < 1f) _hintUntil = Time.unscaledTime + 8f;
-            bool show = live && match.Phase != MatchPhase.Finished && Time.unscaledTime < _hintUntil;
-            string news = News(match, live);
-            show |= news != null;
-            if (_hint.gameObject.activeSelf == show && news == _shownNews) return;
-            _shownNews = news;
-            _hint.gameObject.SetActive(show);
-            _hintPlate.gameObject.SetActive(show);
-            if (!show) return;
-            string side = MatchSetup.War && !SplitScreen.Split && PlayerRegistry.Local != null ? (PlayerRegistry.Local.Team == PlayerTeam.Red ? "Eres ROJO. " : "Eres AZUL. ") : "";
-            _hint.text = news ?? side + Help.Goal(MatchSetup.Active, match.Level) + "   ·   " + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
-            _hint.fontSize = 15;
-            // En vertical va en dos o tres renglones; apaisado en uno solo, achicando la letra si hace falta.
-            _hint.horizontalOverflow = Tall.Now ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
-            _hint.rectTransform.sizeDelta = new Vector2(Tall.Now ? 580f : 1000f, 20f);
-            if (!Tall.Now && _hint.preferredWidth > 1000f) _hint.fontSize = Mathf.FloorToInt(15f * 1000f / _hint.preferredWidth);
-            if (Tall.Now) _hint.rectTransform.sizeDelta = new Vector2(580f, _hint.preferredHeight);   // que el segundo renglon no se corte
-            var rect = _hintPlate.rectTransform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 0f);
-            rect.sizeDelta = new Vector2(Mathf.Min(_hint.preferredWidth + 16f, Tall.Now ? 600f : 1100f), _hint.preferredHeight + 4f);
-        }
-
-        private string _news, _shownNews;
+        private ChipRow _newsRow;
+        private Icon _news;
+        private string _newsValue = "";
         private float _newsUntil;
         private int _level = 1, _ourTowers = 2, _theirTowers = 2;
+        private readonly System.Collections.Generic.List<Chip> _chips = new System.Collections.Generic.List<Chip>();
+        private static readonly Color BlueText = new Color(0.44f, 0.76f, 1f), RedText = new Color(1f, 0.42f, 0.33f), GoldText = new Color(1f, 0.82f, 0.25f), GreenText = new Color(0.35f, 1f, 0.55f);
 
-        /// <summary>Aviso corto en MOBA y RTS: subir de nivel y torres caidas.</summary>
-        private string News(Photon.MatchNetworkController match, bool live)
+        /// <summary>Aviso corto en MOBA y RTS (torres y niveles), en iconos.</summary>
+        private void News()
         {
+            var match = Photon.MatchNetworkController.Instance;
             var all = PlayerRegistry.All;
             NetworkPlayer me = null;
             for (int i = 0; i < all.Count; i++) if (all[i] != null && all[i].Object != null && all[i].Object.HasInputAuthority && !all[i].IsBot) { me = all[i]; break; }
-            if (!live || !MatchSetup.War || me == null || match.Phase != MatchPhase.Playing || match.LevelBlue == 0)
+            bool live = match != null && match.Object != null && match.Object.IsValid && !CinematicView.Busy && MatchSetup.War && me != null && match.Phase == MatchPhase.Playing && match.LevelBlue != 0;
+            if (!live)
             {
                 _level = 1;
                 _ourTowers = _theirTowers = MatchSetup.Active == Mode.Moba ? 2 : 1;
-                return null;
+                _newsRow.gameObject.SetActive(false);
+                return;
             }
             bool red = me.Team == PlayerTeam.Red;
             int level = red ? match.LevelRed : match.LevelBlue;
             int ours = Modes.War.Towers(match, me.Team), theirs = Modes.War.Towers(match, red ? PlayerTeam.Blue : PlayerTeam.Red);
-            string news = theirs < _theirTowers ? "TORRE ENEMIGA CAÍDA - ATACA LA BASE" : ours < _ourTowers ? "PERDIMOS UNA TORRE"
-                : level > _level && MatchSetup.Active == Mode.Moba ? $"¡NIVEL {level}! MÁS DAÑO" : null;
+            if (theirs < _theirTowers) { _news = Icon.Target; _newsValue = "!"; _newsUntil = Time.unscaledTime + 2.5f; }
+            else if (ours < _ourTowers) { _news = Icon.House; _newsValue = "!"; _newsUntil = Time.unscaledTime + 2.5f; }
+            else if (level > _level && MatchSetup.Active == Mode.Moba) { _news = Icon.Up; _newsValue = level.ToString(); _newsUntil = Time.unscaledTime + 2.5f; }
             _level = level; _ourTowers = ours; _theirTowers = theirs;
-            if (news != null) { _news = news; _newsUntil = Time.unscaledTime + 2.5f; }
-            return Time.unscaledTime < _newsUntil ? _news : null;
+            _newsRow.gameObject.SetActive(Time.unscaledTime < _newsUntil);
+            if (Time.unscaledTime >= _newsUntil) return;
+            _chips.Clear();
+            _chips.Add(new Chip(_news, _newsValue, _news == Icon.House ? RedText : GoldText));
+            _newsRow.Show(_chips);
         }
 
         private View Build(int index)
@@ -221,7 +172,7 @@ namespace Redes.Views
         {
             bool playing = MatchRules.IsPlaying && !CinematicView.Busy;
             Score(playing);
-            Hint();
+            News();
             var players = PlayerRegistry.All;
             for (int i = 0; i < players.Count; i++) Dress(players[i]);
 
@@ -345,34 +296,16 @@ namespace Redes.Views
         {
             var match = Photon.MatchNetworkController.Instance;
             bool show = playing && match != null && match.Object != null && match.Object.IsValid;
-            if (_score.gameObject.activeSelf != show)
-            {
-                _score.gameObject.SetActive(show);
-                _scorePlate.gameObject.SetActive(show);
-            }
+            if (_score.gameObject.activeSelf != show) _score.gameObject.SetActive(show);
             if (!show || Time.unscaledTime < _nextScore) return;
             _nextScore = Time.unscaledTime + 0.2f;
 
             LimoBar(match);
-            string text = Text(match);
-            if (text == _scored) return;
-            _scored = _score.text = text;
-            // El marcador de RTS va en dos renglones mas grandes: en un telefono una linea larga no se lee.
-            bool two = text.IndexOf('\n') >= 0;
-            _score.fontSize = two ? 26 : 22;
-            float high = two ? 64f : 30f;
-            var rect = _score.rectTransform;
-            var corner = !SplitScreen.Split ? new Vector2(1f, 1f) : new Vector2(0.5f, 1f);
-            rect.anchorMin = rect.anchorMax = rect.pivot = corner;
-            _score.alignment = corner.x < 1f ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
-            rect.sizeDelta = new Vector2(MatchSetup.War ? 620f : 220f, high);
-            rect.anchoredPosition = !SplitScreen.Split ? (MatchSetup.War && Screen.width > Screen.height ? new Vector2(-112f, -8f) : new Vector2(-10f, -96f)) : new Vector2(0f, -96f);
-
-            var plate = _scorePlate.rectTransform;
-            float width = _score.preferredWidth + 14f;
-            plate.anchorMin = plate.anchorMax = plate.pivot = corner;
-            plate.sizeDelta = new Vector2(width, high);
-            plate.anchoredPosition = rect.anchoredPosition + new Vector2(corner.x < 1f ? 0f : 7f, 0f);
+            _chips.Clear();
+            Fill(match, _chips);
+            if (SplitScreen.Split) _score.Place(new Vector2(0.5f, 1f), new Vector2(0f, -96f));
+            else _score.Place(new Vector2(1f, 1f), MatchSetup.War && Screen.width > Screen.height ? new Vector2(-112f, -8f) : new Vector2(-10f, -96f));
+            _score.Show(_chips);
         }
 
         private Image _limoBack, _limoFill;
@@ -411,65 +344,95 @@ namespace Redes.Views
             float part = Mathf.Clamp01(match.LimoHealth / (float)Modes.Objectives.LimoMaxHealth);
             _limoFill.rectTransform.sizeDelta = new Vector2(418f * part, 6f);
             _limoFill.color = Color.Lerp(new Color(0.95f, 0.25f, 0.2f), new Color(0.35f, 0.9f, 0.4f), part);
-            _limoName.text = "LIMUSINA " + Mathf.CeilToInt(part * 100f) + "%";
+            _limoName.text = Mathf.CeilToInt(part * 100f) + "%";
         }
 
-        private static string Text(Photon.MatchNetworkController match)
+        /// <summary>El estado del modo contado con iconos y numeros.</summary>
+        private static void Fill(Photon.MatchNetworkController match, System.Collections.Generic.List<Chip> chips)
         {
             int goal = MatchSetup.ScoreToWin;
             switch (MatchSetup.Active)
             {
-                case Mode.Teams: return $"<color=#6fc3ff>AZUL {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} ROJO</color>  · META {goal}";
-                case Mode.Flags: return $"BANDERAS <color=#6fc3ff>AZUL {match.ScoreBlue}</color> - <color=#ff6a55>{match.ScoreRed} ROJO</color>  · META {goal}";
+                case Mode.Teams:
+                case Mode.Flags:
+                    Icon what = MatchSetup.Active == Mode.Flags ? Icon.Flag : Icon.Skull;
+                    chips.Add(new Chip(what, match.ScoreBlue.ToString(), BlueText));
+                    chips.Add(new Chip(what, match.ScoreRed.ToString(), RedText));
+                    chips.Add(new Chip(Icon.Star, goal.ToString(), GoldText));
+                    return;
                 case Mode.Escort:
-                    return $"RECORRIDO {Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength)}%";
+                    chips.Add(new Chip(Icon.Car, Mathf.RoundToInt(match.LimoTravel * 100f / Modes.Objectives.PathLength) + "%"));
+                    return;
                 case Mode.Moba:
-                    return $"BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>  · NV {match.LevelBlue} - {match.LevelRed}";
+                    chips.Add(new Chip(Icon.House, Modes.War.CoreHealth(match, PlayerTeam.Blue) + "%", BlueText));
+                    chips.Add(new Chip(Icon.House, Modes.War.CoreHealth(match, PlayerTeam.Red) + "%", RedText));
+                    chips.Add(new Chip(Icon.Up, match.LevelBlue.ToString(), BlueText));
+                    chips.Add(new Chip(Icon.Up, match.LevelRed.ToString(), RedText));
+                    return;
                 case Mode.Rts:
                     var mine = PlayerRegistry.Local != null ? PlayerRegistry.Local.Team : PlayerTeam.Blue;
-                    int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine), held = Modes.War.Held(match, mine);
+                    int gold = mine == PlayerTeam.Red ? match.GoldRed : match.GoldBlue, army = Modes.War.Army(match, mine);
                     Photon.TouchSticks.CommandState(gold, army);
+                    chips.Add(new Chip(Icon.Coin, gold.ToString(), GoldText));
+                    chips.Add(new Chip(Icon.Soldier, army + "/" + Modes.War.ArmyCap));
+                    chips.Add(new Chip(Icon.House, Modes.War.CoreHealth(match, PlayerTeam.Blue) + "%", BlueText));
                     var story = Modes.Story.At(match.Level);
-                    if (story != null)
+                    if (story != null && story.Goal == Modes.StoryGoal.Survive) chips.Add(new Chip(Icon.Clock, match.StoryLeft.ToString()));
+                    else if (story != null && story.Goal == Modes.StoryGoal.Capture) chips.Add(new Chip(Icon.Flag, match.StoryLeft.ToString()));
+                    else if (story != null && story.Goal == Modes.StoryGoal.Boss)
                     {
                         int boss = 0;
                         for (int i = 0; i < Modes.War.Slots; i++)
                             if (match.UnitKinds[i] != 0 && Modes.War.TypeOf(match.UnitKinds[i]) == Modes.UnitType.General) boss = Mathf.Min(100, Mathf.CeilToInt(match.UnitHealth[i] * 100f / Modes.War.MaxHealth(match.UnitKinds[i])));
-                        string aim = story.Goal == Modes.StoryGoal.Survive ? $"AGUANTA {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Capture ? $"TOMA LOS 3 · {match.StoryLeft}s" : story.Goal == Modes.StoryGoal.Boss ? $"GENERAL DE HIERRO {boss}%" : $"BASE ENEMIGA <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
-                        return $"ORO {gold} +{6 + 2 * held}/s · TROPAS {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color>\n{aim}";
+                        chips.Add(new Chip(Icon.Skull, boss + "%", RedText));
                     }
-                    return $"ORO {gold} +{6 + 2 * held}/s · PUNTOS <color=#6fc3ff>{Modes.War.Held(match, PlayerTeam.Blue)}</color> - <color=#ff6a55>{Modes.War.Held(match, PlayerTeam.Red)}</color>\nTROPAS {army}/{Modes.War.ArmyCap} · BASE <color=#6fc3ff>{Modes.War.CoreHealth(match, PlayerTeam.Blue)}%</color> - <color=#ff6a55>{Modes.War.CoreHealth(match, PlayerTeam.Red)}%</color>";
+                    else
+                    {
+                        chips.Add(new Chip(Icon.House, Modes.War.CoreHealth(match, PlayerTeam.Red) + "%", RedText));
+                        if (story == null)
+                        {
+                            chips.Add(new Chip(Icon.Flag, Modes.War.Held(match, PlayerTeam.Blue).ToString(), BlueText));
+                            chips.Add(new Chip(Icon.Flag, Modes.War.Held(match, PlayerTeam.Red).ToString(), RedText));
+                        }
+                    }
+                    return;
                 case Mode.Campaign when match.Refuge:
                 case Mode.Survival when match.Refuge:
-                    return "<color=#50ff90>REFUGIO</color>";
+                    chips.Add(new Chip(Icon.House, Mathf.CeilToInt(match.RefugeLeft).ToString(), GreenText));
+                    return;
                 case Mode.Versus:
                     int up = 0, total = 0;
                     foreach (NetworkPlayer p in PlayerRegistry.All)
                         if (Valid(p) && p.Infected == 0) { total++; if (p.Health.IsAlive) up++; }
-                    return $"<color=#6fc3ff>SOBREVIVIENTES {up}/{total}</color>";
+                    chips.Add(new Chip(Icon.Soldier, up + "/" + total, BlueText));
+                    return;
                 case Mode.Survival:
-                    if (match.Wave == 0) return "SE VIENE LA PRIMERA OLEADA";
-                    return match.ZombiesLeft > 0 ? $"OLEADA {match.Wave} · QUEDAN {match.ZombiesLeft}" : $"OLEADA {match.Wave} SUPERADA · VIENE OTRA";
+                    chips.Add(new Chip(Icon.Star, match.Wave.ToString(), GoldText));
+                    if (match.Wave > 0) chips.Add(new Chip(Icon.Skull, match.ZombiesLeft.ToString()));
+                    return;
                 case Mode.Campaign:
                     var chapter = Modes.Campaign.At(match.Level);
+                    string done = match.MissionDone + "/" + chapter.Target;
                     switch (chapter.Goal)
                     {
-                        case Modes.Goal.Hold: return $"AGUANTA {Mathf.CeilToInt(match.ObjectiveSeconds)}s";
-                        case Modes.Goal.Nests: return $"NIDOS {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Samples: return $"MUESTRAS {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Hunt: return $"BRUTOS {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Boss: return match.MissionDone > 0 ? $"JEFE {match.MissionDone}%" : Modes.Enemies.All[chapter.Boss].Name;
-                        case Modes.Goal.Plates: return $"PUERTAS {match.MissionDone}/{chapter.Target} · PLACAS {match.PuzzleStep}";
-                        case Modes.Goal.Code: return $"CÓDIGO {match.MissionDone}/{chapter.Target} · {match.PuzzleStep}/4";
-                        case Modes.Goal.Carry: return $"COMBUSTIBLE {match.MissionDone}/{chapter.Target}";
-                        case Modes.Goal.Escape: return match.ObjectiveSeconds > 0f ? $"HELICÓPTERO EN {Mathf.CeilToInt(match.ObjectiveSeconds)}s" : "¡VE A LA ZONA!";
-                        default: return $"QUEDAN ZOMBIES {match.ZombiesLeft}";
+                        case Modes.Goal.Hold: chips.Add(new Chip(Icon.Clock, Mathf.CeilToInt(match.ObjectiveSeconds).ToString())); return;
+                        case Modes.Goal.Nests: chips.Add(new Chip(Icon.Target, done)); return;
+                        case Modes.Goal.Samples: chips.Add(new Chip(Icon.Syringe, done)); return;
+                        case Modes.Goal.Hunt: chips.Add(new Chip(Icon.Fist, done)); return;
+                        case Modes.Goal.Boss: chips.Add(new Chip(Icon.Skull, match.MissionDone > 0 ? match.MissionDone + "%" : "!", RedText)); return;
+                        case Modes.Goal.Plates: chips.Add(new Chip(Icon.Door, done)); chips.Add(new Chip(Icon.Down, match.PuzzleStep.ToString())); return;
+                        case Modes.Goal.Code: chips.Add(new Chip(Icon.Check, done)); chips.Add(new Chip(Icon.Target, match.PuzzleStep + "/4")); return;
+                        case Modes.Goal.Carry: chips.Add(new Chip(Icon.Can, done)); return;
+                        case Modes.Goal.Escape: chips.Add(new Chip(Icon.Up, match.ObjectiveSeconds > 0f ? Mathf.CeilToInt(match.ObjectiveSeconds).ToString() : "!", GreenText)); return;
+                        default: chips.Add(new Chip(Icon.Skull, match.ZombiesLeft.ToString())); return;
                     }
                 default:
                     var local = PlayerRegistry.Local;
                     int top = 0;
                     foreach (NetworkPlayer p in PlayerRegistry.All) if (Valid(p)) top = Mathf.Max(top, p.Kills);
-                    return SplitScreen.Split || local == null ? $"MEJOR {top} /{goal}" : $"TÚ {local.Kills} · MEJOR {top} · META {goal}";
+                    if (!SplitScreen.Split && local != null) chips.Add(new Chip(Icon.Skull, local.Kills.ToString()));
+                    chips.Add(new Chip(Icon.Star, top + "/" + goal, GoldText));
+                    return;
             }
         }
 

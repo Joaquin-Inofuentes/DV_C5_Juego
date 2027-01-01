@@ -147,12 +147,12 @@ namespace Redes.Views
             foreach (RectTransform shard in panel.Shards) shard.gameObject.SetActive(false);
             panel.Bomb.gameObject.SetActive(true);
             panel.Title.enabled = panel.Help.enabled = panel.Icon.enabled = true;
-            string icon = "zombie", title = "¡TE ATRAPÓ!";
-            if (p.HeldBy == Weather.Whirled) { icon = "tornado"; title = "¡EL TORNADO TE LLEVA!"; }
-            else if (p.HeldBy <= Zombies.Slots && Enemies.All[_match.ZombieKinds[p.HeldBy - 1]].Trait == Trait.Bite) { icon = "dog"; title = "¡TE MUERDE UN PERRO!"; }
+            string icon = "zombie";
+            if (p.HeldBy == Weather.Whirled) icon = "tornado";
+            else if (p.HeldBy <= Zombies.Slots && Enemies.All[_match.ZombieKinds[p.HeldBy - 1]].Trait == Trait.Bite) icon = "dog";
             panel.Icon.texture = Resources.Load<Texture2D>("Grab/" + icon);
-            panel.Title.text = title;
-            panel.Help.text = TouchSticks.Active ? "¡TOCA EL BOTÓN MUCHAS VECES!" : "¡CLIC EN EL BOTÓN O TECLA  F  MUCHAS VECES!";
+            panel.Title.text = "";
+            panel.Help.text = TouchSticks.Active ? "" : "F";
         }
 
         private void Place(Panel panel, int slot)
@@ -200,7 +200,7 @@ namespace Redes.Views
             var press = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
             press.callback.AddListener(_ => Press(panel, slot));
             bomb.gameObject.AddComponent<EventTrigger>().triggers.Add(press);
-            Label(bomb.transform, 34, Vector2.zero, Color.white).text = "¡DALE!";
+            Icons.Make(bomb.transform, Icon.Fist, Color.white, 104f);
             panel.Bomb = bomb.rectTransform;
             panel.Help = Label(panel.Grab, 28, new Vector2(0f, -320f), Color.white);
             for (int i = 0; i < panel.Shards.Length; i++)
@@ -212,7 +212,7 @@ namespace Redes.Views
             panel.Grab.gameObject.SetActive(false);
 
             panel.Beast = Label(panel.Root, 50, new Vector2(0f, 200f), new Color(1f, 0.55f, 0.05f));
-            panel.Beast.text = "¡MODO BESTIA ACTIVADO!\n<size=28>el doble de velocidad y de daño</size>";
+            panel.Beast.text = "¡MODO BESTIA ACTIVADO!";
             panel.Beast.gameObject.AddComponent<Outline>().effectDistance = new Vector2(3f, -3f);
             panel.Beast.enabled = false;
             return panel;

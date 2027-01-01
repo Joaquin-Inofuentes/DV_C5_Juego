@@ -56,6 +56,7 @@ namespace Redes.Maps
         public static void Create(MatchNetworkController match, MapId id)
         {
             if (Instance != null) Destroy(Instance.gameObject);
+            MapDefs.Active = id;
             var go = new GameObject("[Map] " + MapDefs.Name((int)id));
             Instance = go.AddComponent<MapDirector>();
             Instance.Id = id;
@@ -73,7 +74,16 @@ namespace Redes.Maps
             go.AddComponent<ModeView>().Bind(match);
             go.AddComponent<WarView>().Bind(match);
             go.AddComponent<FxDirector>().Bind(match);
-            if (MatchSetup.Zombies) go.AddComponent<SurvivalView>().Bind(match);
+            if (MatchSetup.Active == Mode.Flags)
+            {
+                go.AddComponent<FlagView>().Bind(match);
+                go.AddComponent<Redes.Controllers.FlagWatcher>().Bind(match);
+            }
+            if (MatchSetup.Zombies)
+            {
+                go.AddComponent<SurvivalView>().Bind(match);
+                go.AddComponent<DefenseView>().Bind(match);
+            }
         }
 
         // ---------------------------------------------------------------- armado

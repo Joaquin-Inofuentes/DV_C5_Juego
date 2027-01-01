@@ -1,4 +1,5 @@
-using System.Text;
+using System.Collections.Generic;
+using Fusion;
 using Redes.Core;
 using Redes.Modes;
 using Redes.Photon;
@@ -10,20 +11,21 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 namespace Redes.Views
 {
     /// <summary>
-    /// Lo que solo ven los supervivientes: su equipo, las cartas, el orden del codigo, el aviso de que lo agarraron,
-    /// la ceguera y la oscuridad. Tambien pone el texto de los botones tactiles.
+    /// Lo que solo ven los supervivientes: su equipo, la tienda de los momentos de calma, el orden del codigo, la
+    /// ceguera, la paralisis y la oscuridad. Todo con iconos y numeros. Tambien pone los botones tactiles.
     /// </summary>
     public class SurvivalView : MonoBehaviour
     {
+        private const float BlindSeconds = 3f, StunSeconds = 2f;
         private MatchNetworkController _match;
-        private Text _gear, _center, _code;
-        private Image _blind;
+        private ChipRow _gear, _store, _code;
+        private Image _blind, _status, _ring;
         private RawImage _dark;
         private float _next;
-        private readonly int[] _three = new int[3];
-        private readonly StringBuilder _text = new StringBuilder(), _labels = new StringBuilder();
+        private readonly List<Chip> _chips = new List<Chip>();
         private static Texture2D _hole;
-        private static readonly string[] ColorNames = { "<color=#4a80ff>AZUL</color>", "<color=#ff4a3a>ROJO</color>", "<color=#40e060>VERDE</color>", "<color=#ffd030>AMARILLO</color>" };
+        private static Sprite _blot;
+        private static readonly Color Gold = new Color(1f, 0.82f, 0.25f), Green = new Color(0.35f, 1f, 0.55f), Red = new Color(1f, 0.45f, 0.4f), Dim = new Color(0.6f, 0.6f, 0.65f), Violet = new Color(0.82f, 0.65f, 1f);
 
         public void Bind(MatchNetworkController match)
         {
@@ -44,36 +46,54 @@ namespace Redes.Views
             _dark.raycastTarget = false;
             _dark.enabled = false;
 
-            _blind = new GameObject("Blind", typeof(Image)).GetComponent<Image>();
-            _blind.transform.SetParent(canvas.transform, false);
-            _blind.rectTransform.anchorMin = Vector2.zero;
-            _blind.rectTransform.anchorMax = Vector2.one;
-            _blind.rectTransform.offsetMin = _blind.rectTransform.offsetMax = Vector2.zero;
-            _blind.color = new Color(0.45f, 0.55f, 0.15f, 0.82f);
-            _blind.raycastTarget = false;
+            // Encandilado: una mancha espesa que casi no deja ver.
+            _blind = Full(canvas.transform, "Blind");
+            _blind.sprite = Blot();
             _blind.enabled = false;
 
-            _gear = Label(canvas.transform, 22, new Vector2(0f, 1f), new Vector2(14f, -100f), new Vector2(520f, 110f), TextAnchor.UpperLeft);
-            _code = Label(canvas.transform, 28, new Vector2(0.5f, 1f), new Vector2(0f, -96f), new Vector2(760f, 80f), TextAnchor.UpperCenter);
-            _center = Label(canvas.transform, 26, new Vector2(0.5f, 0.5f), new Vector2(0f, -150f), new Vector2(1000f, 170f), TextAnchor.MiddleCenter);
+            _status = Icons.Make(canvas.transform, Icon.Eye, Color.white, 110f);
+            _status.rectTransform.anchoredPosition = new Vector2(0f, 110f);
+            _ring = new GameObject("Ring", typeof(Image)).GetComponent<Image>();
+            _ring.transform.SetParent(_status.transform, false);
+            _ring.sprite = Icons.Of(Icon.Coin);
+            _ring.type = Image.Type.Filled;
+            _ring.fillMethod = Image.FillMethod.Radial360;
+            _ring.raycastTarget = false;
+            _ring.rectTransform.sizeDelta = new Vector2(150f, 150f);
+            _status.enabled = _ring.enabled = false;
+
+            _gear = ChipRow.Make(canvas.transform, "Gear", 34f, new Vector2(0f, 1f), new Vector2(14f, -100f));
+            _code = ChipRow.Make(canvas.transform, "Code", 40f, new Vector2(0.5f, 1f), new Vector2(0f, -96f));
+            _store = ChipRow.Make(canvas.transform, "Store", 64f, new Vector2(0.5f, 0.5f), new Vector2(0f, -170f));
         }
 
-        private static Text Label(Transform parent, int size, Vector2 anchor, Vector2 position, Vector2 area, TextAnchor align)
+        private static Image Full(Transform parent, string name)
         {
-            var text = new GameObject("Text", typeof(Text), typeof(Outline)).GetComponent<Text>();
-            text.transform.SetParent(parent, false);
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = size;
-            text.fontStyle = FontStyle.Bold;
-            text.alignment = align;
-            text.raycastTarget = false;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.GetComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
-            var rect = text.rectTransform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-            rect.anchoredPosition = position;
-            rect.sizeDelta = new Vector2(Mathf.Min(area.x, 700f), area.y);   // tiene que entrar tambien en vertical
-            return text;
+            var image = new GameObject(name, typeof(Image)).GetComponent<Image>();
+            image.transform.SetParent(parent, false);
+            image.rectTransform.anchorMin = Vector2.zero;
+            image.rectTransform.anchorMax = Vector2.one;
+            image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>Manchones de tinta: tapan casi todo y dejan apenas unos resquicios.</summary>
+        private static Sprite Blot()
+        {
+            if (_blot != null) return _blot;
+            const int n = 128;
+            var pixels = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float noise = Mathf.PerlinNoise(x * 0.06f, y * 0.06f);
+                    pixels[y * n + x] = new Color32(40, 12, 62, (byte)(noise > 0.34f ? 250 : 215));
+                }
+            var texture = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return _blot = Sprite.Create(texture, new Rect(0f, 0f, n, n), new Vector2(0.5f, 0.5f));
         }
 
         /// <summary>Negro con un agujero suave en el centro.</summary>
@@ -110,121 +130,117 @@ namespace Redes.Views
                 rect.sizeDelta = new Vector2(side, side);
                 rect.anchoredPosition = Vector2.zero;
             }
-            _blind.enabled = playing && !SplitScreen.Split && me.Blinded;
+            Status(playing && !SplitScreen.Split ? me : null);
 
             bool touch = TouchSticks.Active;
-            _gear.rectTransform.anchoredPosition = new Vector2(14f, touch ? -175f : -100f);
-            _gear.fontSize = touch ? 30 : 22;
-            _center.rectTransform.anchoredPosition = new Vector2(0f, touch ? 140f : -150f);
-            _center.fontSize = touch ? 32 : 26;
+            _gear.Place(new Vector2(0f, 1f), new Vector2(14f, touch ? -175f : -100f));
+            _store.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, touch ? 150f : -170f));
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 0.15f;
-            if (!playing)
-            {
-                _gear.text = _center.text = _code.text = "";
-                return;
-            }
-            if (me.Infected > 0)
-            {
-                bool ready = me.AbilityTimer.ExpiredOrNotRunning(me.Runner);
-                _gear.text = "<color=#ff7060>INFECTADO: " + Enemies.All[me.Infected].Name + "</color>\n" + (ready ? Versus.Ability(me.Infected) + " LISTO" : Versus.Ability(me.Infected) + "...");
-                _center.text = me.Health.IsAlive ? "" : "Volverás como otro infectado";
-                _code.text = TouchSticks.Active ? "Stick derecho: " + Versus.Ability(me.Infected) : "Clic: " + Versus.Ability(me.Infected) + "  ·  las garras son automáticas";
-                TouchSticks.Labels("");
-                return;
-            }
-            bool picking = me.PickedRound < _match.CardRound;
+            _gear.gameObject.SetActive(playing);
+            _store.gameObject.SetActive(playing);
+            _code.gameObject.SetActive(playing);
+            if (!playing) return;
+            if (me.Infected > 0) { Infected(me); return; }
             Gear(me);
-            Center(me, picking);
+            Store(me, touch);
             Code();
-            Buttons(me, picking);
+            Buttons(me);
+        }
+
+        /// <summary>Encandilado o paralizado: el icono grande y un aro que se vacia con el tiempo que falta.</summary>
+        private void Status(NetworkPlayer me)
+        {
+            bool blind = me != null && me.Blinded, stunned = me != null && me.Stunned;
+            _blind.enabled = blind;
+            _status.enabled = _ring.enabled = blind || stunned;
+            if (!blind && !stunned) return;
+            TickTimer timer = stunned ? me.StunTimer : me.BlindTimer;
+            _status.sprite = Icons.Of(stunned ? Icon.Bolt : Icon.Eye);
+            _status.color = _ring.color = stunned ? new Color(0.4f, 0.9f, 1f) : Violet;
+            _ring.fillAmount = Mathf.Clamp01((timer.RemainingTime(me.Runner) ?? 0f) / (stunned ? StunSeconds : BlindSeconds));
         }
 
         private void Gear(NetworkPlayer me)
         {
-            _text.Clear();
+            _chips.Clear();
+            _chips.Add(new Chip(Icon.Coin, me.Coins.ToString(), Gold));
             var item = (Item)me.Carried;
-            var thing = (Throwable)me.Thrown;
-            _text.Append("<color=#ffd040>$ ").Append(me.Coins).Append("</color>   ").Append(MeleeWeapons.Of(me).Name).Append("\nOBJETO: ").Append(item == Item.None ? "-" : Survivor.Name(item));
-            _text.Append("\nLANZAR: ").Append(thing == Throwable.None ? "-" : Survivor.Name(thing));
-            if (me.ModBits != 0) _text.Append("\n<color=#80d0ff>").Append(Mods.List(me)).Append("</color>");
-            if (me.Downs > 0) _text.Append("\n<color=#ff8070>HERIDAS ").Append(me.Downs).Append("/3</color>");
-            if (_match.Rule > 0) _text.Append("\n<color=#d0a0ff>").Append(Zombies.RuleNames[_match.Rule]).Append("</color>");
-            _gear.text = _text.ToString();
+            if (item != Item.None) _chips.Add(new Chip(Of(item)));
+            if (me.Traps > 0) _chips.Add(new Chip(Icon.Trap, me.Traps.ToString()));
+            if (me.Mines > 0) _chips.Add(new Chip(Icon.Mine, me.Mines.ToString()));
+            if (me.Turrets > 0) _chips.Add(new Chip(Icon.Turret, me.Turrets.ToString()));
+            if (me.Downs > 0) _chips.Add(new Chip(Icon.Heart, me.Downs + "/" + Survivor.MaxDowns, Red));
+            if (me.Carrying) _chips.Add(new Chip(Icon.Can, "", Gold));
+            if (_match.Rule > 0) _chips.Add(new Chip(Of((Rule)_match.Rule), "", Violet));
+            _gear.Show(_chips);
         }
 
-        private void Center(NetworkPlayer me, bool picking)
-        {
-            if (me.HeldBy != 0)
-                _center.text = "";   // la pantalla de forcejeo (AlertsView) ya explica que hacer
-            else if (picking)
-            {
-                Survivor.Offer(_match.CardRound, me, _three);
-                _text.Clear().Append("ELIGE UNA CARTA").Append(TouchSticks.Active ? "" : "  (teclas 1, 2, 3)");
-                for (int i = 0; i < 3 && !TouchSticks.Active; i++) _text.Append("\n").Append(i + 1).Append(" · ").Append(Survivor.Name((Card)_three[i]));
-                _center.text = _text.ToString();
-            }
-            else if (_match.Refuge && !(TouchSticks.Active && _match.Elapsed < 6f)) Store(me);   /* en telefono, despues de la ayuda inicial */
-            else _center.text = me.Carrying ? "LLEVAS COMBUSTIBLE — no puedes disparar" : "";
-        }
+        private static Icon Of(Item item) => item == Item.Medkit ? Icon.Medkit : item == Item.Pills ? Icon.Pill : item == Item.Adrenaline ? Icon.Syringe : Icon.Heart;
+
+        private static Icon Of(Rule rule) => rule == Rule.Frenzy ? Icon.Bolt : rule == Rule.Hardened ? Icon.Skull : rule == Rule.Fog ? Icon.Moon : rule == Rule.Scarce ? Icon.Drop : Icon.Soldier;
 
         private bool Inside(NetworkPlayer me) => Zombies.InStore(_match.Refuge, _match.RefugeSpot, me.transform.position);
 
-        private void Store(NetworkPlayer me)
+        /// <summary>En la calma: botiquin, torreta y mina, cada uno con su precio (y su tecla en PC).</summary>
+        private void Store(NetworkPlayer me, bool touch)
         {
-            _text.Clear().Append("<color=#50ff90>REFUGIO  ").Append(Mathf.CeilToInt(_match.RefugeLeft)).Append("s</color>");
-            if (!Inside(me)) _text.Append("\nVe a la zona verde para comprar y curarte");
-            else
-                for (int i = 0; i < Shop.PageSize && !TouchSticks.Active; i++)
+            _chips.Clear();
+            if (_match.Refuge && me.HeldBy == 0)
+            {
+                if (!Inside(me)) _chips.Add(new Chip(Icon.House, "!", Green));
+                else if (!touch)
                 {
-                    Good good = Shop.At(me.ShopPage, i);
-                    int price = Shop.Price(good, me);
-                    _text.Append("\n").Append(i + 1).Append(" · ").Append(Shop.Name(good, me)).Append(price < 0 ? "  (ya lo tienes)" : "  $" + price);
+                    Offer(me, Good.Medkit, Icon.Medkit, "1");
+                    Offer(me, Good.Turret, Icon.Turret, "2");
+                    Offer(me, Good.Mine, Icon.Mine, "3");
+                    _chips.Add(new Chip(Icon.Check, "5", me.Ready ? Green : Color.white));
                 }
-            _text.Append("\n").Append(TouchSticks.Active ? (me.Ready ? "Esperando al equipo…" : "Toca LISTO para salir") : "4: más objetos · 5: " + (me.Ready ? "esperando al equipo…" : "listo"));
-            _center.text = _text.ToString();
+            }
+            _store.Show(_chips);
+        }
+
+        private void Offer(NetworkPlayer me, Good good, Icon icon, string key)
+        {
+            bool full = Shop.Full(me, good);
+            _chips.Add(new Chip(icon, "[" + key + "] " + (full ? "✓" : Shop.Price(good).ToString()), full || me.Coins < Shop.Price(good) ? Dim : Color.white));
         }
 
         private void Code()
         {
-            _code.text = "";
-            if (MatchSetup.Active != Mode.Campaign || Campaign.At(_match.Level).Goal != Goal.Code) return;
-            _text.Clear().Append("ORDEN:");
-            for (int k = 0; k < 4; k++)
-                _text.Append(k < _match.PuzzleStep ? "  ✓" : "  " + ColorNames[Zombies.CodeColor(_match.PuzzleSeed, k)]);
-            _code.text = _text.ToString();
+            _chips.Clear();
+            if (MatchSetup.Active == Mode.Campaign && Campaign.At(_match.Level).Goal == Goal.Code)
+                for (int k = 0; k < 4; k++)
+                    _chips.Add(k < _match.PuzzleStep ? new Chip(Icon.Check, "", Green) : new Chip(Icon.Target, "", ModeView.CodeColors[Zombies.CodeColor(_match.PuzzleSeed, k)]));
+            _code.Show(_chips);
         }
 
-        private void Buttons(NetworkPlayer me, bool picking)
+        private void Infected(NetworkPlayer me)
         {
-            if (picking)
-            {
-                Survivor.Offer(_match.CardRound, me, _three);
-                TouchSticks.Labels($"1:{Short(_three[0])}|2:{Short(_three[1])}|4:{Short(_three[2])}|32:{MeleeWeapons.Of(me).Name}|512:@teleport");
-                return;
-            }
+            bool ready = me.AbilityTimer.ExpiredOrNotRunning(me.Runner);
+            _chips.Clear();
+            _chips.Add(new Chip(Icon.Skull, Enemies.All[me.Infected].Name, Red));
+            _chips.Add(new Chip(Icon.Bolt, TouchSticks.Active ? "" : "CLIC", ready ? Green : Dim));
+            _gear.Show(_chips);
+            _store.gameObject.SetActive(false);
+            _code.gameObject.SetActive(false);
+            TouchSticks.Labels("");
+        }
+
+        private void Buttons(NetworkPlayer me)
+        {
+            string knife = "32:@knife|512:@teleport";
             if (Inside(me))
             {
-                _labels.Clear();
-                for (int i = 0; i < Shop.PageSize; i++)
-                {
-                    Good good = Shop.At(me.ShopPage, i);
-                    int price = Shop.Price(good, me);
-                    _labels.Append(1 << i).Append(':').Append(Shop.Name(good, me)).Append(price < 0 ? "" : "\n$" + price).Append('|');
-                }
-                TouchSticks.Labels(_labels.Append("128:MÁS|256:LISTO|32:" + MeleeWeapons.Of(me).Name + "|512:@teleport").ToString());
+                TouchSticks.Labels($"1:@medkit {Shop.Price(Good.Medkit)}|2:@turret {Shop.Price(Good.Turret)}|4:@mine {Shop.Price(Good.Mine)}|256:@check|{knife}");
                 return;
             }
             var item = (Item)me.Carried;
-            var thing = (Throwable)me.Thrown;
-            TouchSticks.Labels((item == Item.None ? "" : $"8:{Survivor.Name(item)}|") + (thing == Throwable.None ? "" : $"16:{Survivor.Name(thing)}|") +
-                "32:" + MeleeWeapons.Of(me).Name + "|512:@teleport|64:MARCAR" + (_match.Refuge ? "|256:LISTO" : ""));
-        }
-
-        private static string Short(int card)
-        {
-            string text = Survivor.Name((Card)card);
-            return text.Replace(": ", "\n");
+            string spec = item == Item.None ? "" : $"8:@{Of(item).ToString().ToLowerInvariant()}|";
+            if (me.Mines > 0) spec += $"16:@mine {me.Mines}|";
+            else if (me.Traps > 0) spec += $"16:@trap {me.Traps}|";
+            if (me.Turrets > 0) spec += $"128:@turret {me.Turrets}|";
+            TouchSticks.Labels(spec + knife + "|64:@target" + (_match.Refuge ? "|256:@check" : ""));
         }
 
         private void OnDestroy() => TouchSticks.Labels("");

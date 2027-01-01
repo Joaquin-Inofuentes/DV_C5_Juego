@@ -110,3 +110,22 @@ Sonidos (`Sfx`), rayos (`Bolts`), partículas (`PooledParticleHelper`, `Fx`) y o
 | Vista | `MVC/Views/Hud/ScoreboardView.cs` (cambiar animaciones o diseño acá) |
 | Avance | `MatchNetworkController`: cuenta de 15 s o todos listos; el anfitrión elige el siguiente mapa |
 | Nombres | `Core/PlayerName.cs` (lista de 60); el cuadro para escribir está en `WebGLTemplates/Tablet/index.html` |
+
+## Avisos y efectos por el bus
+
+La simulación no llama a la presentación para sonar ni para dibujar golpes: emite `SoundRequested`,
+`ShakeRequested`, `BulletFired` y `SoldierFaded`, y `MVC/Controllers/FeedbackController.cs` los conecta con
+las vistas. Las banderas salen como `FlagChanged` (las detecta `FlagWatcher`) y el corte de audio como
+`AudioGateChanged`.
+
+Pendiente: `MapDirector` compone las vistas del mapa (es la raíz de composición) y `NetworkPlayer` todavía
+usa la cámara, el cursor y `TeamVisual` de forma directa.
+
+## Puntos para mods
+
+| Qué | Cómo |
+|---|---|
+| Iconos | PNG en `Resources/Icons/<Nombre>` (nombres del enum `Icon`) |
+| Caras de los diálogos | PNG en `Resources/Portraits/<NOMBRE DEL PERSONAJE>` |
+| Efectos propios | `GameBus.On<...>` a cualquiera de los eventos de `Core/Events/GameEvents.cs` |
+

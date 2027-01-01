@@ -31,6 +31,8 @@ namespace Redes.Photon
         Ping = 11,
         /// <summary>Tienda del refugio: otra pagina y listo para salir.</summary>
         More = 12,
-        Ready = 13
+        Ready = 13,
+        /// <summary>No es un boton: avisa que se apunta con el dedo, para ayudar mas.</summary>
+        Touch = 14
     }
 }

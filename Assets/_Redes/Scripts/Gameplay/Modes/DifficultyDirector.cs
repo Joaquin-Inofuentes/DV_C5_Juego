@@ -18,6 +18,15 @@ namespace Redes.Modes
         private static PlayerTeam _people = PlayerTeam.None;
         private static bool _neutral = true;
 
+        /// <summary>Se entera del resultado por el bus y ajusta con cuanto empieza la partida siguiente.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Listen() => GameBus.On<MatchEnded>(Remember);
+
+        private static void Remember(MatchEnded e)
+        {
+            if (!e.Draw) PlayerPrefs.SetFloat("dda", DifficultyModel.Inherit(PlayerPrefs.GetFloat("dda", 1f), e.Won, e.Numbers.Deaths));
+        }
+
         public static float EnemyHealth => _neutral ? 1f : Model.EnemyHealth;
         public static float EnemySpeed => _neutral ? 1f : Model.EnemySpeed;
         public static float EnemyDamage => _neutral ? 1f : Model.EnemyDamage;
@@ -69,7 +78,7 @@ namespace Redes.Modes
             Model.Step(delta, elapsed, health / counted, Mathf.Max(0, _alive - alive), _killed < 0 ? 0 : Mathf.Max(0, kills - _killed), people);
             _alive = alive;
             _killed = kills;
-            if (elapsed >= _log && elapsed > 20f) PlayerPrefs.SetFloat("dda", Mathf.Lerp(1f, Model.Adjust, 0.8f));
+            if (elapsed >= _log && elapsed > 20f && elapsed < MatchSetup.Seconds - 1f) PlayerPrefs.SetFloat("dda", Mathf.Lerp(1f, Model.Adjust, 0.8f));
 
             if (elapsed >= _log)
             {

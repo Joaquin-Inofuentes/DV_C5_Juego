@@ -84,9 +84,9 @@ namespace Redes.Maps
                 case PickupKind.Pills: return "PASTILLAS";
                 case PickupKind.Adrenaline: return "ADRENALINA";
                 case PickupKind.Defib: return "REVIVIDOR";
-                case PickupKind.FireBottle: return "BOTELLA DE FUEGO";
-                case PickupKind.Lure: return "CEBO SONORO";
-                case PickupKind.Frag: return "GRANADA";
+                case PickupKind.FireBottle: return "TRAMPA DE OSO";
+                case PickupKind.Lure: return "MINA";
+                case PickupKind.Frag: return "TRAMPA DE OSO";
                 default: return Weapon.All[Weapon.IndexOf(kind)].Name;
             }
         }
@@ -210,9 +210,9 @@ namespace Redes.Maps
                 case PickupKind.Pills: Modes.Survivor.Give(p, Modes.Item.Pills); break;
                 case PickupKind.Adrenaline: Modes.Survivor.Give(p, Modes.Item.Adrenaline); break;
                 case PickupKind.Defib: Modes.Survivor.Give(p, Modes.Item.Defib); break;
-                case PickupKind.FireBottle: Modes.Survivor.Give(p, Modes.Throwable.Fire); break;
-                case PickupKind.Lure: Modes.Survivor.Give(p, Modes.Throwable.Lure); break;
-                case PickupKind.Frag: Modes.Survivor.Give(p, Modes.Throwable.Frag); break;
+                case PickupKind.FireBottle: p.Traps = Mathf.Min(Modes.Shop.MaxOfEach, p.Traps + 1); break;
+                case PickupKind.Lure: p.Mines = Mathf.Min(Modes.Shop.MaxOfEach, p.Mines + 1); break;
+                case PickupKind.Frag: p.Traps = Mathf.Min(Modes.Shop.MaxOfEach, p.Traps + 1); break;
                 default: p.Shooting.Equip(Weapon.IndexOf(kind)); break;
             }
             RedesLog.Info(RedesLog.TEST, $"pickup {kind} -> player {p.Object.InputAuthority}");

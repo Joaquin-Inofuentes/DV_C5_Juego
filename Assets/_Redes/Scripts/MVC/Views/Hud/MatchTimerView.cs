@@ -46,25 +46,25 @@ namespace Redes.Views
             _shownSeconds = seconds;
             _shownPhase = phase;
 
+            // Solo segundos y el aro de carga: sin minutos ni rotulos.
             switch (phase)
             {
                 case MatchPhase.WaitingForPlayers:
-                    Apply(0f, WaitingColor, "--", "ESPERANDO JUGADORES");
+                    Apply(0f, WaitingColor, "…");
                     break;
                 case MatchPhase.Countdown:
-                    Apply(progress, CountdownColor, Mathf.CeilToInt(remainingSeconds).ToString(), "PREPÁRATE");
+                    Apply(progress, CountdownColor, seconds.ToString());
                     break;
                 case MatchPhase.Playing:
-                    Apply(progress, remainingSeconds <= UrgentSeconds ? UrgentColor : PlayingColor,
-                        $"{seconds / 60}:{seconds % 60:00}", "TIEMPO");
+                    Apply(progress, remainingSeconds <= UrgentSeconds ? UrgentColor : PlayingColor, seconds.ToString());
                     break;
                 default:
-                    Apply(1f, FinishedColor, "0", "TIEMPO");
+                    Apply(1f, FinishedColor, "0");
                     break;
             }
         }
 
-        private void Apply(float fill, Color color, string seconds, string caption)
+        private void Apply(float fill, Color color, string seconds)
         {
             if (_ring != null)
             {
@@ -72,7 +72,7 @@ namespace Redes.Views
                 _ring.color = color;
             }
             if (_secondsText != null) _secondsText.text = seconds;
-            if (_captionText != null) _captionText.text = caption;
+            if (_captionText != null) _captionText.text = "";
         }
     }
 }

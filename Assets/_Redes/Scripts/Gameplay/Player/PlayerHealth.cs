@@ -63,7 +63,7 @@ namespace Redes.Player
             bool killed = !IsAlive;
 
             bool own = Object.HasInputAuthority;
-            Redes.Views.Sfx.Play(_hitSound, own ? 1f : 0.6f, null, 0.06f, own);
+            Redes.Core.GameBus.Emit(new Redes.Core.SoundRequested(_hitSound, own ? 1f : 0.6f, 0.06f, own));
 
             if (VFXManager.Instance != null)
             {
@@ -74,10 +74,10 @@ namespace Redes.Player
 
             RedesLog.Info(RedesLog.VFX, $"Damage feedback on player {Object.InputAuthority} (local={Object.HasInputAuthority}, killed={killed})");
 
-            if (SplitScreen.Split) { CameraShake.Trigger(killed ? 0.5f : 0.25f, 0.25f); return; }   // el destello es por mitad
+            if (SplitScreen.Split) { Redes.Core.GameBus.Emit(new Redes.Core.ShakeRequested(killed ? 0.5f : 0.25f, 0.25f)); return; }   // el destello es por mitad
             if (!Object.HasInputAuthority) return;
 
-            CameraShake.Trigger(killed ? 0.7f : 0.35f, 0.3f);
+            Redes.Core.GameBus.Emit(new Redes.Core.ShakeRequested(killed ? 0.7f : 0.35f, 0.3f));
             DamageFlashView.Instance?.Flash();
         }
 

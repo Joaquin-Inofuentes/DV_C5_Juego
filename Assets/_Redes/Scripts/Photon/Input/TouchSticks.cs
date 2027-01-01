@@ -21,6 +21,7 @@ namespace Redes.Photon
         [DllImport("__Internal")] private static extern void TabletShowCommands(int visible);
         [DllImport("__Internal")] private static extern void TabletLabels(string spec);
         [DllImport("__Internal")] private static extern void TabletCommandState(int gold, int army);
+        [DllImport("__Internal")] private static extern void TabletVibrate(int milliseconds);
 #else
         private static int TabletTouchActive() => 0;
         private static float TabletStick(int axis) => 0f;
@@ -30,6 +31,7 @@ namespace Redes.Photon
         private static void TabletShowCommands(int visible) { }
         private static void TabletLabels(string spec) { }
         private static void TabletCommandState(int gold, int army) { }
+        private static void TabletVibrate(int milliseconds) { }
 #endif
         private const float FireThreshold = 0.3f;
         private const float FirePeriod = 0.24f;   // el disparo es por flanco: se pulsa mientras el stick esta sostenido
@@ -66,6 +68,7 @@ namespace Redes.Photon
 
         /// <summary>Botones con texto propio: "bit:TEXTO|bit:TEXTO". Vacio los esconde.</summary>
         public static void Labels(string spec) => TabletLabels(spec);
+        public static void Vibrate(int milliseconds) => TabletVibrate(milliseconds);
 
         /// <summary>Para apagar los botones de compra que no alcanzan.</summary>
         public static void CommandState(int gold, int army) => TabletCommandState(gold, army);
@@ -85,6 +88,7 @@ namespace Redes.Photon
                 Move = move,
                 AimDirection = new Vector2(origin.x, origin.z) + _lastDir * AimDistance
             };
+            data.Buttons.Set(InputButton.Touch, true);
             data.Buttons.Set(InputButton.Trigger, aim.magnitude > FireThreshold);
             data.Buttons.Set(InputButton.Fire, aim.magnitude > FireThreshold && Mathf.Repeat(Time.unscaledTime, FirePeriod) < FirePeriod * 0.5f);
             Commands(ref data);
@@ -114,6 +118,7 @@ namespace Redes.Photon
 
             bool fireKey = slot == 0 ? Input.GetKey(KeyCode.Space) : Input.GetKey(KeyCode.Return) || Input.GetKey(KeyCode.RightControl);
             var data = new NetworkInputData { Move = move, AimDirection = new Vector2(origin.x, origin.z) + _splitDir[slot] * AimDistance };
+            data.Buttons.Set(InputButton.Touch, Active);
             data.Buttons.Set(InputButton.Trigger, fireKey || aim.magnitude > FireThreshold);
             data.Buttons.Set(InputButton.Fire, (fireKey || aim.magnitude > FireThreshold) && Mathf.Repeat(Time.unscaledTime, FirePeriod) < FirePeriod * 0.5f);
             if (slot == 0) Commands(ref data);

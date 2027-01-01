@@ -142,8 +142,10 @@ def adjust_chart():
     d = load('escalon')
     t, team, adj = d['t'], [v * 100 for v in d['team']], d['adjust']
     steps = [t[i] for i in range(1, len(t)) if d['team'][i] != d['team'][i - 1]]
-    up = next(x for x, a in zip(t, adj) if a >= K['highest'] - 0.001)
-    down = next(x for x, a in zip(t, adj) if x >= steps[1] and a <= K['lowest'] + 0.02)
+    peak = max(a for x, a in zip(t, adj) if x <= steps[1])
+    up = next(x for x, a in zip(t, adj) if a >= peak - 0.005)
+    floor = min(a for x, a in zip(t, adj) if x >= steps[1])
+    down = next(x for x, a in zip(t, adj) if x >= steps[1] and a <= floor + 0.02)
     about = lambda v: int(5 * round(v / 5))
     fig = figure(11, 6.4, '2. El ajuste aprieta despacio y afloja rápido (simulado)')
     grid = area(fig, 0.9, 0.4, 0.95, 0.65, nrows=2, ncols=1, height_ratios=[1, 2.4], hspace=0.12)
@@ -157,13 +159,13 @@ def adjust_chart():
     top.tick_params(labelbottom=False)
     ax = fig.add_subplot(grid[1], sharex=top)
     ax.axvspan(0, K['grace'], color='#e9e9e9', lw=0)
-    ax.text(K['grace'] / 2, 1.215, f'{short(K["grace"])} s de gracia', ha='center', fontsize=9.5, color=SOFT)
+    ax.text(K['grace'] / 2, max(adj) + 0.045, f'{short(K["grace"])} s de gracia', ha='center', fontsize=9.5, color=SOFT)
     hline(ax, 1, '-')
-    for v in (K['lowest'], K['highest']):
+    for v in (min(adj), max(adj)):
         hline(ax, v)
         side(ax, t[-1], v, num(v), dx=4, size=9.5, color=SOFT)
     ax.plot(t, adj, color=ADJUST, lw=2.6)
-    ax.set(ylim=(0.6, 1.25), ylabel='ajuste', xlabel='segundos', xticks=range(0, 201, 20))
+    ax.set(ylim=(min(adj) - 0.08, max(adj) + 0.08), ylabel='ajuste', xlabel='segundos', xticks=range(0, 201, 20))
     commas(ax)
     ax.text(12, 1.015, 'ajuste', fontsize=10)
     arrow = dict(arrowstyle='->', color=SOFT, lw=1)

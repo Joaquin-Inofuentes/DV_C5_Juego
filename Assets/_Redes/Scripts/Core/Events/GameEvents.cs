@@ -72,4 +72,52 @@ namespace Redes.Core
         public OptionChanged(string option, string value) { Option = option; Value = value; }
     }
 
+
+    /// <summary>El sonido se corto (carga, ventana afuera, menu) o volvio.</summary>
+    public readonly struct AudioGateChanged
+    {
+        public readonly bool Blocked;
+        public AudioGateChanged(bool blocked) => Blocked = blocked;
+    }
+
+    public enum FlagMoment { Taken, Dropped, Returned, Captured }
+
+    /// <summary>Algo paso con una bandera. Ours es la del equipo de quien mira; Mine, que la lleva el mismo.</summary>
+    public readonly struct FlagChanged
+    {
+        public readonly FlagMoment Moment;
+        public readonly bool Ours, Mine;
+        public readonly int Flag;
+        public FlagChanged(FlagMoment moment, int flag, bool ours, bool mine) { Moment = moment; Flag = flag; Ours = ours; Mine = mine; }
+    }
+
+    // Pedidos de efectos: la simulacion dice que paso y la presentacion (o un mod) decide como se ve y suena.
+
+    public readonly struct SoundRequested
+    {
+        public readonly UnityEngine.AudioClip Clip;
+        public readonly float Volume, Vary;
+        public readonly bool Own;
+        public SoundRequested(UnityEngine.AudioClip clip, float volume, float vary = 0f, bool own = false) { Clip = clip; Volume = volume; Vary = vary; Own = own; }
+    }
+
+    public readonly struct ShakeRequested
+    {
+        public readonly float Strength, Seconds;
+        public ShakeRequested(float strength, float seconds) { Strength = strength; Seconds = seconds; }
+    }
+
+    public readonly struct BulletFired
+    {
+        public readonly UnityEngine.GameObject Bullet;
+        public readonly bool Heavy;
+        public BulletFired(UnityEngine.GameObject bullet, bool heavy) { Bullet = bullet; Heavy = heavy; }
+    }
+
+    public readonly struct SoldierFaded
+    {
+        public readonly UnityEngine.GameObject Soldier;
+        public readonly float Alpha;
+        public SoldierFaded(UnityEngine.GameObject soldier, float alpha) { Soldier = soldier; Alpha = alpha; }
+    }
 }

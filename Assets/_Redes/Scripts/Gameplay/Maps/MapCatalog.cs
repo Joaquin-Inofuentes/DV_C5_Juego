@@ -83,6 +83,12 @@ namespace Redes.Maps
             return true;
         }
 
+        private static readonly Vector2[] Lanes =
+        {
+            new Vector2(-11f, 0f), new Vector2(11f, 0f), new Vector2(-5f, 5.5f), new Vector2(5f, -5.5f),
+            new Vector2(-9f, -4.5f), new Vector2(9f, 4.5f), new Vector2(0f, -4f), new Vector2(0f, 4f), new Vector2(-15f, 5f), new Vector2(15f, -5f)
+        };
+
         public static List<MapBlock> Blocks(int id)
         {
             var blocks = new List<MapBlock>();
@@ -134,12 +140,22 @@ namespace Redes.Maps
                     for (int i = 0; i < 40 && blocks.Count < 14; i++) Add(Next(-18f, 18f), Next(-13f, 13f), Next(1.6f, 4f), Next(1.6f, 4f), i % 2 == 0, 2.6f);
                     break;
             }
-            // En guerra el mapa es mas grande: los mismos obstaculos, separados, dejan mas caminos.
-            if (Redes.Core.MatchSetup.War)
+            // Contra la horda se agregan tabiques que parten el campo en calles: mas caminos para rodear y huir.
+            if (Redes.Core.MatchSetup.Zombies)
+            {
+                foreach (Vector2 at in Lanes)
+                {
+                    bool upright = Mathf.Abs(at.x) > Mathf.Abs(at.y);
+                    Add(at.x, at.y, upright ? 1.1f : 3.8f, upright ? 3.8f : 1.1f, true, 2.4f);
+                }
+            }
+            // En guerra y contra la horda el mapa es mas grande: los mismos obstaculos, separados, dejan mas caminos.
+            if (Redes.Core.MatchSetup.War || Redes.Core.MatchSetup.Zombies)
                 for (int n = 0; n < blocks.Count; n++)
                 {
                     MapBlock b = blocks[n];
-                    b.X *= MapDefs.ScaleX; b.Z *= MapDefs.ScaleZ;
+                    bool war = Redes.Core.MatchSetup.War;
+                    b.X *= war ? 1.45f : 1.22f; b.Z *= war ? 1.4f : 1.2f;
                     blocks[n] = b;
                 }
             return blocks;

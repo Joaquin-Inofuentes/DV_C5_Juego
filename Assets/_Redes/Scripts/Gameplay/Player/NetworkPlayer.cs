@@ -141,10 +141,8 @@ namespace Redes.Player
         [Networked] public int Melee { get; set; }
         [Networked] public int MeleeCount { get; set; }
         [Networked] public int Coins { get; set; }
-        /// <summary>Accesorios del arma (bits de Mod) y cartas que puso en su mazo (0 = todas).</summary>
+        /// <summary>Accesorios del arma (bits de Mod).</summary>
         [Networked] public int ModBits { get; set; }
-        [Networked] public int Deck { get; set; }
-        [Networked] public int ShopPage { get; set; }
         [Networked] public NetworkBool Ready { get; set; }
         /// <summary>Versus: que infectado maneja (0 = sobreviviente).</summary>
         [Networked] private int NetInfected { get; set; }
@@ -154,9 +152,11 @@ namespace Redes.Player
         [Networked] public TickTimer DashTimer { get; set; }
         [Networked] public Vector3 Dash { get; set; }
         [Networked] public int Carried { get; set; }
-        [Networked] public int Thrown { get; set; }
-        [Networked] public int CardBits { get; set; }
-        [Networked] public int PickedRound { get; set; }
+        /// <summary>Lo que lleva para dejar en el piso: trampas de oso, minas y torretas.</summary>
+        [Networked] public int Traps { get; set; }
+        [Networked] public int Mines { get; set; }
+        [Networked] public int Turrets { get; set; }
+        [Networked] public TickTimer StunTimer { get; set; }
         [Networked] public int Downs { get; set; }
         [Networked] public NetworkBool Carrying { get; set; }
 
@@ -165,17 +165,21 @@ namespace Redes.Player
         public void Slow(float seconds) => SlowTimer = TickTimer.CreateFromSeconds(Runner, seconds);
         public void Blind(float seconds) => BlindTimer = TickTimer.CreateFromSeconds(Runner, seconds);
 
+        public bool Stunned => Runner != null && !StunTimer.ExpiredOrNotRunning(Runner);
+        public void Stun(float seconds) => StunTimer = TickTimer.CreateFromSeconds(Runner, seconds);
+
         public void ResetSurvivor()
         {
-            HeldBy = CardBits = PickedRound = Downs = Infected = ShopPage = 0;
+            HeldBy = Downs = Infected = 0;
             Coins = Modes.Shop.StartCoins;
             ModBits = 0;
             Melee = Modes.MeleeWeapons.Start;
             Ready = false;
             Carried = (int)Modes.Item.Pills;
-            Thrown = 0;
+            Traps = 1;
+            Mines = Turrets = 0;
             Carrying = false;
-            SlowTimer = BlindTimer = default;
+            SlowTimer = BlindTimer = StunTimer = default;
         }
 
         /// <summary>Companeros: no se hacen dano y la flecha no los marca.</summary>
@@ -199,9 +203,6 @@ namespace Redes.Player
 
         /// <summary>Apreto SIGUIENTE en la tabla del final.</summary>
         [Networked] public NetworkBool ReadyNext { get; set; }
-
-        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
-        private void RpcSetDeck(int deck) => Deck = deck;
 
         [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
         private void RpcSetNickname(string nickname)
@@ -270,7 +271,6 @@ namespace Redes.Player
             {
                 RedesLog.Info(RedesLog.PLAYER, $"Sending nickname '{GameFlowController.LocalUsername}' for player {Object.InputAuthority} to the host");
                 RpcSetNickname(PlayerName.Current);
-                RpcSetDeck(Modes.Survivor.SavedDeck);
                 RpcSetHue(Hues.Saved);
             }
 
@@ -280,7 +280,6 @@ namespace Redes.Player
                 if (IsBot) TakeHue((Seat + Hues.Saved) % Hues.Count);
                 else if (SplitScreen.Enabled) TakeHue(SplitScreen.Split && Seat == 1 ? (Hues.Saved + 1) % Hues.Count : Hues.Saved);
                 if (Melee == 0) Melee = Modes.MeleeWeapons.Start;
-                if (!IsBot && SplitScreen.Enabled) Deck = Modes.Survivor.SavedDeck;
             }
             ReportTeam();
 
@@ -298,25 +297,19 @@ namespace Redes.Player
             var match = MatchNetworkController.Instance;
             if (!Object.HasStateAuthority || match == null) return HeldBy == 0 && !Carrying;
 
-            if (PickedRound < match.CardRound)
+            if (Modes.Zombies.InStore(match.Refuge, match.RefugeSpot, transform.position))
             {
-                if (pressed.IsSet(InputButton.BuySoldier)) Modes.Survivor.Pick(match, this, 0);
-                else if (pressed.IsSet(InputButton.BuyTank)) Modes.Survivor.Pick(match, this, 1);
-                else if (pressed.IsSet(InputButton.Order)) Modes.Survivor.Pick(match, this, 2);
-            }
-            else if (Modes.Zombies.InStore(match.Refuge, match.RefugeSpot, transform.position))
-            {
-                if (pressed.IsSet(InputButton.BuySoldier)) Modes.Shop.Buy(this, Modes.Shop.At(ShopPage, 0));
-                else if (pressed.IsSet(InputButton.BuyTank)) Modes.Shop.Buy(this, Modes.Shop.At(ShopPage, 1));
-                else if (pressed.IsSet(InputButton.Order)) Modes.Shop.Buy(this, Modes.Shop.At(ShopPage, 2));
-                if (pressed.IsSet(InputButton.More)) ShopPage = (ShopPage + 1) % Modes.Shop.Pages;
+                if (pressed.IsSet(InputButton.BuySoldier)) Modes.Shop.Buy(this, Modes.Good.Medkit);
+                else if (pressed.IsSet(InputButton.BuyTank)) Modes.Shop.Buy(this, Modes.Good.Turret);
+                else if (pressed.IsSet(InputButton.Order)) Modes.Shop.Buy(this, Modes.Good.Mine);
             }
             if (match.Refuge && pressed.IsSet(InputButton.Ready)) Ready = !Ready;
             if (pressed.IsSet(InputButton.Ping)) Modes.Survivor.Ping(match, new Vector3(data.AimDirection.x, 0f, data.AimDirection.y));
             if (HeldBy != 0) return false;
             if (pressed.IsSet(InputButton.Use)) Modes.Survivor.Use(this);
             if (Carrying) return false;
-            if (pressed.IsSet(InputButton.Throw)) Modes.Survivor.Throw(match.Horde, this, new Vector3(data.AimDirection.x, 0f, data.AimDirection.y));
+            if (pressed.IsSet(InputButton.Throw)) Modes.Survivor.PlaceTrap(match.Horde, this);
+            if (pressed.IsSet(InputButton.More)) Modes.Survivor.PlaceTurret(match.Horde, this);
             return true;
         }
 
@@ -379,6 +372,7 @@ namespace Redes.Player
                 }
 
                 var aim = new Vector3(data.AimDirection.x, 0f, data.AimDirection.y);
+                _shooting.TouchAim = data.Buttons.IsSet(InputButton.Touch);
                 if (Infected > 0)
                 {
                     if (Object.HasStateAuthority && (pressed.IsSet(InputButton.Fire) || data.Buttons.IsSet(InputButton.Trigger)))
@@ -398,6 +392,7 @@ namespace Redes.Player
                     }
                 }
                 if (MatchSetup.Zombies && !Survive(data, pressed)) return;
+                if (Stunned) return;   // paralizado: ni dispara ni recarga
 
                 // La ametralladora dispara mientras se mantiene; las demas, por pulsacion.
                 if (pressed.IsSet(InputButton.Fire) || (_shooting.Weapon.Automatic && data.Buttons.IsSet(InputButton.Trigger)))

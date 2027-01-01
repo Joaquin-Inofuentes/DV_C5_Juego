@@ -53,6 +53,7 @@ namespace Redes.Views
                         .Cylinder(Vector3.zero, 0.12f, 4.4f, new Color(0.85f, 0.85f, 0.85f), 6)
                         .Box(new Vector3(0.85f, 3.8f, 0f), new Vector3(1.6f, 1f, 0.12f), color);
                     _flags[i] = kit.Build("Flag " + i, transform, MeshKit.Glow(color)).transform;
+                    _flags[i].localScale = Vector3.one * 1.7f;   // grande: es lo que hay que mirar
                 }
                 Vector3 at = _match.FlagSpots[i];
                 if (at == Vector3.zero) { _flags[i].gameObject.SetActive(false); continue; }
@@ -201,7 +202,7 @@ namespace Redes.Views
 
         // ---------------------------------------------------------------- suelo y puzzles
 
-        private static readonly Color[] PoolColors = { Color.clear, new Color(0.4f, 0.75f, 0.1f), new Color(0.9f, 0.35f, 0.05f), new Color(1f, 0.6f, 0.1f), new Color(0.95f, 0.15f, 0.1f), new Color(0.6f, 0.3f, 0.9f), new Color(0.75f, 0.75f, 0.8f), new Color(0.35f, 0.45f, 0.2f) };
+        private static readonly Color[] PoolColors = { Color.clear, new Color(0.4f, 0.75f, 0.1f), new Color(0.9f, 0.35f, 0.05f), new Color(1f, 0.6f, 0.1f), new Color(0.95f, 0.15f, 0.1f), new Color(0.6f, 0.3f, 0.9f), new Color(0.75f, 0.75f, 0.8f), new Color(0.35f, 0.45f, 0.2f), new Color(0.45f, 0.1f, 0.7f), new Color(0.15f, 0.75f, 1f), Color.clear, Color.clear, Color.clear };
         public static readonly Color[] CodeColors = { new Color(0.2f, 0.45f, 1f), new Color(1f, 0.2f, 0.15f), new Color(0.2f, 0.85f, 0.3f), new Color(1f, 0.8f, 0.1f) };
         private readonly Transform[] _pools = new Transform[Zombies.Pools];
         private readonly int[] _poolKinds = new int[Zombies.Pools];
@@ -217,7 +218,7 @@ namespace Redes.Views
             for (int i = 0; i < Zombies.Slots; i++)
             {
                 int kind = _match.ZombieKinds[i];
-                if (kind <= 0 || kind >= Enemies.Count || Enemies.All[kind].Trait != Trait.Spit) continue;
+                if (kind <= 0 || kind >= Enemies.Count || (Enemies.All[kind].Trait != Trait.Spit && Enemies.All[kind].Trait != Trait.Ink && Enemies.All[kind].Trait != Trait.Shock)) continue;
                 float d = (_match.ZombieSpots[i] - at).sqrMagnitude;
                 if (d < best) { best = d; mouth = _match.ZombieSpots[i] + Vector3.up * 2.2f * Enemies.All[kind].Size; }
             }
@@ -234,7 +235,7 @@ namespace Redes.Views
                     if (_pools[i] != null) Destroy(_pools[i].gameObject);
                     _pools[i] = null;
                     _poolKinds[i] = kind;
-                    if (kind > 0)
+                    if (kind > 0 && kind < (int)PoolKind.Bear)   // las trampas y la torreta las dibuja DefenseView
                     {
                         _pools[i] = Disc("Pool " + i, Zombies.PoolRadius((PoolKind)kind), 0.07f + i * 0.003f, PoolColors[kind]);
                         _pools[i].position = _match.PoolSpots[i];
@@ -243,15 +244,14 @@ namespace Redes.Views
                 }
                 if (_pools[i] == null) continue;
                 _pools[i].position = _match.PoolSpots[i];
-                float beat = kind == (int)PoolKind.Warning || kind == (int)PoolKind.Lure ? 14f : 5f;
+                float beat = kind >= (int)PoolKind.Ink || kind == (int)PoolKind.Warning || kind == (int)PoolKind.Lure ? 14f : 5f;
                 _pools[i].localScale = Vector3.one * (0.92f + Mathf.Sin(Time.time * beat + i) * 0.08f);
             }
 
             if (_match.BlastCount != _blasts)
             {
                 _blasts = _match.BlastCount;
-                for (int i = 0; i < Zombies.Pools; i++)
-                    if (_pools[i] != null && (_poolKinds[i] == (int)PoolKind.Frag || _poolKinds[i] == (int)PoolKind.Lure)) MapDirector.Explode(_pools[i].position, 4f);
+                MapDirector.Explode(_match.BlastSpot, 4f);
             }
 
             // Marca compartida: la ve todo el equipo.

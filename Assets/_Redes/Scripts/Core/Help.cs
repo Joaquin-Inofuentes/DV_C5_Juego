@@ -35,7 +35,7 @@ namespace Redes.Core
         public static string Controls(bool touch, bool split)
         {
             if (!touch && !split && MatchSetup.Zombies)
-                return "WASD + ratón · E objeto · Q lanzar · F golpe · G marcar · 1-5 cartas/tienda";
+                return "WASD + ratón · E objeto · Q trampa · 4 torreta · F golpe · G marcar · 1-3 tienda";
             if (touch) return "Stick izquierdo: mover   ·   Stick derecho: apuntar y disparar";
             return split ? "J1: WASD + ESPACIO dispara   ·   J2: FLECHAS + ENTER dispara"
                 : "WASD: mover   ·   Ratón: apuntar y disparar   ·   R: recargar   ·   CTRL: agacharse   ·   ESPACIO: teletransporte";

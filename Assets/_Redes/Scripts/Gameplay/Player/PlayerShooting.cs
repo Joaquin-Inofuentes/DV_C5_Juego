@@ -103,58 +103,13 @@ namespace Redes.Player
             GameMessages.PlayerShot(Object.InputAuthority);
         }
 
-        private const float AimCone = 30f, AimRange = 20f;   // grados en total: 15 a cada lado
-        private static readonly Collider[] AimFound = new Collider[512];
-        private static readonly RaycastHit[] AimPath = new RaycastHit[32];
+        /// <summary>El host sabe si este jugador apunta con el dedo: lo manda su propio control.</summary>
+        public bool TouchAim { get; set; }
 
-        /// <summary>Autoapuntado: el disparo se corrige hacia el enemigo a la vista mas centrado dentro del cono.</summary>
-        private Quaternion AutoAim(Quaternion rotation)
-        {
-            Vector3 from = _muzzle.position, forward = rotation * Vector3.forward;
-            forward.y = 0f;
-            var physics = Runner.GetPhysicsScene();
-            int count = physics.OverlapSphere(from, AimRange, AimFound, -1, QueryTriggerInteraction.Ignore);
-            float best = AimCone / 2f;
-            Quaternion aim = rotation;
-            for (int i = 0; i < count; i++)
-            {
-                if (!IsEnemy(AimFound[i])) continue;
-                Vector3 to = AimFound[i].bounds.center - from;
-                to.y = 0f;
-                float angle = Vector3.Angle(forward, to);
-                if (angle > best || to.sqrMagnitude < 0.5f || Blocked(physics, from, to)) continue;
-                best = angle;
-                aim = Quaternion.LookRotation(to);
-            }
-            if (aim != rotation) RedesLog.Info(RedesLog.COMBAT, $"AIM {best:F1} soldier {_self.Seat}");
-            return aim;
-        }
-
-        private bool IsEnemy(Collider hit)
-        {
-            var target = hit.GetComponentInParent<Combat.IDamageable>();
-            if (target == null || !target.IsAlive) return false;
-            var soldier = target as PlayerHealth;
-            if (soldier != null)
-            {
-                var other = soldier.GetComponent<NetworkPlayer>();
-                return other != null && other != _self && !NetworkPlayer.Allied(_self, other);
-            }
-            var unit = target as Modes.UnitTarget;
-            if (unit != null) return unit.Team != MatchSetup.TeamOf(_self.Seat);
-            return target is Modes.ZombieTarget;   // barriles y cajas no atraen la punteria
-        }
-
-        private static bool Blocked(PhysicsScene physics, Vector3 from, Vector3 to)
-        {
-            int count = physics.Raycast(from, to.normalized, AimPath, to.magnitude, -1, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-            {
-                Collider hit = AimPath[i].collider;
-                if (hit.gameObject.layer == Combat.Projectile.OBSTACLE_LAYER || hit.CompareTag("Obstacle") || hit.GetComponentInParent<Combat.DestructibleProp>() != null) return true;
-            }
-            return false;
-        }
+        /// <summary>Autoapuntado: el disparo se corrige hacia el enemigo que elige <see cref="Combat.AimAssist"/>.</summary>
+        private Quaternion AutoAim(Quaternion rotation) =>
+            Combat.AimAssist.Find(Runner.GetPhysicsScene(), _self, _muzzle.position, rotation * Vector3.forward, TouchAim, out Vector3 way)
+                ? Quaternion.LookRotation(way) : rotation;
 
         private void SpawnProjectile(Maps.Weapon weapon, Quaternion aim, float angle)
         {

@@ -7,87 +7,24 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 namespace Redes.Modes
 {
     public enum Item { None, Medkit, Pills, Adrenaline, Defib }
-    public enum Throwable { None, Fire, Lure, Frag }
-    public enum Card { Tough, Hunter, Swift, Medic, Scavenger, Leech, Bruiser, Thick, Escape, Sprinter, Banker, SecondWind, Slugger, Lifeline }
-
     /// <summary>
-    /// Lo que un sobreviviente sabe hacer ademas de disparar: curarse y curar, tirar cosas, empujar, marcar y
-    /// elegir cartas. Todo lo decide el host.
+    /// Lo que un sobreviviente sabe hacer ademas de disparar: curarse y curar, poner trampas, empujar y marcar. Todo lo decide el host.
     /// </summary>
     public static class Survivor
     {
         public const float Reach = 3f, ShoveRange = 2.8f;
-        public const int MaxDowns = 3, TraumaPerDown = 15, Cards = 14, DeckSize = 8, DeckMin = 3;
+        public const int MaxDowns = 3, TraumaPerDown = 15;
 
-        private static readonly string[] CardText =
-        {
-            "DURO: +25 de vida máxima", "CAZADOR: +25% de daño", "VELOZ: +12% de velocidad", "MÉDICO: cura y revive más rápido",
-            "SAQUEADOR: un arrojadizo por ronda", "SANGUIJUELA: las bajas te curan", "MATÓN: el empujón hiere y mata",
-            "PIEL DURA: -25% de daño recibido", "ESCAPISTA: te liberas solo", "ADRENALÍNICO: veloz tras matar",
-            "BANQUERO: +50% monedas por baja", "SEGUNDO AIRE: te repones casi caído", "BATEADOR: +60% cuerpo a cuerpo", "SALVAVIDAS: revives el doble de rápido"
-        };
         private static readonly string[] ItemText = { "", "BOTIQUÍN", "PASTILLAS", "ADRENALINA", "REVIVIR" };
-        private static readonly string[] ThrowText = { "", "BOTELLA FUEGO", "CEBO SONORO", "GRANADA" };
-
-        public static string Name(Card card) => CardText[(int)card];
         public static string Name(Item item) => ItemText[(int)item];
-        public static string Name(Throwable thing) => ThrowText[(int)thing];
-
-        public static bool Has(NetworkPlayer p, Card card) => (p.CardBits & (1 << (int)card)) != 0;
 
         public static int MaxHealth(NetworkPlayer p, int basic)
         {
             if (!Core.MatchSetup.Zombies) return basic;
-            return basic + (Core.MatchSetup.Active == Core.Mode.Versus ? Versus.Bonus : 0) + (Has(p, Card.Tough) ? 25 : 0) - TraumaPerDown * Mathf.Min(p.Downs, MaxDowns);
-        }
-
-        /// <summary>El mazo que la persona armo en el menu (bits de Card; 0 = todas).</summary>
-        public static int SavedDeck
-        {
-            get => UnityEngine.PlayerPrefs.GetInt("deck", 0);
-            set => UnityEngine.PlayerPrefs.SetInt("deck", value);
-        }
-
-        /// <summary>
-        /// Las tres cartas que le tocan a un jugador en una ronda: salen de su mazo, sin las que ya tiene. Da lo
-        /// mismo en el host y en su pantalla porque solo depende del estado replicado.
-        /// </summary>
-        public static void Offer(int round, NetworkPlayer p, int[] three)
-        {
-            var random = new System.Random(round * 397 + p.Seat * 31 + 5);
-            var pool = new System.Collections.Generic.List<int>();
-            int found = 0;
-            // Primero el mazo; si ya casi no le queda, el resto; y si tiene todo, cualquiera.
-            for (int pass = 0; pass < 3 && found < 3; pass++)
-            {
-                pool.Clear();
-                for (int card = 0; card < Cards; card++)
-                {
-                    bool inDeck = p.Deck == 0 || (p.Deck & (1 << card)) != 0, owned = (p.CardBits & (1 << card)) != 0;
-                    if (pass == 0 ? inDeck && !owned : pass == 1 ? !inDeck && !owned : owned) pool.Add(card);
-                }
-                while (found < 3 && pool.Count > 0)
-                {
-                    int pick = random.Next(pool.Count);
-                    three[found++] = pool[pick];
-                    pool.RemoveAt(pick);
-                }
-            }
-        }
-
-        private static readonly int[] Three = new int[3];
-
-        public static void Pick(MatchNetworkController match, NetworkPlayer p, int option)
-        {
-            if (p.PickedRound >= match.CardRound) return;
-            Offer(match.CardRound, p, Three);
-            p.PickedRound = match.CardRound;
-            p.CardBits |= 1 << Three[option];
-            if (Three[option] == (int)Card.Tough && p.Health.IsAlive) p.Health.Heal(25);
+            return basic + (Core.MatchSetup.Active == Core.Mode.Versus ? Versus.Bonus : 0) - TraumaPerDown * Mathf.Min(p.Downs, MaxDowns);
         }
 
         public static void Give(NetworkPlayer p, Item item) => p.Carried = (int)item;
-        public static void Give(NetworkPlayer p, Throwable thing) => p.Thrown = (int)thing;
 
         private static NetworkPlayer NearestAlly(NetworkPlayer self, bool down, float range)
         {
@@ -109,7 +46,7 @@ namespace Redes.Modes
         /// <summary>El botiquin cura primero al companero lastimado que este al lado: por eso conviene ir juntos.</summary>
         public static void Use(NetworkPlayer p)
         {
-            float bonus = Has(p, Card.Medic) ? 1.4f : 1f;
+            const float bonus = 1f;
             switch ((Item)p.Carried)
             {
                 case Item.Medkit:
@@ -135,23 +72,28 @@ namespace Redes.Modes
             p.Carried = 0;
         }
 
-        public static void Throw(Zombies horde, NetworkPlayer p, Vector3 aim)
+        /// <summary>Deja en el piso lo que lleva: primero las minas, despues las trampas de oso.</summary>
+        public static void PlaceTrap(Zombies horde, NetworkPlayer p)
         {
-            var thing = (Throwable)p.Thrown;
-            if (thing == Throwable.None || horde == null) return;
-            Vector3 way = aim - p.transform.position;
-            way.y = 0f;
-            way = way.sqrMagnitude > 0.01f ? way.normalized : p.transform.forward;
-            Vector3 at = p.transform.position + way * 7.5f;
+            if (horde == null || (p.Mines <= 0 && p.Traps <= 0)) return;
+            bool mine = p.Mines > 0;
+            if (mine) p.Mines--;
+            else p.Traps--;
+            horde.AddPool(mine ? PoolKind.Mine : PoolKind.Bear, Ahead(p), Zombies.TrapSeconds, p.Seat);
+        }
+
+        public static void PlaceTurret(Zombies horde, NetworkPlayer p)
+        {
+            if (horde == null || p.Turrets <= 0) return;
+            p.Turrets--;
+            horde.AddPool(PoolKind.Turret, Ahead(p), Zombies.TurretSeconds, p.Seat);
+        }
+
+        private static Vector3 Ahead(NetworkPlayer p)
+        {
+            Vector3 at = p.transform.position + p.transform.forward * 1.2f;
             at.y = 0f;
-            if (MapDirector.Instance != null) at = MapDirector.Instance.Inside(at);
-            p.Thrown = 0;
-            switch (thing)
-            {
-                case Throwable.Fire: horde.AddPool(PoolKind.Flames, at, 7f, p.Seat); break;
-                case Throwable.Lure: horde.AddPool(PoolKind.Lure, at, 6f, p.Seat); break;
-                default: horde.AddPool(PoolKind.Frag, at, 0.6f, p.Seat); break;
-            }
+            return MapDirector.Instance != null ? MapDirector.Instance.Inside(at) : at;
         }
 
         public static void Ping(MatchNetworkController match, Vector3 aim)

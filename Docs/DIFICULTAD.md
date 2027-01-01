@@ -79,3 +79,12 @@ es un criterio nuestro, no de un estudio.
 **Límites:** ningún estudio valida esta combinación exacta ni los números (6 %, 0,75, 240 s, 0,025 y 0,06 por
 segundo, 12 s de gracia, ciclo de 40 s, 1,5 s de entrada, 4 s de apagado, tope 1,6, 15 %): son valores de partida que
 conviene ajustar jugando. No encontré estudios empíricos sobre bonos por racha.
+
+## Cambio: dominio y herencia entre partidas
+
+Con las partidas medidas (campaña 1 y 2 ganadas con 0 o 1 caídas, y derrotas con 7 u 8 más adelante) se agregó:
+
+- **Dominio:** tras 20 s sin caídos y con salud, el objetivo sube hasta +0,30 a lo largo de 75 s.
+- **Herencia:** ganar sin caer empieza la siguiente ×1,15; perder la empieza ×0,80 (nunca por encima de 1).
+- El piso baja a 0,45 (antes 0,5).
+

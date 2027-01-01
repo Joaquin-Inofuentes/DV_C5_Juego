@@ -65,20 +65,26 @@ namespace Redes.Modes
 
         public static Vector3 Base(int flag) => Bases[flag];
 
+        /// <summary>Las dos bases salen del mapa: la vista las calcula igual en cualquier aparato.</summary>
+        public static void FindBases(Vector3[] bases)
+        {
+            var spawner = Object.FindAnyObjectByType<PlayerSpawner>();
+            Vector3[] points = spawner != null ? spawner.Points() : MapDefs.SpawnPoints(MapDefs.Active);
+            Vector3 left = points[0], right = points[0];
+            foreach (Vector3 p in points)
+            {
+                if (p.x < left.x) left = p;
+                if (p.x > right.x) right = p;
+            }
+            bases[0] = left;
+            bases[1] = right;
+        }
+
         public static void Start(MatchNetworkController match)
         {
             if (MatchSetup.Active == Mode.Flags)
             {
-                var spawner = Object.FindAnyObjectByType<PlayerSpawner>();
-                Vector3[] points = spawner != null ? spawner.Points() : MapDefs.SpawnPoints(MapDefs.Active);
-                Vector3 left = points[0], right = points[0];
-                foreach (Vector3 p in points)
-                {
-                    if (p.x < left.x) left = p;
-                    if (p.x > right.x) right = p;
-                }
-                Bases[0] = left;
-                Bases[1] = right;
+                FindBases(Bases);
                 for (int i = 0; i < 2; i++)
                 {
                     match.FlagSpots.Set(i, Bases[i]);

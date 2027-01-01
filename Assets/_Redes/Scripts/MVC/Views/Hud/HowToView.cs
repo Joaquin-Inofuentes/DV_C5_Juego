@@ -46,10 +46,11 @@ namespace Redes.Views
                 _image.raycastTarget = false;
                 var rect = _image.rectTransform;
                 rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
-                rect.sizeDelta = new Vector2(480f, 140f);
+                rect.sizeDelta = new Vector2(480f, 108f);
+                _image.uvRect = new Rect(0f, 0.23f, 1f, 0.77f);   // solo el dibujo: sin los rotulos de abajo
                 rect.anchoredPosition = new Vector2(0f, -56f);
             }
-            _image.rectTransform.anchoredPosition = new Vector2(0f, Tall.Now ? -190f : -56f);   // en vertical, debajo del reloj
+            _image.rectTransform.anchoredPosition = new Vector2(0f, Tall.Now ? -300f : -96f);   // debajo del reloj, las fichas y el marcador
             _image.texture = Resources.Load<Texture2D>("HowTo/how" + (int)MatchSetup.Active);
             _image.gameObject.SetActive(_image.texture != null);
             _image.color = new Color(1f, 1f, 1f, Mathf.Clamp01((Seconds - match.Elapsed) * 1.5f));

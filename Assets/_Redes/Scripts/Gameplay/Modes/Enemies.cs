@@ -6,7 +6,7 @@ namespace Redes.Modes
     public enum Trait
     {
         Melee, Pounce, Tongue, Ride, Charge, Spit, Bloat, Bomber, Burn, Tank, Sleeper, Screamer,
-        Healer, Rally, Armored, Splitter, Blink, Stalker, Slam, Brood, Web, Swallow, Nest, Lasso, Bite
+        Healer, Rally, Armored, Splitter, Blink, Stalker, Slam, Brood, Web, Swallow, Nest, Lasso, Bite, Ink, Shock
     }
 
     /// <summary>Forma del cuerpo y lo que lleva encima, para reconocerlo de un vistazo.</summary>
@@ -44,6 +44,7 @@ namespace Redes.Modes
         public const int Walker = 1, Runner = 2, Brute = 3, Zero = 4, Nest = 5, Crawler = 6, Matriarch = 36, Warden = 37, AshKing = 38, Divided = 28, Hydra = 48;
         /// <summary>El primero de los cuatro errantes de otra forma.</summary>
         public const int Common = 49;
+        public const int Blinder = 57, Freezer = 58;
 
         /// <summary>Distancia al cuadrado desde la que se ve a una SOMBRA.</summary>
         public const float StalkerSightSqr = 42f;
@@ -106,7 +107,10 @@ namespace Redes.Modes
             new Enemy("SAPO ESCUPIDOR", Trait.Spit, 70, 2.1f, 4, 0.7f, 0.95f, 1, Body.Crawler, Gear.Sacks, 90, 215, 110),
             new Enemy("ATRAPADOR", Trait.Lasso, 90, 2.6f, 5, 0.6f, 1f, 1, Body.Biped, Gear.Tail, 70, 150, 190),
             new Enemy("LENGUA LARGA", Trait.Tongue, 80, 2.2f, 5, 0.6f, 0.9f, 1, Body.Crawler, Gear.Tail, 225, 100, 120),
-            new Enemy("SIERRA", Trait.Charge, 130, 2.7f, 18, 0.65f, 1.15f, 2, Body.Biped, Gear.Blades, 200, 90, 60)
+            new Enemy("SIERRA", Trait.Charge, 130, 2.7f, 18, 0.65f, 1.15f, 2, Body.Biped, Gear.Blades, 200, 90, 60),
+            // Arrojan liquido: uno encandila 3 s y el otro paraliza 2 s.
+            new Enemy("CEGADOR", Trait.Ink, 80, 2.4f, 3, 0.65f, 1.15f, 1, Body.Fat, Gear.Sacks, 120, 40, 170),
+            new Enemy("PARALIZADOR", Trait.Shock, 80, 2.3f, 3, 0.65f, 1.15f, 1, Body.Tall, Gear.Lantern, 40, 220, 255)
         };
 
         public static int Count => All.Length;

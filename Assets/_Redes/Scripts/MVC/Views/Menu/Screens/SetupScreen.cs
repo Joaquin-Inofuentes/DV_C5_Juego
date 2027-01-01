@@ -11,7 +11,7 @@ namespace Redes.Views.Screens
     public class SetupScreen : IMenuScreen
     {
         private int _page, _levels = -1;
-        private bool _deck, _top;
+        private bool _top;
         private RectTransform _panel;
         private MenuController _menu;
 
@@ -22,7 +22,6 @@ namespace Redes.Views.Screens
             _panel = panel;
             _menu = menu;
             Mode mode = MatchSetup.Selected;
-            if (_deck) { Deck(); return; }
             if (_top) { Top(); return; }
             MatchSetup.SelectedSize = MatchSetup.FitSize(mode, MatchSetup.SelectedSize);
             int size = MatchSetup.SelectedSize, step = MatchSetup.SizeStep(mode);
@@ -83,7 +82,6 @@ namespace Redes.Views.Screens
             }
 
             Choice("RANKING", false, Tall.At(new Vector2(-190f, -255f), new Vector2(-100f, -428f)), new Vector2(180f, 56f), 22, () => _top = true);
-            if (MatchSetup.IsZombies(mode)) Choice("MAZO", false, Tall.At(new Vector2(10f, -255f), new Vector2(100f, -428f)), new Vector2(180f, 56f), 22, () => _deck = true);
             UiKit.Primary(panel, "EMPEZAR", menu.StartMatch);
         }
 
@@ -107,33 +105,6 @@ namespace Redes.Views.Screens
                         .Append("   ·   ").Append(e.Won ? "GANÓ" : "-").Append(e.At.Year > 2000 ? "   ·   " + e.At.ToString("yyyy-MM-dd") : "").Append('\n');
                 }
                 list.text = text.ToString();
-            });
-        }
-
-        /// <summary>Armar el mazo: hasta ocho cartas; en la partida cada ronda ofrece tres de ellas.</summary>
-        private void Deck()
-        {
-            int deck = Modes.Survivor.SavedDeck, count = 0;
-            for (int i = 0; i < Modes.Survivor.Cards; i++) count += (deck >> i) & 1;
-            Label("TU MAZO", 34, Tall.At(new Vector2(0f, 255f), new Vector2(0f, 470f)), new Vector2(600f, 46f));
-            string note = count == 0 ? "Mazo vacío: puede salir cualquiera" : count < Modes.Survivor.DeckMin ? $"{count}/{Modes.Survivor.DeckSize} · elige al menos {Modes.Survivor.DeckMin}" : $"{count}/{Modes.Survivor.DeckSize} cartas";
-            Label(note, 20, Tall.At(new Vector2(0f, 212f), new Vector2(0f, 420f)), new Vector2(600f, 28f), UiKit.Soft);
-            for (int i = 0; i < Modes.Survivor.Cards; i++)
-            {
-                int bit = 1 << i;
-                bool chosen = (deck & bit) != 0;
-                Choice(Modes.Survivor.Name((Modes.Card)i).Replace(": ", "\n"), chosen, Tall.At(new Vector2(i % 2 == 0 ? -240f : 240f, 162f - (i / 2) * 58f), new Vector2(i % 2 == 0 ? -152f : 152f, 360f - (i / 2) * 58f)), Tall.At(new Vector2(465f, 52f), new Vector2(298f, 52f)), Tall.Now ? 13 : 15, () =>
-                {
-                    if (chosen) Modes.Survivor.SavedDeck = deck & ~bit;
-                    else if (count < Modes.Survivor.DeckSize) Modes.Survivor.SavedDeck = deck | bit;
-                });
-            }
-            Choice("BORRAR", false, Tall.At(new Vector2(-250f, -252f), new Vector2(-150f, -425f)), new Vector2(260f, 60f), 28, () => Modes.Survivor.SavedDeck = 0);
-            Choice("LISTO", true, Tall.At(new Vector2(190f, -252f), new Vector2(140f, -425f)), Tall.At(new Vector2(380f, 60f), new Vector2(290f, 60f)), 30, () =>
-            {
-                // Con menos del minimo no hay mazo que valga: queda vacio (salen todas).
-                if (count > 0 && count < Modes.Survivor.DeckMin) Modes.Survivor.SavedDeck = 0;
-                _deck = false;
             });
         }
 

@@ -118,8 +118,8 @@ namespace Redes.Player
                     else if (_self.Infected > 0) moveVelocity = _self.DashTimer.ExpiredOrNotRunning(Runner) ? moveVelocity * Modes.Versus.Speed(_self.Infected) : _self.Dash;
                     else
                     {
-                        if (Modes.Survivor.Has(_self, Modes.Card.Swift)) moveVelocity *= 1.12f;
                         if (_self.Slowed) moveVelocity *= 0.55f;
+                        if (_self.Stunned) moveVelocity = Vector3.zero;
                         if (_self.Carrying) moveVelocity *= 0.7f;
                     }
                 }

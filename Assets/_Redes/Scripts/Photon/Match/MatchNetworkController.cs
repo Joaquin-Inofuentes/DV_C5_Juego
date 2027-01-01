@@ -111,6 +111,7 @@ namespace Redes.Photon
         [Networked] public Vector3 PingSpot { get; set; }
         [Networked] public int PingCount { get; set; }
         [Networked] public int BlastCount { get; set; }
+        [Networked] public Vector3 BlastSpot { get; set; }
         [Networked] public NetworkBool Refuge { get; set; }
         [Networked] public Vector3 RefugeSpot { get; set; }
         [Networked] public float RefugeLeft { get; set; }
@@ -363,7 +364,7 @@ namespace Redes.Photon
                 NetworkPlayer down = all[i];
                 if (down == null || down.Infected > 0) continue;
                 if (down.Health.IsAlive) { down.Reviving = 0f; continue; }
-                bool helped = false, lifeline = false;
+                bool helped = false;
                 for (int k = 0; k < all.Count; k++)
                 {
                     if (all[k] == null || all[k].Infected > 0 || !all[k].Health.IsAlive) continue;
@@ -371,9 +372,8 @@ namespace Redes.Photon
                     to.y = 0f;
                     if (to.magnitude >= ReviveRadius) continue;
                     helped = true;
-                    lifeline |= Survivor.Has(all[k], Card.Lifeline);
                 }
-                down.Reviving = Mathf.Clamp01(down.Reviving + Runner.DeltaTime / ReviveSeconds * (helped ? (lifeline ? 2f : 1f) : -0.5f));
+                down.Reviving = Mathf.Clamp01(down.Reviving + Runner.DeltaTime / ReviveSeconds * (helped ? 1f : -0.5f));
                 if (down.Reviving < 1f) continue;
                 down.Reviving = 0f;
                 down.Health.Revive(0.5f);
@@ -517,7 +517,7 @@ namespace Redes.Photon
             string name = Modes.Campaign.At(Level).Name;
             if (!won) return name;
             int seconds = Mathf.RoundToInt(Elapsed), stars = _downs == 0 ? 3 : _downs <= 3 ? 2 : 1;
-            return $"{name} · {seconds / 60}:{seconds % 60:00} · {stars}/3 ESTRELLAS";
+            return $"{name} · {seconds} s · {new string('★', stars)}";
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -742,7 +742,7 @@ namespace Redes.Photon
         private void PlayResultSound(AudioClip clip)
         {
             if (clip == null || Camera.main == null) return;
-            Redes.Views.Sfx.Play(clip, SoundVolume, null, 0f, true);
+            Redes.Core.GameBus.Emit(new Redes.Core.SoundRequested(clip, SoundVolume, 0f, true));
             Views.MusicView.Duck(4f);
         }
     }

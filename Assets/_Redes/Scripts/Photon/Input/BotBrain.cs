@@ -142,7 +142,7 @@ namespace Redes.Photon
             bool close = mind.HasTarget && mind.Distance < 2.8f;
             mind.Data.Buttons.Set(InputButton.Shove, pulse && (close || self.HeldBy != 0));
             mind.Data.Buttons.Set(InputButton.Use, pulse && self.Carried != 0 && self.Health.CurrentHealth < 55);
-            mind.Data.Buttons.Set(InputButton.Throw, pulse && shoot && self.Thrown != 0 && mind.Distance > 5f && Random.value < 0.02f);
+            mind.Data.Buttons.Set(InputButton.Throw, pulse && shoot && (self.Mines > 0 || self.Traps > 0) && mind.Distance > 5f && Random.value < 0.02f);
         }
 
         private static Vector3 Flat(Vector3 v)

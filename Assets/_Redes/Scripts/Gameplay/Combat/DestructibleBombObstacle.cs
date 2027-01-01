@@ -261,7 +261,7 @@ namespace Redes.Combat
             if (_visualCube != null) _visualCube.gameObject.SetActive(false);
             if (_boxCollider != null) _boxCollider.enabled = false;
 
-            Views.Sfx.Play(_explosionSound, 0.8f, null, 0.06f);
+            Redes.Core.GameBus.Emit(new Redes.Core.SoundRequested(_explosionSound, 0.8f, 0.06f));
 
             if (_explosionParticles != null)
             {

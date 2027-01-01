@@ -21,6 +21,7 @@ namespace Redes.Views
         private Vector3 _center;
         private Camera _camera;
         private Text _who, _text;
+        private Image _face;
         private RectTransform _top, _bottom;
         private GameObject _box;
         private int _index = -1;
@@ -78,12 +79,19 @@ namespace Redes.Views
 
             var panel = Box(root, "Dialog", new Vector2(0.08f, 0f), new Vector2(0.92f, 0f), new Color(0.05f, 0.07f, 0.12f, 0.92f));
             panel.rectTransform.offsetMin = new Vector2(0f, 24f);
-            panel.rectTransform.offsetMax = new Vector2(0f, 166f);
+            panel.rectTransform.offsetMax = new Vector2(0f, 192f);
             panel.raycastTarget = false;
             _box = panel.gameObject;
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             _who = Label(panel.transform, font, 24, new Color(1f, 0.62f, 0.2f), TextAnchor.UpperLeft, new Vector2(22f, 0f), new Vector2(-22f, -12f));
             _text = Label(panel.transform, font, 28, Color.white, TextAnchor.UpperLeft, new Vector2(22f, 10f), new Vector2(-22f, -48f));
+
+            // Quien habla se ve: su retrato a la izquierda del dialogo.
+            _face = Box(panel.transform, "Face", Vector2.zero, Vector2.zero, Color.white);
+            _face.rectTransform.pivot = Vector2.zero;
+            _face.rectTransform.sizeDelta = new Vector2(126f, 126f);
+            _face.rectTransform.anchoredPosition = new Vector2(8f, 8f);
+            _face.raycastTarget = false;
 
             var skip = Box(root, "Skip", Vector2.one, Vector2.one, new Color(0.2f, 0.25f, 0.36f, 0.95f));
             skip.rectTransform.pivot = Vector2.one;
@@ -125,7 +133,12 @@ namespace Redes.Views
             bool title = _lines[_index].Who.Length == 0;
             _text.alignment = title ? TextAnchor.MiddleCenter : TextAnchor.UpperLeft;
             _text.rectTransform.offsetMax = new Vector2(-22f, title ? -10f : -48f);
-            _text.fontSize = title ? 36 : 28;
+            _text.fontSize = title ? 36 : 26;
+            _face.enabled = !title;
+            if (!title) _face.sprite = Portraits.Of(_lines[_index].Who);
+            float left = title ? 22f : 148f;
+            _who.rectTransform.offsetMin = new Vector2(left, 0f);
+            _text.rectTransform.offsetMin = new Vector2(left, 10f);
             _lineStart = Time.unscaledTime;
             Voices.Speak(_lines[_index]);
         }
@@ -134,6 +147,8 @@ namespace Redes.Views
         {
             if (Redes.Photon.PlayerInputSource.Auto && RedesLog.ReadArgument("-nocine") != null && Time.unscaledTime - _start > 2f) { Stop(); return; }
             if (_index < 0 || _index >= _lines.Length) return;
+            // Con la pantalla de carga encima (o la ventana afuera) la historia espera: no corre ni suena.
+            if (AudioGateView.Blocked) { _start += Time.unscaledDeltaTime; _lineStart += Time.unscaledDeltaTime; return; }
             float bars = Mathf.Clamp01((Time.unscaledTime - _start) * 2f) * Bar;
             _top.offsetMin = new Vector2(0f, -bars);
             _bottom.offsetMax = new Vector2(0f, bars * 0.5f);
@@ -237,9 +252,16 @@ namespace Redes.Views
             text.raycastTarget = false;
             text.supportRichText = true;
             text.text = $"<color=#ff9e33>{line.Who}:</color> {line.Text}";
+            var face = new GameObject("Face", typeof(Image)).GetComponent<Image>();
+            face.transform.SetParent(rect, false);
+            face.sprite = Portraits.Of(line.Who);
+            face.raycastTarget = false;
+            face.rectTransform.anchorMin = face.rectTransform.anchorMax = face.rectTransform.pivot = new Vector2(0f, 0.5f);
+            face.rectTransform.sizeDelta = new Vector2(68f, 68f);
+            face.rectTransform.anchoredPosition = new Vector2(3f, 0f);
             text.rectTransform.anchorMin = Vector2.zero;
             text.rectTransform.anchorMax = Vector2.one;
-            text.rectTransform.offsetMin = new Vector2(14f, 4f);
+            text.rectTransform.offsetMin = new Vector2(80f, 4f);
             text.rectTransform.offsetMax = new Vector2(-14f, -4f);
             _until = Time.unscaledTime + Mathf.Max(5f, Voices.Speak(line) + 1f);
         }
