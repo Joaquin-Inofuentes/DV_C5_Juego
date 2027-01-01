@@ -20,7 +20,7 @@ namespace Redes.Views.Screens
             var live = new GameObject("RoomLive", typeof(RectTransform)).AddComponent<Live>();
             live.transform.SetParent(panel, false);
             live.Build();
-            UiKit.TextButton(panel, "SIGUIENTE", true, new Vector2(330f, -250f), new Vector2(300f, 70f), 30, menu.Next);
+            UiKit.Primary(panel, "SIGUIENTE", menu.Next);
         }
 
         private class Live : MonoBehaviour
@@ -37,26 +37,27 @@ namespace Redes.Views.Screens
             public void Build()
             {
                 Transform t = transform;
-                _title = UiKit.Label(t, "TU SALA", 34, new Vector2(0f, 258f), new Vector2(940f, 44f));
-                UiKit.Box(t, new Color(0.11f, 0.15f, 0.24f), new Vector2(-300f, 25f), new Vector2(360f, 400f));
-                _insideHead = UiKit.Label(t, "", 21, new Vector2(-300f, 200f), new Vector2(340f, 30f), UiKit.Soft);
-                for (int i = 0; i < InsideRows; i++) _inside[i] = UiKit.Label(t, "", 22, new Vector2(-300f, 152f - i * 46f), new Vector2(330f, 40f));
-                UiKit.Box(t, new Color(0.11f, 0.15f, 0.24f), new Vector2(190f, 25f), new Vector2(580f, 400f));
-                _outsideHead = UiKit.Label(t, "", 21, new Vector2(190f, 200f), new Vector2(540f, 30f), UiKit.Soft);
-                _empty = UiKit.Label(t, "", 20, new Vector2(190f, 60f), new Vector2(520f, 80f));
+                bool tall = Tall.Now;
+                _title = UiKit.Label(t, "TU SALA", 34, new Vector2(0f, tall ? 490f : 258f), new Vector2(tall ? 600f : 940f, 44f));
+                UiKit.Box(t, new Color(0.11f, 0.15f, 0.24f), tall ? new Vector2(0f, 315f) : new Vector2(-300f, 25f), tall ? new Vector2(600f, 280f) : new Vector2(360f, 400f));
+                _insideHead = UiKit.Label(t, "", 21, tall ? new Vector2(0f, 425f) : new Vector2(-300f, 200f), new Vector2(340f, 30f), UiKit.Soft);
+                for (int i = 0; i < InsideRows; i++) _inside[i] = UiKit.Label(t, "", 22, tall ? new Vector2(i % 2 == 0 ? -148f : 148f, 370f - i / 2 * 48f) : new Vector2(-300f, 152f - i * 46f), new Vector2(tall ? 290f : 330f, 40f));
+                UiKit.Box(t, new Color(0.11f, 0.15f, 0.24f), tall ? new Vector2(0f, -120f) : new Vector2(190f, 25f), tall ? new Vector2(590f, 550f) : new Vector2(580f, 400f));
+                _outsideHead = UiKit.Label(t, "", 21, new Vector2(tall ? 0f : 190f, tall ? 130f : 200f), new Vector2(540f, 30f), UiKit.Soft);
+                _empty = UiKit.Label(t, "", 20, new Vector2(tall ? 0f : 190f, tall ? -60f : 60f), new Vector2(520f, 80f));
                 for (int i = 0; i < Rows; i++)
                 {
                     int row = i;
-                    var box = UiKit.Box(t, UiKit.Card, new Vector2(190f, 145f - i * 56f), new Vector2(556f, 50f));
+                    var box = UiKit.Box(t, UiKit.Card, new Vector2(tall ? 0f : 190f, (tall ? 70f : 145f) - i * (tall ? 66f : 56f)), new Vector2(556f, 50f));
                     _rows[i] = box.gameObject;
                     _name[i] = UiKit.Label(box.transform, "", 19, new Vector2(-165f, 0f), new Vector2(210f, 44f));
                     _state[i] = UiKit.Label(box.transform, "", 16, new Vector2(30f, 0f), new Vector2(200f, 44f), UiKit.Soft);
                     _invite[i] = UiKit.TextButton(box.transform, "INVITAR", true, new Vector2(203f, 0f), new Vector2(134f, 42f), 19, () => SocialController.Instance.Invite(_ids[row])).gameObject;
                 }
-                var all = UiKit.TextButton(t, "", false, new Vector2(190f, -145f), new Vector2(330f, 52f), 22, () => SocialController.Instance.InviteAll());
+                var all = UiKit.TextButton(t, "", false, new Vector2(tall ? -50f : 190f, tall ? -340f : -145f), new Vector2(330f, 52f), 22, () => SocialController.Instance.InviteAll());
                 _allButton = all.gameObject;
                 _all = all.GetComponentInChildren<Text>();
-                var pager = UiKit.TextButton(t, ">", false, new Vector2(435f, -145f), new Vector2(64f, 52f), 28, () => { _page++; _next = 0f; });
+                var pager = UiKit.TextButton(t, ">", false, new Vector2(tall ? 200f : 435f, tall ? -340f : -145f), new Vector2(64f, 52f), 28, () => { _page++; _next = 0f; });
                 _pager = pager.gameObject;
                 _pageText = pager.GetComponentInChildren<Text>();
                 Refresh();

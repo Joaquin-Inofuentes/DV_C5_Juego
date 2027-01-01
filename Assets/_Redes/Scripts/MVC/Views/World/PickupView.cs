@@ -155,6 +155,20 @@ namespace Redes.Views
                     for (int i = -1; i <= 1; i++) kit.Box(new Vector3(i * 0.24f, 0f, 0.3f), new Vector3(0.12f, 0.12f, 0.9f), color, i * 14f);
                     kit.Box(new Vector3(0f, -0.03f, -0.3f), new Vector3(0.5f, 0.28f, 0.45f), dark);
                     break;
+                default:
+                {
+                    // El resto se arma segun lo que hace: tantos canos como balas, largo segun su alcance y grueso si explota.
+                    Weapon w = Weapon.All[Weapon.IndexOf(kind)];
+                    int barrels = Mathf.Clamp(w.Pellets, 1, 4);
+                    float length = Mathf.Clamp(w.Speed * w.Life / 45f, 0.55f, 1.4f), thick = w.Blast > 0f ? 0.34f : w.Damage >= 40 ? 0.17f : 0.11f;
+                    for (int i = 0; i < barrels; i++)
+                        kit.Box(new Vector3((i - (barrels - 1) / 2f) * (thick + 0.07f), 0f, length * 0.5f), new Vector3(thick, thick, length), w.Blast > 0f ? color : dark, (i - (barrels - 1) / 2f) * Mathf.Min(w.Spread, 14f));
+                    kit.Box(new Vector3(0f, 0f, -0.2f), new Vector3(0.3f + barrels * 0.05f, 0.3f, 0.7f), color)
+                       .Box(new Vector3(0f, -0.32f, -0.15f), new Vector3(0.15f, 0.36f, 0.22f), dark);
+                    if (w.Automatic) kit.Box(new Vector3(0f, -0.3f, 0.18f), new Vector3(0.17f, 0.36f, 0.2f), color);
+                    if (w.Pierce > 0) kit.Box(new Vector3(0f, 0f, length + 0.12f), new Vector3(0.3f, 0.07f, 0.12f), Color.white);
+                    break;
+                }
             }
         }
     }

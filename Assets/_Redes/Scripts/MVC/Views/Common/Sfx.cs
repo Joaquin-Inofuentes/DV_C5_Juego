@@ -27,9 +27,9 @@ namespace Redes.Views
 
         /// <param name="vary">Cuanto cambia el tono cada vez, para que la repeticion no canse.</param>
         /// <param name="own">Sonido propio: nunca lo tapa el mismo sonido de otro.</param>
-        public static void Play(AudioClip clip, float volume = 1f, AudioMixerGroup group = null, float vary = 0f, bool own = false)
+        public static void Play(AudioClip clip, float volume = 1f, AudioMixerGroup group = null, float vary = 0f, bool own = false, float tone = 1f, AudioClip same = null)
         {
-            if (clip == null || !Allow(clip, own)) return;
+            if (clip == null || !Allow(same != null ? same : clip, own)) return;
             AudioSource source = Free(own ? Voices + OwnVoices : Voices);
             if (source == null) return;
             source.clip = clip;
@@ -42,7 +42,7 @@ namespace Redes.Views
                 for (int i = 0; i < Pool.Count; i++) if (Pool[i] != source && Pool[i].isPlaying) playing++;
                 source.volume *= AudioRules.EntryGain(playing);
             }
-            source.pitch = 1f + Random.Range(-vary, vary);
+            source.pitch = tone * (1f + Random.Range(-vary, vary));
             source.outputAudioMixerGroup = group;
             source.Play();
         }

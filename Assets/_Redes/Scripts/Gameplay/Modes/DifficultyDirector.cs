@@ -14,7 +14,7 @@ namespace Redes.Modes
         private static readonly DifficultyModel Model = new DifficultyModel();
         private static float _next, _log;
         private static float _last = float.MaxValue;
-        private static int _alive;
+        private static int _alive, _killed = -1;
         private static PlayerTeam _people = PlayerTeam.None;
         private static bool _neutral = true;
 
@@ -29,7 +29,7 @@ namespace Redes.Modes
 
         public static void Tick(float elapsed)
         {
-            if (elapsed < _last) { Model.Reset(Mathf.Clamp(MatchSetup.Seconds * 0.5f, 90f, 240f)); _next = _log = 0f; _alive = 0; _neutral = true; }
+            if (elapsed < _last) { Model.Reset(Mathf.Clamp(MatchSetup.Seconds * 0.5f, 90f, 240f), PlayerPrefs.GetFloat("dda", 1f)); _next = _log = 0f; _alive = 0; _killed = -1; _neutral = true; }
             _last = elapsed;
             if (elapsed < _next) return;
             float delta = 0.5f;
@@ -52,7 +52,9 @@ namespace Redes.Modes
             if (_neutral) return;
 
             float health = 0f;
-            int counted = 0, alive = 0;
+            int counted = 0, alive = 0, kills = 0;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && all[i].Object != null && all[i].Object.IsValid && !all[i].IsBot) kills += all[i].Kills;
             for (int i = 0; i < all.Count; i++)
             {
                 var p = all[i];
@@ -64,8 +66,10 @@ namespace Redes.Modes
                 health += p.Health.CurrentHealth / (float)Mathf.Max(1, p.Health.MaxHealth);
             }
             if (counted == 0) return;
-            Model.Step(delta, elapsed, health / counted, Mathf.Max(0, _alive - alive));
+            Model.Step(delta, elapsed, health / counted, Mathf.Max(0, _alive - alive), _killed < 0 ? 0 : Mathf.Max(0, kills - _killed), people);
             _alive = alive;
+            _killed = kills;
+            if (elapsed >= _log && elapsed > 20f) PlayerPrefs.SetFloat("dda", Mathf.Lerp(1f, Model.Adjust, 0.8f));
 
             if (elapsed >= _log)
             {

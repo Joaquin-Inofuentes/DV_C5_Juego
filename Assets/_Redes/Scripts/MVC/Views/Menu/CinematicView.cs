@@ -68,6 +68,7 @@ namespace Redes.Views
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1024f, 600f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            OrientedScaler.Add(scaler, new Vector2(600f, 1000f));
             var root = canvasObject.transform;
 
             var touch = Box(root, "Tap", Vector2.zero, Vector2.one, Color.clear);
@@ -215,6 +216,7 @@ namespace Redes.Views
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1024f, 600f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            OrientedScaler.Add(scaler, new Vector2(680f, 1100f));
 
             var panel = new GameObject("Panel", typeof(Image)).GetComponent<Image>();
             panel.color = new Color(0.05f, 0.07f, 0.12f, 0.85f);

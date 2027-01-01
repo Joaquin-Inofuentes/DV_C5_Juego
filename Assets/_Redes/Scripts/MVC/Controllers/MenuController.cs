@@ -24,6 +24,10 @@ namespace Redes.Controllers
         private Style _style;
         private bool _colorChosen;
         private RoomInfo? _pendingRoom, _joined, _teamRoom;
+        private bool _changing;               // el dueno esta cambiando de modo o mapa con la partida en curso
+        private int _oldLevel, _oldRtsLevel;
+        private string _invite;               // llego por el QR o el link: a que sala entrar
+        private float _inviteUntil;
 
         public string Status { get; private set; } = "";
         public IReadOnlyList<RoomInfo> Rooms => Demo ? Samples : _flow != null ? _flow.Rooms : new List<RoomInfo>();
@@ -40,7 +44,7 @@ namespace Redes.Controllers
         public int TakenColors => _pendingRoom?.TakenColors ?? 0;
         public bool JoinedWhileConfiguring => _joined?.Configuring ?? false;
         public MenuStep Step => _model.Step;
-        public bool CanGoBack => _model.CanGoBack || _model.Step == MenuStep.Waiting || Hosting;
+        public bool CanGoBack => _changing || _model.CanGoBack || _model.Step == MenuStep.Waiting || Hosting;
         private bool Hosting => _style == Style.Room && _model.Step == (Social != null ? MenuStep.Room : MenuStep.Mode);
         private static SocialController Social => SocialController.Instance;
         // ?sinfoton=1: la sala se simula (para probar y filmar las invitaciones donde Photon no conecta).
@@ -57,10 +61,83 @@ namespace Redes.Controllers
                 _instance._model.Changed += _instance.Render;
                 // Las pruebas automaticas y el que ya eligio color por la direccion van directo al inicio.
                 _instance._colorChosen = RedesLog.HasArgument("-verbose") || RedesLog.ReadArgument("-color") != null;
+                _instance._invite = RedesLog.ReadArgument("-unirse");
             }
             SocialController.Attach(flow);
             _instance.Bind(flow);
             return _instance;
+        }
+
+        public static bool Waiting => _instance != null && _instance._view.Visible && _instance._model.Step == MenuStep.Waiting;
+
+        /// <summary>Soy el dueno de una partida en curso (o recien terminada).</summary>
+        public static bool CanChangeMatch
+        {
+            get
+            {
+                var host = HostNetworkService.Instance;
+                if (_instance == null || _instance._flow == null || host == null || !host.IsRunning || !host.IsHost || !host.Configured) return false;
+                return _instance._flow.Phase == GamePhase.Playing || _instance._flow.Phase == GamePhase.Finished;
+            }
+        }
+
+        /// <summary>El dueno elige otro modo o mapa sin cerrar la sala.</summary>
+        public static void ChangeMatch()
+        {
+            if (!CanChangeMatch || _instance._changing) return;
+            var menu = _instance;
+            menu._changing = true;
+            MatchNetworkController.OwnerChoosing = true;
+            menu._oldLevel = MatchSetup.Level;
+            menu._oldRtsLevel = MatchSetup.RtsLevel;
+            menu._style = HostNetworkService.Instance.Runner.GameMode != Fusion.GameMode.Single ? Style.Room : SplitScreen.Bot ? Style.Solo : Style.Split;
+            TouchSticks.SetVisible(false);
+            TouchSticks.ShowCommands(false);
+            menu._view.Front(true);
+            menu._model.Reset(MenuStep.Mode);
+            menu.Show(true);
+        }
+
+        private void EndChange(bool resume)
+        {
+            _changing = false;
+            MatchNetworkController.OwnerChoosing = false;
+            _view.Front(false);
+            _model.Reset(MenuStep.None);
+            Show(false);
+            if (!resume) return;
+            MatchSetup.Level = _oldLevel;
+            MatchSetup.RtsLevel = _oldRtsLevel;
+            if (_flow.Phase != GamePhase.Playing) return;
+            TouchSticks.SetVisible(true);
+            TouchSticks.ShowCommands(MatchSetup.Active == Mode.Rts);
+        }
+
+        /// <summary>Llego con un link: se busca la sala en la lista y se entra con un color libre, sin preguntar nada.</summary>
+        private void Update()
+        {
+            if (_invite == null || _flow == null) return;
+            if (_flow.Phase == GamePhase.MainMenu && _inviteUntil == 0f)
+            {
+                _colorChosen = true;
+                Status = "Entrando a la partida...";
+                _flow.OpenLobby();
+                _inviteUntil = Time.unscaledTime + 20f;
+                return;
+            }
+            if (_inviteUntil == 0f) return;
+            if (_flow.Phase != GamePhase.Lobby) { _invite = null; return; }
+            foreach (RoomInfo room in Rooms)
+            {
+                if (room.Session != _invite) continue;
+                _invite = null;
+                for (int i = 0; i < Hues.Count && (room.TakenColors & (1 << Hues.Saved)) != 0; i++) Hues.Saved = (Hues.Saved + 1) % Hues.Count;
+                Enter(room);
+                return;
+            }
+            if (Time.unscaledTime < _inviteUntil) return;
+            _invite = null;
+            _view.Flash("Esa partida ya no está abierta");
         }
 
         /// <summary>Atras (boton de la pantalla o del navegador). false si no habia a donde volver.</summary>
@@ -92,6 +169,12 @@ namespace Redes.Controllers
         private void OnPhase(GamePhase phase)
         {
             var service = HostNetworkService.Instance;
+            if (_changing)
+            {
+                // La partida puede terminar mientras se elige; solo salir al menu lo cancela.
+                if (phase != GamePhase.MainMenu && phase != GamePhase.Lobby) return;
+                EndChange(false);
+            }
             switch (phase)
             {
                 case GamePhase.MainMenu:
@@ -236,6 +319,13 @@ namespace Redes.Controllers
                 if (MapDefs.Random) MapDefs.Selected = MapHistory.Pick(maps);
                 MapHistory.Played(MapDefs.Selected, maps);
             }
+            if (_changing)
+            {
+                EndChange(false);
+                LoadingScreenView.Instance?.ShowLoading("CAMBIANDO LA PARTIDA...");
+                HostNetworkService.Instance.Relaunch();
+                return;
+            }
             if (_style == Style.Room) { Social?.CloseRoom(); _view.SetVisible(false); _model.Reset(MenuStep.None); _flow.LaunchRoom(); }
             else if (_style == Style.Split) _flow.StartSplit();
             else _flow.StartBot();
@@ -243,6 +333,7 @@ namespace Redes.Controllers
 
         public void Back()
         {
+            if (_changing && _model.Step == MenuStep.Mode) { EndChange(true); return; }
             var phase = _flow.Phase;
             // Salir de la sala de espera, o dejar la sala que se estaba armando.
             if ((_model.Step == MenuStep.Waiting && !Demo) || Hosting) { Social?.LeaveRoom(); _model.Reset(MenuStep.Home); if (!NoPhoton) _flow.TriggerReturnToLobby(); return; }

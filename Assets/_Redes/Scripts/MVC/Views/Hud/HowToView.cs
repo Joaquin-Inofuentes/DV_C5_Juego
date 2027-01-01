@@ -26,6 +26,7 @@ namespace Redes.Views
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             scaler.referenceResolution = new Vector2(1024f, 600f);
+            OrientedScaler.Add(scaler, new Vector2(600f, 1100f));
             go.AddComponent<HowToView>();
         }
 
@@ -48,6 +49,7 @@ namespace Redes.Views
                 rect.sizeDelta = new Vector2(480f, 140f);
                 rect.anchoredPosition = new Vector2(0f, -56f);
             }
+            _image.rectTransform.anchoredPosition = new Vector2(0f, Tall.Now ? -190f : -56f);   // en vertical, debajo del reloj
             _image.texture = Resources.Load<Texture2D>("HowTo/how" + (int)MatchSetup.Active);
             _image.gameObject.SetActive(_image.texture != null);
             _image.color = new Color(1f, 1f, 1f, Mathf.Clamp01((Seconds - match.Elapsed) * 1.5f));

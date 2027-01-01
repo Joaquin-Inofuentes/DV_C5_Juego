@@ -15,6 +15,7 @@ namespace Redes.Views
 
         private CanvasScaler _scaler;
         private Vector2Int _lastSize;
+        private Vector2 _authored;
 
         private void Awake()
         {
@@ -34,7 +35,10 @@ namespace Redes.Views
         {
             if (_scaler == null) _scaler = GetComponent<CanvasScaler>();
 
+            if (_authored == Vector2.zero) _authored = _scaler.referenceResolution;
             float aspect = height > 0f ? width / height : 1.78f;
+            // En vertical la referencia se acuesta: con la apaisada todo quedaba diminuto.
+            _scaler.referenceResolution = aspect < 1f ? new Vector2(_authored.y, _authored.x) : _authored;
             _scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             _scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             _scaler.matchWidthOrHeight = aspect < NarrowAspect ? 0f : WideBlend;

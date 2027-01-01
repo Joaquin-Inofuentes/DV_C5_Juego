@@ -247,7 +247,7 @@ namespace Redes.Photon
             RoomSize = MatchSetup.Size;
 
             // Si quien faltaba se desconecta, la revancha no queda esperando para siempre.
-            if (Phase == MatchPhase.Finished && !CheckRematch() && NextTimer.Expired(Runner)) Advance();
+            if (Phase == MatchPhase.Finished && !OwnerChoosing && !CheckRematch() && NextTimer.Expired(Runner)) Advance();
 
             var spawner = Spawner;
             switch (Phase)
@@ -652,10 +652,14 @@ namespace Redes.Photon
         private bool _rematching;
         private static bool _restartAfterReload;   // sobrevive a la recarga de la escena
 
+        /// <summary>El dueno esta eligiendo otra partida: la siguiente no arranca sola.</summary>
+        public static bool OwnerChoosing;
+        public static void RestartAfterReload() => _restartAfterReload = true;
+
         /// <summary>Arranca la revancha cuando todos los que siguen conectados la pidieron.</summary>
         private bool CheckRematch()
         {
-            if (_rematching || _rematch.Count == 0) return _rematching;
+            if (_rematching || _rematch.Count == 0 || OwnerChoosing) return _rematching;
             _rematch.RemoveWhere(p => !p.IsNone && !Runner.ActivePlayers.Contains(p));
             ReadyForRematchCount = _rematch.Count;
             if (_rematch.Count < (SplitScreen.Enabled ? 1 : Humans)) return false;

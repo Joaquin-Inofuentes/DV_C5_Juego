@@ -138,6 +138,22 @@ namespace Redes.Photon
             _gameRunner.LoadScene(SceneRef.FromIndex(Mathf.Max(0, SceneManager.GetActiveScene().buildIndex)));
         }
 
+        /// <summary>El dueno cambia de modo, mapa o nivel sin cerrar la sala: se recarga la partida para todos.</summary>
+        public void Relaunch()
+        {
+            if (!IsRunning || !IsHost || !Configured) return;
+            bool single = _gameRunner.GameMode == GameMode.Single;
+            MatchSetup.Apply(MatchSetup.Selected, MatchSetup.SelectedSize, MatchSetup.SelectedBots || (single && SplitScreen.Bot && !MatchSetup.IsZombies(MatchSetup.Selected)));
+            Maps.MapDefs.Active = (Maps.MapId)Maps.MapDefs.Selected;
+            if (!single)
+                _gameRunner.SessionInfo.UpdateCustomProperties(new Dictionary<string, SessionProperty>
+                {
+                    { Maps.MapDefs.SessionKey, Maps.MapDefs.Selected }, { MatchSetup.ModeKey, (int)MatchSetup.Active }
+                });
+            MatchNetworkController.RestartAfterReload();
+            _gameRunner.LoadScene(SceneRef.FromIndex(Mathf.Max(0, SceneManager.GetActiveScene().buildIndex)));
+        }
+
         /// <summary>Los colores de las personas que estan adentro: quien entra no puede repetirlos.</summary>
         private void PublishColors(NetworkRunner runner)
         {

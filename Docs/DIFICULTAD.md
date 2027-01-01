@@ -9,17 +9,17 @@ modelo; los estados del equipo son **simulados**, no partidas reales medidas.
    y sigue subiendo, cada vez menos. Con el progreso completo: vida hasta ×1,6, velocidad ×1,2, cantidad ×1,8 y
    daño ×0,7. El progreso se adapta a la duración del modo: `mitad` = la mitad de la duración, entre 90 y 240 s
    (partida de 3 min: 90 s; banderas: 150 s; limusina y versus: 120 s; guerra y zombis: 240 s).
-2. **Estado del equipo** (vida media suavizada 4 s): entre 60 y 80 % no se toca nada. Por encima, el objetivo sube
-   `0,75 ×` lo que pase de 80 %; por debajo, baja `0,6 ×` lo que falte para 60 %; cada caído reciente resta 0,05
-   (`DownForget` 20 s). Límites 0,70 a 1,15. Sube 0,005 por segundo y baja 0,03: aflojar es rápido, apretar es lento.
-   En los primeros 30 s no puede pasar de 1. La cantidad recibe el ajuste entero, la vida la mitad, la velocidad
-   nada y el daño solo cuando ayuda (nunca pegan más que al empezar).
+2. **Cómo se está jugando** (vida media suavizada 4 s, caídas y bajas por minuto): entre 60 y 80 % de vida no se
+   toca nada. Por encima, el objetivo sube `0,75 ×` lo que pase de 80 %; por debajo, baja `0,6 ×` lo que falte para
+   60 %; cada caído reciente resta 0,15 (`DownForget` 30 s). Además, cada baja por minuto y por persona por encima
+   de 8 suma 0,04 (hasta 0,5; menos de un tercio si hubo caídas). Límites 0,50 a 1,90. Sube 0,025 por segundo y baja
+   0,06. En los primeros 12 s no pasa de donde arrancó. El ajuste se recuerda para la partida siguiente
+   (`PlayerPrefs "dda"`, al 80 %). La cantidad y el daño reciben el ajuste entero, la vida 0,7 y la velocidad 0,15.
 3. **Ritmo** (solo apariciones): ciclo de 40 s que empieza con cada oleada: 24 s subiendo de 0,9 a 1,3, 4 s de pico
    a 1,6 y 12 s de respiro a 0,6. La media del ciclo es 1, así que no cambia cuántos enemigos son. El ritmo final
    (`cantidad × ritmo`) queda entre 0,4 y 3,0.
 
-Topes para cualquier tiempo y estado: vida 0,85 a 1,72 · velocidad 1,00 a 1,20 · daño 0,49 a 1,00 · ritmo medio
-0,70 a 2,07 · tamaño de oleada 0,84 a 1,44 · bots 0,60 a 1,35.
+Los bots rivales van de 0,45 a 1,80 de puntería y reflejos, y sus balas pegan según el mismo ajuste.
 
 ## Dónde se aplica
 | Qué | Vida | Velocidad | Daño | Cantidad | Puntería y reflejos |
@@ -37,6 +37,9 @@ El anfitrión escribe `[DDA] t=… team=… suave=… adj=…` cada 5 s en la co
 Compila `Assets/_Redes/Scripts/Balance/*.cs` tal cual, comprueba las `V…` de `GRAFICAS_PROPUESTA.md`, mide los
 sonidos y dibuja las 8 imágenes. Necesita .NET 8 (sin él, `UNITY_MONO=<Editor>/Data/MonoBleedingEdge`), `ffmpeg` y
 Python con `numpy` y `matplotlib` (`PYTHON=…` para elegir el intérprete).
+
+**Las gráficas 1 a 5 y las comprobaciones `V1`, `V2` y `V3` de `GRAFICAS_PROPUESTA.md` describen el ajuste anterior**
+(más lento y más estrecho): diez comprobaciones ahora fallan y `plot.py` no llega a dibujar la gráfica 2.
 
 ![](graficas/1_progreso.png)
 ![](graficas/2_ajuste.png)
@@ -73,6 +76,6 @@ es un criterio nuestro, no de un estudio.
 | Kumar et al. 2012, J. Neurosci. 32(41) ([texto](https://pmc.ncbi.nlm.nih.gov/articles/PMC3505833)) | Los sonidos más desagradables tienen frecuencia espectral alta y modulación temporal baja. El artículo no da la banda en Hz | texto leído |
 | Kumar et al. 2008, J. Acoust. Soc. Am. 124(6) ([resumen](https://pubmed.ncbi.nlm.nih.gov/19206807/)) | La zona desagradable está entre 2500 y 5500 Hz (modulación de 1 a 16 Hz): es la banda que mide la gráfica 8 | solo resumen |
 
-**Límites:** ningún estudio valida esta combinación exacta ni los números (6 %, 0,75, 240 s, 0,005 y 0,03 por
-segundo, 30 s de gracia, ciclo de 40 s, 1,5 s de entrada, 4 s de apagado, tope 1,6, 15 %): son valores de partida que
+**Límites:** ningún estudio valida esta combinación exacta ni los números (6 %, 0,75, 240 s, 0,025 y 0,06 por
+segundo, 12 s de gracia, ciclo de 40 s, 1,5 s de entrada, 4 s de apagado, tope 1,6, 15 %): son valores de partida que
 conviene ajustar jugando. No encontré estudios empíricos sobre bonos por racha.

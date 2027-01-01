@@ -160,7 +160,7 @@ namespace Redes.Player
             LastHitDirection = attacker != null ? (transform.position - attacker.transform.position).normalized : Vector3.up;
 
             var self = GetComponent<NetworkPlayer>();
-            if (attacker != null && attacker.IsBot && !self.IsBot) amount = Mathf.Max(1, Mathf.RoundToInt(amount * Redes.Balance.CombatRules.BotBullet));
+            if (attacker != null && attacker.IsBot && !self.IsBot) amount = Mathf.Max(1, Mathf.RoundToInt(amount * Redes.Balance.CombatRules.BotBullet * Modes.DifficultyDirector.EnemyDamage));
             if ((attacker == null || attacker.IsBot) && Redes.Balance.CombatRules.LastStand(CurrentHealth, Cap))
                 amount = Mathf.Max(1, Mathf.RoundToInt(amount * Redes.Balance.CombatRules.MercyScale));
 

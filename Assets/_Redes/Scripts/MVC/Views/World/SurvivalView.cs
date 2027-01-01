@@ -36,6 +36,7 @@ namespace Redes.Views
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1280f, 720f);
             scaler.matchWidthOrHeight = 0.5f;
+            OrientedScaler.Add(scaler, new Vector2(720f, 1280f));
 
             _dark = new GameObject("Dark", typeof(RawImage)).GetComponent<RawImage>();
             _dark.transform.SetParent(canvas.transform, false);
@@ -71,7 +72,7 @@ namespace Redes.Views
             var rect = text.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
             rect.anchoredPosition = position;
-            rect.sizeDelta = area;
+            rect.sizeDelta = new Vector2(Mathf.Min(area.x, 700f), area.y);   // tiene que entrar tambien en vertical
             return text;
         }
 

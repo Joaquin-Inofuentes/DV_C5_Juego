@@ -27,7 +27,7 @@ def build_folder(make_zip):
     shutil.copy(f'{SRC}/Build/WebGL.loader.js', OUT + '/Build/')
 
     # Lo que la pagina pide aparte del juego (como se juega, el mordisco, la configuracion de Unity).
-    for path in glob.glob(SRC + '/*.png'):
+    for path in glob.glob(SRC + '/*.png') + glob.glob(SRC + '/*.js'):
         shutil.copy(path, OUT)
     if os.path.isdir(SRC + '/StreamingAssets'):
         shutil.copytree(SRC + '/StreamingAssets', OUT + '/StreamingAssets')

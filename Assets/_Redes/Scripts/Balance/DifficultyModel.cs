@@ -12,35 +12,45 @@ namespace Redes.Balance
         public const float DefaultHalf = 240f;                 // a este tiempo se lleva la mitad del camino
         public const float ComfortLow = 0.6f, ComfortHigh = 0.8f;   // entre 60 % y 80 % de vida no se toca nada
         public const float GainUp = 0.75f, GainDown = 0.6f;
-        public const float Lowest = 0.7f, Highest = 1.15f;
-        public const float EasePerSecond = 0.03f, HardenPerSecond = 0.005f;   // aflojar 6 veces mas rapido que apretar
-        public const float DownPenalty = 0.05f, DownForget = 20f;
-        public const float SmoothSeconds = 4f, GraceSeconds = 30f;
+        public const float Lowest = 0.5f, Highest = 1.9f;
+        public const float EasePerSecond = 0.06f, HardenPerSecond = 0.025f;   // aflojar sigue siendo mas rapido que apretar
+        public const float DownPenalty = 0.15f, DownForget = 30f;
+        public const float GoodRate = 8f, SkillGain = 0.04f, SkillTop = 0.5f, KillWindow = 30f;   // bajas por minuto y por persona
+        public const float SmoothSeconds = 4f, GraceSeconds = 12f;
         public const float WaveSeconds = 40f, BuildSeconds = 24f, PeakSeconds = 4f;
         public const float PaceStart = 0.9f, PaceTop = 1.3f, PacePeak = 1.6f, PaceRest = 0.6f;
         public const float MinSpawnRate = 0.4f, MaxSpawnRate = 3f;
 
-        private float _downs, _half = DefaultHalf;
+        private float _downs, _kills, _half = DefaultHalf, _start = 1f;
 
         public float Adjust { get; private set; } = 1f;
         public float Time { get; private set; }
         /// <summary>Vida media del equipo suavizada (-1 = todavia sin muestras).</summary>
         public float TeamHealth { get; private set; } = -1f;
 
-        public void Reset(float half = DefaultHalf) { Adjust = 1f; Time = 0f; _downs = 0f; TeamHealth = -1f; _half = Math.Max(1f, half); }
+        /// <param name="start">Donde quedo el ajuste la partida anterior: al que juega muy bien (o muy mal) no se lo hace empezar de cero.</param>
+        public void Reset(float half = DefaultHalf, float start = 1f)
+        {
+            Adjust = _start = Clamp(start, Lowest, Highest);
+            Time = 0f; _downs = _kills = 0f; TeamHealth = -1f; _half = Math.Max(1f, half);
+        }
 
-        public void Step(float delta, float elapsed, float teamHealth, int newDowns)
+        public void Step(float delta, float elapsed, float teamHealth, int newDowns, int newKills = 0, int people = 1)
         {
             Time = elapsed;
             TeamHealth = TeamHealth < 0f ? teamHealth : TeamHealth + (teamHealth - TeamHealth) * (1f - (float)Math.Exp(-delta / SmoothSeconds));
             _downs = _downs * (float)Math.Exp(-delta / DownForget) + newDowns;
-            float target = Target(TeamHealth, _downs);
-            if (elapsed < GraceSeconds) target = Math.Min(target, 1f);   // al empezar no se aprieta
+            _kills = _kills * (float)Math.Exp(-delta / KillWindow) + newKills;
+            float rate = _kills * (60f / KillWindow) / Math.Max(1, people);
+            float target = Target(TeamHealth, _downs, rate);
+            if (elapsed < GraceSeconds) target = Math.Min(target, Math.Max(1f, _start));   // al empezar no se aprieta
             Adjust = target > Adjust ? Math.Min(target, Adjust + HardenPerSecond * delta) : Math.Max(target, Adjust - EasePerSecond * delta);
         }
 
-        public static float Target(float health, float downs) =>
-            Clamp(1f + GainUp * Math.Max(0f, health - ComfortHigh) - GainDown * Math.Max(0f, ComfortLow - health) - DownPenalty * downs, Lowest, Highest);
+        public static float Target(float health, float downs, float killsPerMinute = 0f) =>
+            Clamp(1f + GainUp * Math.Max(0f, health - ComfortHigh) - GainDown * Math.Max(0f, ComfortLow - health) - DownPenalty * downs
+                  // matar muy rapido sin caer es jugar muy bien: se aprieta de verdad
+                  + Math.Min(SkillTop, SkillGain * Math.Max(0f, killsPerMinute - GoodRate)) * (downs < 0.5f ? 1f : 0.3f), Lowest, Highest);
 
         /// <summary>Arranca despacio, acelera a mitad de camino y nunca deja de subir (pero no pasa de 1).</summary>
         public static float Progress(float seconds, float half)
@@ -60,13 +70,13 @@ namespace Redes.Balance
 
         private float P => Progress(Time, _half);
 
-        public float EnemyHealth => (1f + 0.6f * P) * (1f + 0.5f * (Adjust - 1f));
-        public float EnemySpeed => 1f + 0.2f * P;                         // el ajuste no toca la velocidad
-        public float EnemyDamage => (1f - 0.3f * P) * Math.Min(1f, Adjust);   // nunca pegan mas que al empezar
+        public float EnemyHealth => (1f + 0.6f * P) * (1f + 0.7f * (Adjust - 1f));
+        public float EnemySpeed => (1f + 0.2f * P) * (1f + 0.15f * (Adjust - 1f));
+        public float EnemyDamage => (1f - 0.3f * P) * Adjust;
         public float EnemyCount => (1f + 0.8f * P) * Adjust;
         public float WaveSize => (float)Math.Sqrt(EnemyCount);
         public float SpawnRate(float sinceWave) => Clamp(EnemyCount * Pace(sinceWave), MinSpawnRate, MaxSpawnRate);
-        public float BotSkill => Clamp((0.85f + 0.3f * P) * Adjust, 0.6f, 1.35f);
+        public float BotSkill => Clamp((0.85f + 0.3f * P) * Adjust, 0.45f, 1.8f);
 
         private static float Clamp(float value, float min, float max) => Math.Max(min, Math.Min(max, value));
     }

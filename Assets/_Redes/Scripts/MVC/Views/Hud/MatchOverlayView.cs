@@ -62,6 +62,7 @@ namespace Redes.Views
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1024f, 600f);
             scaler.matchWidthOrHeight = 0.5f;
+            OrientedScaler.Add(scaler, new Vector2(600f, 1060f));
             for (int i = 0; i < _views.Length; i++) _views[i] = Build(i);
             _scorePlate = Box(_canvas.transform, "Score Plate", new Color(0f, 0f, 0f, 0.55f));
             _scorePlate.gameObject.SetActive(false);
@@ -113,11 +114,15 @@ namespace Redes.Views
             string side = MatchSetup.War && !SplitScreen.Split && PlayerRegistry.Local != null ? (PlayerRegistry.Local.Team == PlayerTeam.Red ? "Eres ROJO. " : "Eres AZUL. ") : "";
             _hint.text = news ?? side + Help.Goal(MatchSetup.Active, match.Level) + "   ·   " + Help.Controls(Photon.TouchSticks.Active, SplitScreen.Split);
             _hint.fontSize = 15;
-            if (_hint.preferredWidth > 1000f) _hint.fontSize = Mathf.FloorToInt(15f * 1000f / _hint.preferredWidth);
+            // En vertical va en dos o tres renglones; apaisado en uno solo, achicando la letra si hace falta.
+            _hint.horizontalOverflow = Tall.Now ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            _hint.rectTransform.sizeDelta = new Vector2(Tall.Now ? 580f : 1000f, 20f);
+            if (!Tall.Now && _hint.preferredWidth > 1000f) _hint.fontSize = Mathf.FloorToInt(15f * 1000f / _hint.preferredWidth);
+            if (Tall.Now) _hint.rectTransform.sizeDelta = new Vector2(580f, _hint.preferredHeight);   // que el segundo renglon no se corte
             var rect = _hintPlate.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
             rect.anchoredPosition = new Vector2(0f, 0f);
-            rect.sizeDelta = new Vector2(Mathf.Min(_hint.preferredWidth + 16f, 1100f), _hint.preferredHeight + 4f);
+            rect.sizeDelta = new Vector2(Mathf.Min(_hint.preferredWidth + 16f, Tall.Now ? 600f : 1100f), _hint.preferredHeight + 4f);
         }
 
         private string _news, _shownNews;

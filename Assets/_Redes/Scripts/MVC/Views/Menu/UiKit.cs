@@ -67,6 +67,10 @@ namespace Redes.Views
             return button;
         }
 
+        /// <summary>El boton principal de la pantalla (siguiente, empezar): abajo a la derecha, o a lo ancho en vertical.</summary>
+        public static Button Primary(Transform parent, string text, Action onClick) =>
+            TextButton(parent, text, true, Tall.At(new Vector2(330f, -250f), new Vector2(110f, -505f)), Tall.At(new Vector2(300f, 70f), new Vector2(380f, 80f)), 30, onClick);
+
         public static Button TextButton(Transform parent, string text, bool chosen, Vector2 position, Vector2 size, int fontSize, Action onClick)
         {
             var button = Button(parent, chosen ? Accent : Card, position, size, onClick);

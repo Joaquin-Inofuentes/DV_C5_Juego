@@ -242,10 +242,11 @@ internal static class Sim
         Check("V4.3", Within(low, 0.4f, 3f) && Within(high, 0.4f, 3f), "SpawnRate entre " + S(low) + " y " + S(high));
 
         // Grafica 5
-        Func<float, float, float> target = DifficultyModel.Target;
+        Func<float, float, float> target = (h, d) => DifficultyModel.Target(h, d);
         Check("V5.1", Enumerable.Range(60, 21).All(h => Near(target(h / 100f, 0f), 1f)), "Target(0,60..0,80; 0) = 1");
-        Check("V5.2", Near(target(1f, 0f), 1.15f) && Near(target(0.1f, 0f), 0.70f) && Near(target(0f, 0f), 0.70f) && Near(target(1f, 2f), 1.05f),
-            "(1;0)=" + S(target(1f, 0f)) + " (0,1;0)=" + S(target(0.1f, 0f)) + " (0;0)=" + S(target(0f, 0f)) + " (1;2)=" + S(target(1f, 2f)));
+        Check("V5.2", Near(target(1f, 0f), 1.15f) && Near(target(0.1f, 0f), 0.70f) && Near(target(0f, 0f), 0.64f) && Near(target(1f, 2f), 0.85f)
+            && DifficultyModel.Target(1f, 0f, 20f) > 1.5f,
+            "(1;0)=" + S(target(1f, 0f)) + " (0,1;0)=" + S(target(0.1f, 0f)) + " (0;0)=" + S(target(0f, 0f)) + " (1;2)=" + S(target(1f, 2f)) + " (1;0;20 bajas/min)=" + S(DifficultyModel.Target(1f, 0f, 20f)));
         Check("V5.3", Enumerable.Range(0, 100).All(h => Enumerable.Range(0, 5).All(d =>
             target((h + 1) / 100f, d) >= target(h / 100f, d) - 1e-6f && target(h / 100f, d + 1) <= target(h / 100f, d) + 1e-6f)), "monotona en vida y caidos");
 

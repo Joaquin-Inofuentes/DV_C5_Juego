@@ -29,13 +29,13 @@ namespace Redes.Views.Screens
 
         public void Build(RectTransform panel, MenuController menu)
         {
-            UiKit.Label(panel, "MODO DE JUEGO", 34, new Vector2(0f, 262f), new Vector2(900f, 44f));
+            UiKit.Label(panel, "MODO DE JUEGO", 34, Tall.At(new Vector2(0f, 262f), new Vector2(0f, 470f)), new Vector2(600f, 44f));
             for (int slot = 0; slot < Names.Length; slot++)
             {
                 int i = Order[slot];
                 Mode mode = (Mode)i;
                 bool chosen = MatchSetup.Selected == mode;
-                var at = new Vector2(slot < 5 ? (slot - 2) * 196f : (slot - 6.5f) * 196f, slot < 5 ? 148f : -36f);
+                var at = Tall.At(new Vector2(slot < 5 ? (slot - 2) * 196f : (slot - 6.5f) * 196f, slot < 5 ? 148f : -36f), new Vector2((slot % 3 - 1) * 198f, 300f - slot / 3 * 196f));
                 var card = UiKit.Button(panel, chosen ? UiKit.Accent : UiKit.Card, at, new Vector2(188f, 172f), () => menu.ChooseMode(mode), "Mode" + i);
                 var icon = new GameObject("Icon", typeof(RawImage)).GetComponent<RawImage>();
                 icon.transform.SetParent(card.transform, false);
@@ -45,8 +45,8 @@ namespace Redes.Views.Screens
                 icon.rectTransform.anchoredPosition = new Vector2(0f, 20f);
                 UiKit.Label(card.transform, Names[i], 16, new Vector2(0f, -63f), new Vector2(184f, 40f));
             }
-            UiKit.Label(panel, About[(int)MatchSetup.Selected], 21, new Vector2(0f, -160f), new Vector2(960f, 34f), UiKit.Soft);
-            UiKit.TextButton(panel, "SIGUIENTE", true, new Vector2(330f, -250f), new Vector2(300f, 70f), 30, menu.Next);
+            UiKit.Label(panel, About[(int)MatchSetup.Selected], 21, Tall.At(new Vector2(0f, -160f), new Vector2(0f, -320f)), Tall.At(new Vector2(960f, 34f), new Vector2(590f, 90f)), UiKit.Soft);
+            UiKit.Primary(panel, "SIGUIENTE", menu.Next);
         }
     }
 }

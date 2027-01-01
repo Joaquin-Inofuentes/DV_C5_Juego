@@ -974,7 +974,14 @@ namespace Redes.Modes
             NetworkPlayer p = _victim[i];
             if (p == null || !p.IsSpawned || !p.Health.IsAlive || p.HeldBy != i + 1) { Release(i, 1f); return; }
             _heldFor[i] += _match.Runner.DeltaTime;
-            if (p.Escape >= MashNeeded) { Release(i, 2.5f); return; }   // se sacudio solo
+            if (p.Escape >= MashNeeded)   // se sacudio solo: y todo alrededor explota
+            {
+                Release(i, 2.5f);
+                Vector3 center = p.transform.position;
+                for (int k = 0; k < Slots; k++)
+                    if (_match.ZombieKinds[k] > 0 && (_match.ZombieSpots[k] - center).sqrMagnitude < 4.5f * 4.5f) Damage(k, 120, p.Seat, false);
+                return;
+            }
             // Solo (o con la carta) se suelta despues de un rato; si no, hace falta un companero.
             bool alone = Standing <= 1;
             if (e.Trait == Trait.Bite)

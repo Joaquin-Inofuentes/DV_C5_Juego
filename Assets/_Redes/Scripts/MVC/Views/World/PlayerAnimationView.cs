@@ -140,7 +140,7 @@ namespace Redes.Views
             _rig.Fire();
             Heat(0.16f);
             Redes.Art.LightRig.Flash(transform.position, 6.5f, new Color(0.9f, 0.7f, 0.35f), 0.12f);
-            PlaySound3D(SelectShootClip(_cachedPlayerId), 0.85f);
+            PlayShot();
             PlayMuzzleFlashEffect();
         }
 
@@ -152,7 +152,7 @@ namespace Redes.Views
             _lastIsReloading = currentIsReloading;
             if (currentIsReloading)
             {
-                PlaySound3D(_reloadSound, 0.8f);
+                PlaySound3D(_reloadSound, 0.8f * 0.3f);   // la recarga tambien al 30 %
             }
         }
 
@@ -232,7 +232,7 @@ namespace Redes.Views
                 _animator.SetTrigger("Shoot");
             }
 
-            PlaySound3D(SelectShootClip(_cachedPlayerId), 0.85f);
+            PlayShot();
             PlayMuzzleFlashEffect();
         }
 
@@ -240,7 +240,7 @@ namespace Redes.Views
         {
             if (_isNetworked) return;
 
-            PlaySound3D(_reloadSound, 0.8f);
+            PlaySound3D(_reloadSound, 0.8f * 0.3f);   // la recarga tambien al 30 %
         }
 
         private void HandleDied(Vector3 hitDirection)
@@ -308,6 +308,34 @@ namespace Redes.Views
             int idx = (playerId - 1) % _shootSounds.Length;
             if (idx < 0) idx = 0;
             return _shootSounds[idx];
+        }
+
+        private const float ShotVolume = 0.85f * 0.3f;   // los disparos molestaban: quedan al 30 %
+        private const int Variants = 5;
+        private static readonly System.Collections.Generic.Dictionary<string, AudioClip> ShotClips = new System.Collections.Generic.Dictionary<string, AudioClip>();
+        private int _lastVariant;
+
+        /// <summary>Cinco tomas por sonido, nunca dos veces seguidas la misma; cada arma lo dice mas grave o mas agudo.</summary>
+        private void PlayShot()
+        {
+            AudioClip basic = SelectShootClip(_cachedPlayerId);
+            if (basic == null) return;
+            _lastVariant = (_lastVariant + Random.Range(1, Variants)) % Variants;
+            string name = "Shots/" + basic.name + "_" + (_lastVariant + 1);
+            if (!ShotClips.TryGetValue(name, out AudioClip clip)) ShotClips[name] = clip = Resources.Load<AudioClip>(name);
+
+            var shooting = GetComponentInParent<Redes.Player.PlayerShooting>();
+            int index = shooting != null ? shooting.WeaponIndex : 0;
+            float tone = 1f;
+            if (index > 0)
+            {
+                Redes.Maps.Weapon w = shooting.Weapon;
+                tone = w.Blast > 0f ? 0.72f : w.Damage >= 40 ? 0.82f : w.Pellets > 1 ? 0.9f : w.Cooldown < 0.12f ? 1.18f : 1f;
+                tone += (index % 5 - 2) * 0.02f;
+            }
+            bool own = _netPlayer == null || _netPlayer.Object == null || !_netPlayer.Object.IsValid
+                       || (!_netPlayer.IsBot && _netPlayer.Object.HasInputAuthority);
+            Sfx.Play(clip != null ? clip : basic, own ? ShotVolume : ShotVolume * 0.45f, null, 0.04f, own, tone, basic);
         }
 
         private AudioClip SelectRandomOuchClip()

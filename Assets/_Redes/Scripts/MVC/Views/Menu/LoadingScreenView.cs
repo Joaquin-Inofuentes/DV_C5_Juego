@@ -27,6 +27,10 @@ namespace Redes.Views
             if (Instance == this) Instance = null;
         }
 
+        /// <summary>La pagina pone encima su pantalla de carga (el ring) mientras esto este a la vista.</summary>
+        public bool Showing => _loadingPanel != null && _loadingPanel.activeInHierarchy;
+        public string Message => _loadingText != null ? _loadingText.text : "";
+
         public void ShowLoading(string message)
         {
             if (_loadingPanel != null) _loadingPanel.SetActive(true);

@@ -34,6 +34,7 @@ namespace Redes.Views
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1024f, 600f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            OrientedScaler.Add(scaler, new Vector2(600f, 1100f));
             for (int i = 0; i < view._cards.Length; i++) view._cards[i] = view.Build(i);
             view._notice = UiKit.Label(go.transform, "", 24, new Vector2(0f, -205f), new Vector2(800f, 40f), UiKit.Soft);
         }

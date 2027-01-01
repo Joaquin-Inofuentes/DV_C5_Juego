@@ -6,7 +6,7 @@ using NetworkPlayer = Redes.Player.NetworkPlayer;
 
 namespace Redes.Maps
 {
-    public enum PickupKind { None, Shotgun, MachineGun, Sniper, Rocket, Triple, Health, Speed, Damage, Teleport, Medkit, Pills, Adrenaline, Defib, FireBottle, Lure, Frag, Harpoon, Ray, Claws, Flame, Minigun }
+    public enum PickupKind { None, Shotgun, MachineGun, Sniper, Rocket, Triple, Health, Speed, Damage, Teleport, Medkit, Pills, Adrenaline, Defib, FireBottle, Lure, Frag, Harpoon, Ray, Claws, Flame, Minigun, Revolver, Smg, Assault, DoubleBarrel, Launcher, Cannon, Crossbow, Fan, Nova, Plasma, Sling, Stinger, Hammer, Marksman }
 
     public readonly struct Weapon
     {
@@ -38,6 +38,20 @@ namespace Redes.Maps
             new Weapon("GARRAS", 30, 40, 3, 0.24f, 30f, 25f, 0.11f, 0f, true, new Color(1f, 0.85f, 0.35f), 2),
             new Weapon("LANZALLAMAS", 80, 8, 3, 0.09f, 17f, 11f, 0.34f, 0f, true, new Color(1f, 0.45f, 0.05f), 2),
             new Weapon("METRALLETA PESADA", 90, 11, 1, 0.065f, 52f, 0f, 1f, 0f, true, new Color(0.7f, 0.75f, 0.85f)),
+            new Weapon("REVÓLVER", 12, 55, 1, 0.28f, 55f, 0f, 2f, 0f, false, new Color(0.9f, 0.6f, 0.3f)),
+            new Weapon("SUBFUSIL", 60, 9, 1, 0.075f, 44f, 0f, 0.8f, 0f, true, new Color(1f, 0.95f, 0.4f)),
+            new Weapon("FUSIL DE ASALTO", 45, 18, 1, 0.13f, 55f, 0f, 1.4f, 0f, true, new Color(0.55f, 0.65f, 0.35f)),
+            new Weapon("DOBLE CAÑÓN", 4, 18, 8, 0.5f, 36f, 6f, 0.3f, 0f, false, new Color(0.8f, 0.35f, 0.15f)),
+            new Weapon("LANZAGRANADAS", 6, 35, 1, 0.45f, 18f, 0f, 0.8f, 2.8f, false, new Color(0.4f, 0.8f, 0.2f)),
+            new Weapon("CAÑÓN", 2, 110, 1, 0.5f, 30f, 0f, 1.6f, 4.5f, false, new Color(0.35f, 0.35f, 0.45f)),
+            new Weapon("BALLESTA", 10, 60, 1, 0.4f, 50f, 0f, 1.4f, 0f, false, new Color(0.65f, 0.45f, 0.2f), 2),
+            new Weapon("ABANICO", 16, 13, 7, 0.4f, 34f, 14f, 0.5f, 0f, false, new Color(1f, 0.55f, 0.75f)),
+            new Weapon("ESTRELLA", 8, 22, 12, 0.5f, 28f, 30f, 0.5f, 0f, false, new Color(1f, 0.85f, 0.1f)),
+            new Weapon("PLASMA", 20, 30, 1, 0.22f, 26f, 0f, 1.6f, 1.6f, true, new Color(0.6f, 0.35f, 1f)),
+            new Weapon("TIRACHINAS", 25, 22, 1, 0.24f, 24f, 0f, 1.2f, 0f, false, new Color(0.2f, 0.75f, 1f), 1),
+            new Weapon("AGUIJÓN", 70, 6, 2, 0.08f, 60f, 5f, 0.9f, 0f, true, new Color(0.95f, 0.9f, 0.9f)),
+            new Weapon("MARTILLO DE AIRE", 8, 60, 1, 0.5f, 20f, 0f, 0.22f, 2.6f, false, new Color(1f, 0.4f, 0.4f)),
+            new Weapon("RIFLE DE TIRADOR", 14, 42, 1, 0.3f, 75f, 0f, 1.3f, 0f, false, new Color(0.25f, 0.55f, 0.45f), 1),
         };
 
         private const int Classic = 6;
@@ -50,9 +64,9 @@ namespace Redes.Maps
     /// <summary>Objetos que aparecen al azar. El host decide que y donde; el estado va en el arbitro de la partida.</summary>
     public static class Pickups
     {
-        public const int Slots = 8;
-        private const int Wanted = 5;
-        private const float SpawnEvery = 3.5f, Lifetime = 16f, Reach = 1.5f;
+        public const int Slots = 24;
+        private const int Wanted = 18, Quick = 12;
+        private const float SpawnEvery = 1.2f, Lifetime = 35f, Reach = 1.5f;
         public const float BoostSeconds = 7f;
         private static readonly float[] Born = new float[Slots];
         private static float _next;
@@ -152,7 +166,7 @@ namespace Redes.Maps
                 if (active == 0 && free >= 0) DemoSpawn(match, time, free);
                 return;
             }
-            if (free < 0 || active >= Wanted || (time < _next && active >= 3)) return;
+            if (free < 0 || active >= Wanted || (time < _next && active >= Quick)) return;
             if (!TryFindSpot(match, out Vector3 spot)) return;
             _next = time + SpawnEvery;
             Born[free] = time;
@@ -164,21 +178,21 @@ namespace Redes.Maps
         private static PickupKind Roll()
         {
             float r = Random.value;
-            if (r < 0.55f) return Weapon.RandomGun();
-            if (r < 0.69f) return PickupKind.Health;
-            if (r < 0.8f) return PickupKind.Speed;
-            if (r < 0.9f) return PickupKind.Damage;
+            if (r < 0.72f) return Weapon.RandomGun();
+            if (r < 0.82f) return PickupKind.Health;
+            if (r < 0.89f) return PickupKind.Speed;
+            if (r < 0.95f) return PickupKind.Damage;
             return PickupKind.Teleport;
         }
 
         private static PickupKind SurvivorRoll()
         {
             float r = Random.value;
-            if (r < 0.3f) return Weapon.RandomGun();
-            if (r < 0.55f) return (PickupKind)Random.Range((int)PickupKind.FireBottle, (int)PickupKind.Frag + 1);
-            if (r < 0.7f) return PickupKind.Medkit;
-            if (r < 0.82f) return PickupKind.Pills;
-            if (r < 0.9f) return PickupKind.Adrenaline;
+            if (r < 0.45f) return Weapon.RandomGun();
+            if (r < 0.64f) return (PickupKind)Random.Range((int)PickupKind.FireBottle, (int)PickupKind.Frag + 1);
+            if (r < 0.76f) return PickupKind.Medkit;
+            if (r < 0.86f) return PickupKind.Pills;
+            if (r < 0.93f) return PickupKind.Adrenaline;
             return PickupKind.Defib;
         }
 
@@ -212,7 +226,7 @@ namespace Redes.Maps
             spot = default;
             if (anchors.Length == 0) return false;
 
-            for (int attempt = 0; attempt < 30; attempt++)
+            for (int attempt = 0; attempt < 40; attempt++)
             {
                 Vector3 a = anchors[Random.Range(0, anchors.Length)];
                 Vector3 b = anchors[Random.Range(0, anchors.Length)];
@@ -230,7 +244,7 @@ namespace Redes.Maps
                 foreach (NetworkPlayer other in PlayerRegistry.All)
                     if (other != null && (other.transform.position - p).sqrMagnitude < 36f) crowded = true;
                 for (int i = 0; i < Slots; i++)
-                    if (match.PickupKinds[i] != 0 && (match.PickupSpots[i] - p).sqrMagnitude < 25f) crowded = true;
+                    if (match.PickupKinds[i] != 0 && (match.PickupSpots[i] - p).sqrMagnitude < 9f) crowded = true;
                 if (crowded) continue;
 
                 spot = p;
