@@ -106,6 +106,22 @@ body #cmd button.txt{width:104px;flex:0 0 104px;font-size:12px;overflow-wrap:any
 <!-- La animacion de carga es CSS: sigue moviendose aunque el motor tenga trabado el hilo principal. -->
 <div id="load"><div class="spin"></div><b>ARENA DUEL</b><img id="howto" alt="Cómo se juega: mueve, apunta y gana"><div class="bar"><i></i></div><span id="pct">Cargando…</span>
 <div id="box"><p></p><canvas width="480" height="300"></canvas><div class="hits"><button data-hit="punch">&#129354; PUÑO</button><button data-hit="kick">&#129462; PATADA</button></div><small></small></div></div>
+<script>
+// Si algo falla al cargar, se dice en pantalla (antes quedaba quieta y sin explicacion).
+(function () {
+  function say(text) { var p = document.getElementById('pct'); if (p && !window.ready) { p.textContent = text; p.style.color = '#ff8a65'; } }
+  function fail(what) { say('No pudo arrancar: ' + String(what).slice(0, 160) + '. Recarga la página.'); }
+  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') fail('no bajó ' + t.src.split('/').pop()); else if (e.message) fail(e.message); }, true);
+  addEventListener('unhandledrejection', function (e) { fail(e.reason); });
+  var last = '', since = Date.now();
+  var watch = setInterval(function () {
+    if (window.ready) return clearInterval(watch);
+    var bar = document.querySelector('#load i'), now = bar ? bar.style.transform : '';
+    if (now !== last) { last = now; since = Date.now(); }
+    else if (Date.now() - since > 60000) say('Está tardando mucho: revisa la conexión o recarga la página.');
+  }, 2000);
+})();
+</script>
 <script src="qrcode.js"></script>
 <script>document.getElementById('howto').src = 'howto_' + (matchMedia('(pointer: coarse)').matches ? 'touch' : 'pc') + '.png';</script>
 <script>
@@ -457,7 +473,7 @@ setInterval(function () {
     if (document.hidden) beat(); else pending.forEach(function (f, id) { native(function () { run(id); }); });
   });
 })();
-boxing(true, '');
+if (window.boxing) boxing(true, '');
 var s = document.createElement('script');
 s.src = 'Build/{{{ LOADER_FILENAME }}}';
 s.onload = function () {
@@ -471,7 +487,7 @@ s.onload = function () {
   })
   .then(function (u) {
     window.unity = u; window.ready = true; document.getElementById('load').className = 'out';
-    setTimeout(function () { boxing(false); document.body.appendChild(document.getElementById('box')); }, 380);
+    setTimeout(function () { if (window.boxing) boxing(false); document.body.appendChild(document.getElementById('box')); }, 380);
     if (touch) { ZONES.forEach(function (id, i) { stick(id, i * 2); }); showSticks(window.sticksWanted || 0); }
     requestAnimationFrame(tick);
   }, function (err) { document.getElementById('pct').textContent = 'Error: ' + err; });

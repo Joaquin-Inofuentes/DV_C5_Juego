@@ -344,18 +344,18 @@ async function campaignLevels() {
 
   await scenario('campana_niveles', campaignLevels);
 
-  // Mientras se arma la sala suena el tema del menu (160 s) y en la partida, la calma (229 s) o la accion.
+  // Mientras se arma la sala suena un tema del menu (126 o 165 s) y en la partida, uno de calma o de accion.
   await scenario('musica_sala', async () => {
     const host = await player('anfitrion');
     await createRoom(host);
     check('musica: se crea la sala', await until(host, /Phase -> WaitingForPlayers/, 45));
     await sleep(3000);
     const playing = () => host.page.evaluate(() => window.__music.filter(m => !m.paused).map(m => Math.round(m.duration)).join(','));
-    check('musica: en la sala suena la del menu', (await playing()).includes('160'), await playing());
+    check('musica: en la sala suena la del menu', (await playing()).search(/126|165/) >= 0, await playing());
     await startMatch(host);
     check('musica: arranca la partida', await until(host, /Phase -> Playing/, 60));
     await sleep(8000);
-    check('musica: en la partida suena la de la partida', /229|150/.test(await playing()), await playing());
+    check('musica: en la partida suena la de la partida', /69|81|85|96|100|104|145|160/.test(await playing()), await playing());
   });
   finish();
 })();

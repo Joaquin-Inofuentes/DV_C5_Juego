@@ -17,8 +17,19 @@ namespace Redes.Views
 #endif
         private enum Track { Menu, Calm, Action }
 
-        private static readonly string[] Clips = { "MenuMusic", "MatchCalm", "MatchAction" };
-        private static readonly float[] Volumes = { 0.55f, 0.55f, 0.62f };
+        // Varios temas por momento: en cada partida (y al volver al menu) se pasa al siguiente.
+        private static readonly string[][] Themes =
+        {
+            new[] { "menu1", "menu2" },
+            new[] { "calma1", "calma2", "calma3" },
+            new[] { "accion1", "accion2", "accion3", "accion4", "accion5" }
+        };
+        // Los temas vienen a -23 LUFS: con estos volumenes suenan como los anteriores.
+        private static readonly float[] Volumes = { 0.42f, 0.42f, 0.57f };
+
+        private readonly int[] _theme = new int[3];
+        private readonly bool[] _change = new bool[3];
+        private bool _inMatch;
 
         private readonly AudioSource[] _sources = new AudioSource[3];
         private readonly float[] _level = new float[3], _nextTry = new float[3];
@@ -35,11 +46,26 @@ namespace Redes.Views
             for (int i = 0; i < _sources.Length; i++)
             {
                 _sources[i] = gameObject.AddComponent<AudioSource>();
-                _sources[i].clip = Resources.Load<AudioClip>(Clips[i]);
+                _theme[i] = Random.Range(0, Themes[i].Length);
+                _sources[i].clip = Load(i);
                 _sources[i].loop = true;
                 _sources[i].playOnAwake = false;
                 _sources[i].volume = 0f;
             }
+        }
+
+        private AudioClip Load(int track) => Resources.Load<AudioClip>("Music/" + Themes[track][_theme[track]]);
+
+        /// <summary>Cambia de tema solo cuando esa pista esta callada, y suelta el anterior (la memoria del movil).</summary>
+        private void NextTheme(int track)
+        {
+            _change[track] = false;
+            var source = _sources[track];
+            var old = source.clip;
+            source.Stop();
+            _theme[track] = (_theme[track] + 1) % Themes[track].Length;
+            source.clip = Load(track);
+            if (old != null) Resources.UnloadAsset(old);
         }
 
         private static Track Wanted()
@@ -55,6 +81,12 @@ namespace Redes.Views
             bool off = TabletMusicOff() != 0;
             Track wanted = Wanted();
             float duck = Time.unscaledTime < _duckUntil ? 0.2f : 1f;
+            if (_inMatch != (wanted != Track.Menu))
+            {
+                _inMatch = !_inMatch;
+                if (_inMatch) _change[(int)Track.Menu] = true;
+                else _change[(int)Track.Calm] = _change[(int)Track.Action] = true;
+            }
             for (int i = 0; i < _sources.Length; i++)
             {
                 var source = _sources[i];
@@ -65,6 +97,7 @@ namespace Redes.Views
                 source.volume = _level[i] * Volumes[i] * duck;
                 if (_level[i] <= 0f)
                 {
+                    if (_change[i]) { NextTheme(i); continue; }
                     // La tranquila se pausa (sigue donde iba); la de accion arranca de nuevo en cada pelea.
                     if (source.isPlaying) { if (i == (int)Track.Calm) source.Pause(); else source.Stop(); }
                     continue;
