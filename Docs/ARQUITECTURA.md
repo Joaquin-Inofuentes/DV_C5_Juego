@@ -17,8 +17,8 @@
 | Geometría de soldados, enemigos y tropas | `Art/Models/` (abajo) |
 | Animación de soldados y enemigos | `Art/SoldierAnimators.cs`, `Art/EnemyAnimators.cs` (abajo) |
 | Geometría o animación de destruibles | `Gameplay/Props/` (ver `MODS.md`) |
-| Iconos de modo y de equipo | `_Tablet/Resources/ModeIcons/` |
-| Dibujos de cómo se juega | `_Tablet/Resources/HowTo/` y `WebGLTemplates/Tablet/howto_*.png` |
+| Iconos de modo y de equipo | `StreamingAssets/img/ModeIcons/` (se bajan al mostrarlos, `MVC/Views/Common/RemoteArt.cs`) |
+| Dibujos de cómo se juega | `StreamingAssets/img/HowTo/` y `WebGLTemplates/Tablet/howto_*.png` |
 | Efectos en el mapa | `MVC/Views/World/Fx/` (soldados, horda, clima) |
 | Tabla de puntajes | `MVC/Views/Hud/ScoreboardView.cs` |
 | Números de dificultad, racha y puntaje | `Balance/` |

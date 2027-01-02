@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Arena Duel</title>
+<link rel="preload" href="Build/{{{ LOADER_FILENAME }}}" as="script">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%}
@@ -150,7 +151,6 @@ body.touch #toast{bottom:238px}
   }, 2000);
 })();
 </script>
-<script src="qrcode.js"></script>
 <script>document.getElementById('howto').src = 'howto_' + (matchMedia('(pointer: coarse)').matches ? 'touch' : 'pc') + '.png';</script>
 <script>
 var q = location.search;
@@ -503,7 +503,14 @@ function inviteLink() {
   var lobby = (q.match(/[?&]sala=([A-Za-z0-9_-]+)/) || [])[1];
   return location.origin + location.pathname + '?unirse=' + encodeURIComponent(room) + (lobby ? '&sala=' + lobby : '');
 }
+// El dibujante de QR (57 KB) se baja recien la primera vez que alguien invita: el arranque no lo espera.
 function invite() {
+  if (window.qrcode) return showInvite();
+  var lib = document.createElement('script');
+  lib.src = 'qrcode.js'; lib.onload = showInvite;
+  document.head.appendChild(lib);
+}
+function showInvite() {
   var link = inviteLink(), code = qrcode(0, 'M');
   code.addData(link); code.make();
   document.getElementById('qrimg').innerHTML = code.createSvgTag({ scalable: true, margin: 0 });
