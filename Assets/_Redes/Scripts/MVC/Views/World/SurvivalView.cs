@@ -211,7 +211,7 @@ namespace Redes.Views
             _chips.Clear();
             if (MatchSetup.Active == Mode.Campaign && Campaign.At(_match.Level).Goal == Goal.Code)
                 for (int k = 0; k < 4; k++)
-                    _chips.Add(k < _match.PuzzleStep ? new Chip(Icon.Check, "", Green) : new Chip(Icon.Target, "", ModeView.CodeColors[ChapterMechanics.CodeColor(_match.PuzzleSeed, k)]));
+                    _chips.Add(k < _match.PuzzleStep ? new Chip(Icon.Check, "", Green) : new Chip(Icon.Target, "", GroundView.CodeColors[ChapterMechanics.CodeColor(_match.PuzzleSeed, k)]));
             _code.Show(_chips);
         }
 

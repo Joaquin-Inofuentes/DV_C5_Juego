@@ -68,26 +68,9 @@ namespace Redes.Modes
                 if (_o.Time_ < _o.Specials._stun[i]) continue;
 
                 // Unidad enemiga mas cercana; las torres atienden primero a las tropas y despues a las personas.
-                int foe = -1;
-                NetworkPlayer hero = null;
                 float sight = type == UnitType.Tower ? War.Reach[(int)type] : Mathf.Max(_o._guard[i] ? 10f : 6f, War.Reach[(int)type]);
                 if (type == UnitType.General) sight = 16f;
-                float best = sight;
-                for (int k = 0; k < War.Slots; k++)
-                {
-                    int other = _o._match.UnitKinds[k];
-                    if (other == 0 || War.SideOf(other) == team || War.TypeOf(other) == UnitType.Mine || WarDamage.Shielded(_o._match, k)) continue;
-                    float d = War.Flat(_o._match.UnitSpots[k] - at).magnitude - War.Radius[(int)War.TypeOf(other)];
-                    if (d < best) { best = d; foe = k; }
-                }
-                if (foe < 0 || type != UnitType.Tower)
-                    for (int k = 0; k < all.Count; k++)
-                    {
-                        if (all[k] == null || all[k].Team == team || !all[k].Health.IsAlive) continue;
-                        // Perros y drones van por las personas antes que por la tropa.
-                        float d = War.Flat(all[k].transform.position - at).magnitude - 0.6f - (type == UnitType.Hound || type == UnitType.Drone ? 3f : 0f) + (War.Moba && type != UnitType.Tower ? 2f : 0f);
-                        if (d < best) { best = d; hero = all[k]; foe = -1; }
-                    }
+                float best = WarSight.Find(_o._match, type, team, at, sight, out int foe, out NetworkPlayer hero);
 
                 bool found = foe >= 0 || hero != null;
                 Vector3? enemy = hero != null ? hero.transform.position : foe >= 0 ? _o._match.UnitSpots[foe] : (Vector3?)null;

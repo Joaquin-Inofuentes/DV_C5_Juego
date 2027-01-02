@@ -85,17 +85,8 @@ namespace Redes.Views
             if (Time.time < _nextShot[i]) return;
             _nextShot[i] = Time.time + 1f;
             var side = War.SideOf(kind);
-            Vector3? target = null;
-            float best = 9f;
-            for (int k = 0; k < War.Slots; k++)
-            {
-                if (_match.UnitKinds[k] == 0 || War.SideOf(_match.UnitKinds[k]) == side) continue;
-                float d = Vector3.Distance(_match.UnitSpots[k], from);
-                if (d < best && d <= 8f + War.Radius[(int)War.TypeOf(_match.UnitKinds[k])]) { best = d; target = _match.UnitSpots[k]; }
-            }
-            var all = Redes.Player.PlayerRegistry.All;
-            for (int k = 0; target == null && k < all.Count; k++)
-                if (all[k] != null && all[k].Team != side && all[k].Health.IsAlive && Vector3.Distance(all[k].transform.position, from) < 8.6f) target = all[k].transform.position;
+            WarSight.Find(_match, UnitType.Tower, side, from, War.Reach[(int)UnitType.Tower], out int foe, out var hero);
+            Vector3? target = hero != null ? hero.transform.position : foe >= 0 ? _match.UnitSpots[foe] : (Vector3?)null;
             if (target == null) return;
             Vector3 start = from + Vector3.up * 3.4f, way = target.Value + Vector3.up * 0.8f - start;
             var beam = new MeshKit().Box(Vector3.zero, new Vector3(0.18f, 0.18f, 1f), Color.white).Build("Beam", transform, MeshKit.Glow(side == PlayerTeam.Blue ? Blue : Red)).transform;
