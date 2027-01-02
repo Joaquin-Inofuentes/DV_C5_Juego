@@ -56,7 +56,7 @@ namespace Redes.Photon
                 Objectives.Dropped(_match, bot);
                 bot.Movement.Place(fallen);
                 bot.Health.Vanish();
-                if (!MatchSetup.Zombies) bot.RespawnTimer = TickTimer.CreateFromSeconds(_match.Runner, MatchNetworkController.RespawnFor(bot));
+                if (!MatchSetup.Zombies) bot.RespawnTimer = TickTimer.CreateFromSeconds(_match.Runner, MatchOutcome.RespawnFor(bot));
                 down.RespawnTimer = default;
                 down.Reviving = 0f;
                 down.Movement.Place(there);

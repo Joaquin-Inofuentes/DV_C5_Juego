@@ -264,7 +264,7 @@ namespace Redes.Modes
             if (e.Trait == Trait.Pounce) { _o.Grabs.Grab(i, p); return; }
             _o.Floor.Hurt(p, _o._chapter != null ? e.Damage / 2 : e.Damage, way);
             Vector3 pushed = p.transform.position + way * 4f;
-            if (MapDirector.Instance != null) pushed = MapDirector.Instance.Inside(pushed);
+            if (MapDirector.Instance != null) pushed = MapDirector.Instance.Damage.Inside(pushed);
             if (p.Health.IsAlive && !Physics.CheckSphere(pushed + Vector3.up * 1.2f, 0.5f, ~0, QueryTriggerInteraction.Ignore)) p.Movement.Place(pushed);
             _o._stun[i] = _o._match.Elapsed + 1.2f;
         }

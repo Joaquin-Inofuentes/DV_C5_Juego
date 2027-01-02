@@ -146,8 +146,8 @@ namespace Redes.Modes
                         match.FlagSpots.Set(f, Bases[f]);
                         if (f == 0) match.ScoreRed++;
                         else match.ScoreBlue++;
-                        if (match.ScoreBlue >= MatchSetup.ScoreToWin) match.Finish(PlayerTeam.Blue, -1, false);
-                        else if (match.ScoreRed >= MatchSetup.ScoreToWin) match.Finish(PlayerTeam.Red, -1, false);
+                        if (match.ScoreBlue >= MatchSetup.ScoreToWin) match.Outcome.Finish(PlayerTeam.Blue, -1, false);
+                        else if (match.ScoreRed >= MatchSetup.ScoreToWin) match.Outcome.Finish(PlayerTeam.Red, -1, false);
                     }
                     continue;
                 }
@@ -179,7 +179,7 @@ namespace Redes.Modes
                 blocked |= p.Team == PlayerTeam.Red && d < BlockReach;
             }
             if (escorted && !blocked) match.LimoTravel += LimoSpeed * match.Runner.DeltaTime;
-            if (match.LimoTravel >= PathLength) match.Finish(PlayerTeam.Blue, -1, false);
+            if (match.LimoTravel >= PathLength) match.Outcome.Finish(PlayerTeam.Blue, -1, false);
         }
 
         public static void DamageLimo(int amount, int attackerSeat)
@@ -188,7 +188,7 @@ namespace Redes.Modes
             if (match == null || !match.Object.HasStateAuthority || match.Phase != MatchPhase.Playing) return;
             if (attackerSeat >= 0 && MatchSetup.TeamOf(attackerSeat) != PlayerTeam.Red) return;
             match.LimoHealth = Mathf.Max(0, match.LimoHealth - amount);
-            if (match.LimoHealth == 0) match.Finish(PlayerTeam.Red, -1, false);
+            if (match.LimoHealth == 0) match.Outcome.Finish(PlayerTeam.Red, -1, false);
         }
     }
 

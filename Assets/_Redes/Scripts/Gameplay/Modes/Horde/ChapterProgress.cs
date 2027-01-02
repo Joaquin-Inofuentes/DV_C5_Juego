@@ -111,7 +111,7 @@ namespace Redes.Modes
                 var team = PlayerRegistry.All;
                 for (int i = 0; i < team.Count; i++)
                     if (team[i] != null) Zombies.Carry[team[i].Seat] = (team[i].Coins + 40, team[i].Melee, team[i].Mines * 10 + team[i].Turrets, team[i].ModBits);
-                _o._match.Finish(PlayerTeam.Blue, -1, false);
+                _o._match.Outcome.Finish(PlayerTeam.Blue, -1, false);
                 return;
             }
 

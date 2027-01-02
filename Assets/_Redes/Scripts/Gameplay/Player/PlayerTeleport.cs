@@ -72,7 +72,7 @@ namespace Redes.Player
             Vector3 dest = toTarget.magnitude > _range ? origin + toTarget.normalized * _range : targetPoint;
 
             var map = Maps.MapDirector.Instance;
-            if (map != null) dest = map.Inside(dest);
+            if (map != null) dest = map.Damage.Inside(dest);
 
             // Changing LastTeleportDest triggers OnTeleportChangedRender on every client.
             LastTeleportOrigin = origin;

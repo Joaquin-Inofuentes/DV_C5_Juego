@@ -10,7 +10,7 @@ namespace Redes.Maps
         public int Index;
         public bool IsAlive { get; private set; } = true;
 
-        public void TakeDamage(int amount, int attackerSeat) => MapDirector.Instance?.Detonate(Index);
+        public void TakeDamage(int amount, int attackerSeat) => MapDirector.Instance?.Damage.Detonate(Index);
 
         public void Show(bool alive)
         {

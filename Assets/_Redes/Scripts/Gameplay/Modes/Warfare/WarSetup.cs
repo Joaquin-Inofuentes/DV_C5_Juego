@@ -93,13 +93,13 @@ namespace Redes.Modes
             if (_o._story.Goal == StoryGoal.Survive)
             {
                 _o._match.StoryLeft = Mathf.Max(0, Mathf.CeilToInt(_o._story.Hold - _o.Time_));
-                if (_o.Time_ >= _o._story.Hold) _o._match.Finish(PlayerTeam.Blue, -1, false);
+                if (_o.Time_ >= _o._story.Hold) _o._match.Outcome.Finish(PlayerTeam.Blue, -1, false);
             }
             else if (_o._story.Goal == StoryGoal.Capture)
             {
                 _holding = ControlPoints.Held(_o._match, PlayerTeam.Blue) >= War.ToWin ? _holding + _o._match.Runner.DeltaTime : 0f;
                 _o._match.StoryLeft = Mathf.Max(0, Mathf.CeilToInt(_o._story.Hold - _holding));
-                if (_holding >= _o._story.Hold) _o._match.Finish(PlayerTeam.Blue, -1, false);
+                if (_holding >= _o._story.Hold) _o._match.Outcome.Finish(PlayerTeam.Blue, -1, false);
             }
         }
     }

@@ -93,7 +93,7 @@ namespace Redes.Modes
         {
             Vector3 at = p.transform.position + p.transform.forward * 1.2f;
             at.y = 0f;
-            return MapDirector.Instance != null ? MapDirector.Instance.Inside(at) : at;
+            return MapDirector.Instance != null ? MapDirector.Instance.Damage.Inside(at) : at;
         }
 
         public static void Ping(MatchNetworkController match, Vector3 aim)

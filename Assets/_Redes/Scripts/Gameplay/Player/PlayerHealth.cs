@@ -111,7 +111,7 @@ namespace Redes.Player
             GameMessages.PlayerLost(Object.InputAuthority);
             _playerEventBus?.TriggerDied();
             _eventBus?.TriggerPlayerDied(Object.InputAuthority, PlayerRef.None);
-            Photon.MatchNetworkController.Instance?.SoldierDied(GetComponent<NetworkPlayer>(), attackerSeat);
+            Photon.MatchNetworkController.Instance?.Outcome.SoldierDied(GetComponent<NetworkPlayer>(), attackerSeat);
         }
 
         /// <summary>Host: vuelve a la pelea con la vida completa.</summary>

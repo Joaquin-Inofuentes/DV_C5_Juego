@@ -350,7 +350,7 @@ namespace Redes.Photon
                 Vector3 way = Quaternion.Euler(0f, turn * side, 0f) * wish;
                 if (Blocked(at, way, 2f)) continue;
                 var map = MapDirector.Instance;
-                if (map != null && map.IsHazard(at + way * 2.5f) && !map.IsHazard(at)) continue;
+                if (map != null && map.Damage.IsHazard(at + way * 2.5f) && !map.Damage.IsHazard(at)) continue;
                 return way;
             }
             return -wish;

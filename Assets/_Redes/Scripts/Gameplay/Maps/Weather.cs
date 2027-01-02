@@ -140,7 +140,7 @@ namespace Redes.Maps
                 if (time >= _nextWreck)
                 {
                     _nextWreck = time + 0.4f;
-                    MapDirector.Instance?.Wreck(eye, 1.8f);
+                    MapDirector.Instance?.Damage.Wreck(eye, 1.8f);
                     Modes.Zombies.Blast(eye, 1.8f, 8, -1);
                 }
             }

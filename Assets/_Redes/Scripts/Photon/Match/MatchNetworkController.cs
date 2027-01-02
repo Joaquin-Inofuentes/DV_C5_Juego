@@ -18,12 +18,14 @@ namespace Redes.Photon
     [RequireComponent(typeof(NetworkObject))]
     public class MatchNetworkController : NetworkBehaviour
     {
+        private MatchOutcome _matchOutcome;
+        internal MatchOutcome Outcome => _matchOutcome ?? (_matchOutcome = new MatchOutcome(this));
+
         private const float AutoReturnDelaySeconds = 1.5f;
         private const float RematchLoadingSeconds = 1.5f;
         private const float RematchStartSeconds = 0.5f;
         private const float SoundVolume = 0.6f;
         private const float SparkFeedbackRadius = 1.5f;
-        private const float RespawnSeconds = 3f;
         private const float SettleSeconds = 0.2f;
         private const int ObstacleLayer = 6;
 
@@ -42,9 +44,8 @@ namespace Redes.Photon
 
         [Networked] public int ReadyForRematchCount { get; set; }
         /// <summary>Cuenta para pasar sola a la siguiente partida, y si ya esta pasando.</summary>
-        [Networked] private TickTimer NextTimer { get; set; }
+        [Networked] internal TickTimer NextTimer { get; set; }
         [Networked] public NetworkBool Advancing { get; set; }
-        private const float NextSeconds = 15f;
         public float NextRemaining => Runner == null ? 0f : NextTimer.RemainingTime(Runner) ?? 0f;
         [Networked, OnChangedRender(nameof(OnPhaseReplicated))] public MatchPhase Phase { get; set; }
         [Networked] private TickTimer PhaseTimer { get; set; }
@@ -120,7 +121,7 @@ namespace Redes.Photon
         [Networked] public Vector3 RefugeSpot { get; set; }
         [Networked] public float RefugeLeft { get; set; }
         [Networked] public int Sides { get; set; }
-        private static int _nextSides;
+        internal static int _nextSides;
         private int _calls;
         public Zombies Horde => _zombies;
         private int _heard;
@@ -141,7 +142,6 @@ namespace Redes.Photon
         private bool _announcedInitial, _cinematicPlayed;
         private Zombies _zombies;
         private War _war;
-        private int _downs;
 
         /// <summary>Raised on every peer when the replicated phase changes.</summary>
         public event System.Action<MatchPhase> PhaseChanged;
@@ -278,12 +278,12 @@ namespace Redes.Photon
                     break;
 
                 case MatchPhase.Playing:
-                    if (SideGone()) FinishByForfeit();
-                    else if (PhaseTimer.Expired(Runner)) FinishByTimeUp();
+                    if (Outcome.SideGone()) Outcome.FinishByForfeit();
+                    else if (PhaseTimer.Expired(Runner)) Outcome.FinishByTimeUp();
                     else
                     {
                         Modes.DifficultyDirector.Tick(Elapsed);
-                        Maps.MapDirector.Instance?.HostTick(Runner.DeltaTime);
+                        Maps.MapDirector.Instance?.Damage.HostTick(Runner.DeltaTime);
                         Maps.Pickups.HostTick(this);
                         _rescue.TakeOverAllies();
                         if (MatchSetup.Zombies)
@@ -306,140 +306,15 @@ namespace Redes.Photon
         private PlayerSpawner _spawner;
         internal PlayerSpawner Spawner => _spawner != null ? _spawner : _spawner = FindAnyObjectByType<PlayerSpawner>();
 
-        /// <summary>Sin IA y en linea: si de un lado no queda nadie, no hay partida.</summary>
-        private bool SideGone()
-        {
-            if (SplitScreen.Enabled || MatchSetup.Bots || MatchSetup.Coop) return false;
-            var all = Redes.Player.PlayerRegistry.All;
-            if (MatchSetup.Active == Mode.Solo) return all.Count < 2;
-            bool blue = false, red = false;
-            for (int i = 0; i < all.Count; i++) { blue |= all[i].Team == PlayerTeam.Blue; red |= all[i].Team == PlayerTeam.Red; }
-            return !blue || !red;
-        }
 
-        /// <summary>Host: cayo un soldado (attackerSeat -1 = trampa del mapa, limusina o zombie).</summary>
-        public void SoldierDied(NetworkPlayer victim, int attackerSeat)
-        {
-            if (Object == null || !Object.IsValid || !Object.HasStateAuthority || Phase != MatchPhase.Playing) return;
 
-            NetworkPlayer attacker = Redes.Player.PlayerRegistry.BySeat(attackerSeat);
-            bool enemy = attacker != null && !NetworkPlayer.Allied(attacker, victim);
-            if (enemy) attacker.ScoreKill();
-            if (enemy) WarEconomy.Xp(attacker.Team, 8);
 
-            if (MatchSetup.Zombies)
-            {
-                if (victim.Infected > 0)
-                {
-                    victim.RespawnTimer = TickTimer.CreateFromSeconds(Runner, Versus.Respawn);
-                    if (attacker != null) attacker.Coins += 10;
-                    return;
-                }
-                _downs++;
-                victim.Downs = Mathf.Min(victim.Downs + 1, Survivor.MaxDowns);
-                victim.HeldBy = 0;
-                bool anyone = false;
-                var all = Redes.Player.PlayerRegistry.All;
-                for (int i = 0; i < all.Count; i++) anyone |= all[i] != null && all[i].Infected == 0 && all[i].Health.IsAlive;
-                if (!anyone) Finish(PlayerTeam.Red, -1, false);
-                return;
-            }
 
-            Objectives.Dropped(this, victim);
-            victim.RespawnTimer = TickTimer.CreateFromSeconds(Runner, RespawnFor(victim));
 
-            if (MatchSetup.Active == Mode.Teams)
-            {
-                if (victim.Team == PlayerTeam.Red) ScoreBlue++;
-                else ScoreRed++;
-                if (ScoreBlue >= MatchSetup.ScoreToWin) Finish(PlayerTeam.Blue, -1, false);
-                else if (ScoreRed >= MatchSetup.ScoreToWin) Finish(PlayerTeam.Red, -1, false);
-            }
-            else if (MatchSetup.Active == Mode.Solo && enemy && attacker.Kills >= MatchSetup.ScoreToWin) Finish(PlayerTeam.None, attacker.Seat, false);
-        }
 
-        internal static float RespawnFor(Redes.Player.NetworkPlayer soldier) =>
-            MatchSetup.Active == Mode.Rts && MatchSetup.RtsLevel > 0 && soldier.Seat >= Story.Allies ? Story.RivalRespawn : RespawnSeconds;
-
-        private void FinishByTimeUp()
-        {
-            switch (MatchSetup.Active)
-            {
-                case Mode.Escort: Finish(PlayerTeam.Red, -1, false); break;   // no llego a destino
-                case Mode.Survival:
-                case Mode.Versus: Finish(PlayerTeam.Blue, -1, false); break;
-                case Mode.Campaign: Finish(PlayerTeam.Red, -1, false); break;   // se acabo el tiempo
-                case Mode.Moba:
-                case Mode.Rts:
-                    // En la historia, quedarse sin tiempo es perder.
-                    if (MatchSetup.Active == Mode.Rts && Story.At(Level) != null) { Finish(PlayerTeam.Red, -1, false); break; }
-                    int blue = War.CoreHealth(this, PlayerTeam.Blue), red = War.CoreHealth(this, PlayerTeam.Red);
-                    // Con las bases parejas desempatan las torres en pie y despues el nivel.
-                    int left = blue * 1000 + War.Towers(this, PlayerTeam.Blue) * 10 + LevelBlue, right = red * 1000 + War.Towers(this, PlayerTeam.Red) * 10 + LevelRed;
-                    Finish(left > right ? PlayerTeam.Blue : PlayerTeam.Red, -1, left == right);
-                    break;
-                case Mode.Solo:
-                    var order = Redes.Player.PlayerRegistry.All.OrderByDescending(p => p.Kills).ToArray();
-                    bool tie = order.Length > 1 && order[0].Kills == order[1].Kills;
-                    Finish(PlayerTeam.None, order.Length > 0 ? order[0].Seat : -1, tie);
-                    break;
-                default:
-                    Finish(ScoreBlue > ScoreRed ? PlayerTeam.Blue : PlayerTeam.Red, -1, ScoreBlue == ScoreRed);
-                    break;
-            }
-        }
-
-        private void FinishByForfeit()
-        {
-            var survivor = Redes.Player.PlayerRegistry.All.FirstOrDefault(p => p != null);
-            Finish(survivor != null ? survivor.Team : PlayerTeam.None, survivor != null ? survivor.Seat : -1, false);
-        }
-
-        public void Finish(PlayerTeam winnerTeam, int winnerSeat, bool draw)
-        {
-            if (Phase != MatchPhase.Playing) return;
-            float played = Elapsed;
-            string report = MatchSetup.Active == Mode.Campaign ? CampaignReport(winnerTeam == PlayerTeam.Blue) : "";
-            EnterPhase(MatchPhase.Finished, 0f);
-
-            bool won = winnerTeam == PlayerTeam.Blue;
-            NextTimer = TickTimer.CreateFromSeconds(Runner, NextSeconds);
-            if (MatchSetup.Active == Mode.Versus)
-            {
-                _nextSides = 1 - Sides;
-                RedesLog.Warn(RedesLog.MATCH, $"[BAL] versus winner={(won ? "SURVIVORS" : "INFECTED")} t={played:0} size={MatchSetup.Size} survivors={Versus.Living}");
-            }
-            if (MatchSetup.Active == Mode.Campaign) RedesLog.Warn(RedesLog.MATCH, $"[BAL] campaign level={Level + 1} {(won ? "WON" : "LOST")} t={played:0}");
-            if (MatchSetup.Active == Mode.Campaign && won) {
-                MatchSetup.Level = (Level + 1) % MatchSetup.CampaignLevels;
-                PlayerPrefs.SetInt("campaign", MatchSetup.Level);
-                PlayerPrefs.Save();
-            }
-            StoryChapter story = MatchSetup.Active == Mode.Rts ? Story.At(Level) : null;
-            if (story != null) RedesLog.Warn(RedesLog.MATCH, $"[BAL] rts chapter={Level} {(won ? "WON" : "LOST")} t={played:0}");
-            if (story != null && won)
-            {
-                MatchSetup.RtsLevel = Mathf.Min(Level + 1, Story.Chapters);
-                PlayerPrefs.SetInt("rts", MatchSetup.RtsLevel);
-                PlayerPrefs.Save();
-            }
-            string detail = story != null ? $"CAPÍTULO {Level} · {story.Name}" + (won && Level == Story.Chapters ? " · TERMINÓ LA GUERRA" : "") : MatchSetup.Active == Mode.Versus ? (won ? "LOS SOBREVIVIENTES AGUANTARON" : "LOS INFECTADOS GANARON") : MatchSetup.Active == Mode.Survival ? $"OLEADA {Wave}" : MatchSetup.Active == Mode.Campaign ? report : MatchSetup.War ? $"BASES  AZUL {War.CoreHealth(this, PlayerTeam.Blue)}%  -  {War.CoreHealth(this, PlayerTeam.Red)}% ROJO" : MatchSetup.Active == Mode.Solo ? $"META: {MatchSetup.ScoreToWin} BAJAS" :
-                MatchSetup.Active == Mode.Escort ? (won ? "LLEGÓ LA LIMUSINA" : "FRENARON LA LIMUSINA") : $"AZUL {ScoreBlue}  -  {ScoreRed} ROJO";
-            RedesLog.Warn(RedesLog.MATCH, $"Announcing result: team={winnerTeam} seat={winnerSeat} draw={draw} {detail}");
-            RpcAnnounceResult(winnerTeam, winnerSeat, draw, Level, detail, played);
-        }
-
-        /// <summary>Nombre del capitulo, tiempo y estrellas segun cuantas veces cayo alguien del equipo.</summary>
-        private string CampaignReport(bool won)
-        {
-            string name = Modes.Campaign.At(Level).Name;
-            if (!won) return name;
-            int seconds = Mathf.RoundToInt(Elapsed), stars = _downs == 0 ? 3 : _downs <= 3 ? 2 : 1;
-            return $"{name} · {seconds} s · {new string('★', stars)}";
-        }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RpcAnnounceResult(PlayerTeam team, int seat, NetworkBool draw, int level, string detail, float played)
+        internal void RpcAnnounceResult(PlayerTeam team, int seat, NetworkBool draw, int level, string detail, float played)
         {
             Result = (team, seat, draw, level);
             bool Wins(int who) => team != PlayerTeam.None ? MatchSetup.TeamOf(who) == team : who == seat;
@@ -515,7 +390,7 @@ namespace Redes.Photon
 
         private static void EnterMatchView() => GameBus.Emit(new MatchEntered());
 
-        private void EnterPhase(MatchPhase next, float seconds)
+        internal void EnterPhase(MatchPhase next, float seconds)
         {
             Phase = next;
             PhaseTimer = seconds > 0f ? TickTimer.CreateFromSeconds(Runner, seconds) : default;

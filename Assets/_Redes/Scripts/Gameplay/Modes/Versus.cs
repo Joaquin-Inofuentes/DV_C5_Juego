@@ -117,7 +117,7 @@ namespace Redes.Modes
                     horde.Floor.AddPool(PoolKind.Acid, from, 3f);
                     horde.Summon(3 + MatchSetup.Size / 2);
                     p.Health.Vanish();
-                    MatchNetworkController.Instance.SoldierDied(p, -1);
+                    MatchNetworkController.Instance.Outcome.SoldierDied(p, -1);
                     break;
             }
         }
@@ -167,7 +167,7 @@ namespace Redes.Modes
                     {
                         near.Health.TakeHazard(Blow(22), p.Dash.normalized);
                         Vector3 pushed = near.transform.position + p.Dash.normalized * 4f;
-                        if (MapDirector.Instance != null) pushed = MapDirector.Instance.Inside(pushed);
+                        if (MapDirector.Instance != null) pushed = MapDirector.Instance.Damage.Inside(pushed);
                         if (near.Health.IsAlive && !Physics.CheckSphere(pushed + Vector3.up * 1.2f, 0.5f, ~0, QueryTriggerInteraction.Ignore)) near.Movement.Place(pushed);
                     }
                     p.DashTimer = default;

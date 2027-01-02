@@ -46,7 +46,7 @@ namespace Redes.Modes
             else _o._match.GoldRed += reward;
             UnitType fallen = War.TypeOf(kind);
             _o.Trade.Gain(by, (fallen == UnitType.Tower ? 15 : fallen == UnitType.Tank ? 4 : 1) + (shooter != null ? 1 : 0));
-            if (War.TypeOf(kind) == UnitType.Core) _o._match.Finish(by, -1, false);
+            if (War.TypeOf(kind) == UnitType.Core) _o._match.Outcome.Finish(by, -1, false);
             else _o.Specials.Fallen(index, fallen, War.SideOf(kind));
         }
 

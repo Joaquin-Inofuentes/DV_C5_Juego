@@ -146,7 +146,7 @@ namespace Redes.Modes
                 for (int k = 0; k < War.Slots; k++)
                     if (_o._match.UnitKinds[k] != 0 && War.SideOf(_o._match.UnitKinds[k]) == side && !War.IsStructure(War.TypeOf(_o._match.UnitKinds[k]))
                         && War.Flat(_o._match.UnitSpots[k] - at).sqrMagnitude < 36f) _stun[k] = _o.Time_ + 2.5f;
-            if (type == UnitType.General && _o._story != null && _o._story.Goal == StoryGoal.Boss) _o._match.Finish(PlayerTeam.Blue, -1, false);
+            if (type == UnitType.General && _o._story != null && _o._story.Goal == StoryGoal.Boss) _o._match.Outcome.Finish(PlayerTeam.Blue, -1, false);
         }
 
         private int Mines(PlayerTeam side) => _o.Count(side, UnitType.Mine);

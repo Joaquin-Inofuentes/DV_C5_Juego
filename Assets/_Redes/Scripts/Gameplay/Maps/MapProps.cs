@@ -152,7 +152,7 @@ namespace Redes.Maps
             if (!IsAlive) return;
             Health -= amount;
             if (Kind == Sort.Tower) MapDirector.Instance?.Zap(this);
-            if (Health <= 0) MapDirector.Instance?.BreakProp(Index);
+            if (Health <= 0) MapDirector.Instance?.Damage.BreakProp(Index);
         }
 
         public void Show(bool alive)

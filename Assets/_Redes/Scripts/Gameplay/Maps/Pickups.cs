@@ -236,7 +236,7 @@ namespace Redes.Maps
                 if (!Physics.Raycast(p + Vector3.up * 4f, Vector3.down, out RaycastHit ground, 6f, ~0, QueryTriggerInteraction.Ignore)) continue;
                 if (ground.point.y > a.y + 0.5f) continue;
                 p.y = ground.point.y;
-                if (MapDirector.Instance != null && MapDirector.Instance.IsHazard(p)) continue;
+                if (MapDirector.Instance != null && MapDirector.Instance.Damage.IsHazard(p)) continue;
                 if (Physics.CheckSphere(p + Vector3.up * 1.1f, 0.9f, ~0, QueryTriggerInteraction.Ignore)) continue;
                 if (farFrom.HasValue && (p - farFrom.Value).sqrMagnitude < 144f) continue;
 
