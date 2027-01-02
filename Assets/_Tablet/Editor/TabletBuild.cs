@@ -56,6 +56,11 @@ public static class TabletBuild
         var batching = typeof(PlayerSettings).GetMethod("SetBatchingForPlatform", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
         batching?.Invoke(null, new object[] { BuildTarget.WebGL, 0, 0 });   // sin batching de Unity: la ciudad la une CityMeshMerger
         PlayerSettings.SetManagedStrippingLevel(NamedBuildTargetWebGL, ManagedStrippingLevel.Low); // Fusion usa reflexion
+        // El codigo compilado mas chico: es lo que mas pesa en la descarga inicial.
+        var settings = Type.GetType("UnityEditor.WebGL.UserBuildSettings, UnityEditor.WebGL.Extensions");
+        var optimization = settings?.GetProperty("codeOptimization");
+        optimization?.SetValue(null, Enum.Parse(optimization.PropertyType, "DiskSizeLTO"));
+        Debug.Log($"[TABLET] codigo: {optimization?.GetValue(null)}");
         PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTargetWebGL, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
         PlayerSettings.SetScriptingDefineSymbols(NamedBuildTargetWebGL,
             string.Join(";", PlayerSettings.GetScriptingDefineSymbols(NamedBuildTargetWebGL).Split(';')
