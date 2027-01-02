@@ -18,7 +18,6 @@ namespace Redes.Modes
 
         private readonly float[] _heldFor = new float[Zombies.Slots];
 
-        /// <summary>Alguien lo agarro: queda fuera de combate hasta que lo suelten.</summary>
         /// <summary>Toques que hacen falta para sacarse un perro de encima.</summary>
         public const int MashNeeded = 8;
 

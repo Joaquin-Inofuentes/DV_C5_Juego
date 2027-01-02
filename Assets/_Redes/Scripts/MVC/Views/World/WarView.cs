@@ -102,13 +102,15 @@ namespace Redes.Views
         /// <summary>Un molde por tipo y bando: las copias comparten la malla (una oleada no crea doce mallas).</summary>
         private GameObject Clone(int kind)
         {
-            if (_models[kind] == null)
+            // El molde depende del tipo y del bando; la marca de "salio solo" (64) no cambia el aspecto.
+            int shape = kind & (_models.Length - 1);
+            if (_models[shape] == null)
             {
-                _models[kind] = Model(kind);
-                _models[kind].transform.SetParent(transform, false);
-                _models[kind].SetActive(false);
+                _models[shape] = Model(shape);
+                _models[shape].transform.SetParent(transform, false);
+                _models[shape].SetActive(false);
             }
-            var go = Instantiate(_models[kind]);
+            var go = Instantiate(_models[shape]);
             go.SetActive(true);
             return go;
         }

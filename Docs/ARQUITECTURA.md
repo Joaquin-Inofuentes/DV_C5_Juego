@@ -19,7 +19,7 @@
 | Geometría o animación de destruibles | `Gameplay/Props/` (ver `MODS.md`) |
 | Iconos de modo y de equipo | `_Tablet/Resources/ModeIcons/` |
 | Dibujos de cómo se juega | `_Tablet/Resources/HowTo/` y `WebGLTemplates/Tablet/howto_*.png` |
-| Efectos en el mapa | `MVC/Views/World/FxDirector.cs` |
+| Efectos en el mapa | `MVC/Views/World/Fx/` (soldados, horda, clima) |
 | Tabla de puntajes | `MVC/Views/Hud/ScoreboardView.cs` |
 | Números de dificultad, racha y puntaje | `Balance/` |
 
@@ -110,14 +110,20 @@ controladores. El modelo avisa por `GameBus` y quien escucha decide qué se ve. 
 | `MVC/Views/World/DownedView.cs` | Cómo se ve y suena un caído |
 | `MVC/Views/World/ActionFeedbackView.cs` | Respuesta a cada baja, compra y objeto usado |
 | `MVC/Views/Common/TabletPage.cs` | Puente de las vistas con la página |
+| `Gameplay/Modes/Horde/` | La horda: conducta, agarres, charcos y trampas, entradas entablables, aparición y avance del capítulo |
+| `Gameplay/Modes/Warfare/` | MOBA y RTS: arranque, oro, daño, marcha, trucos de cada tropa y a quién apunta cada una |
+| `Gameplay/Maps/MapBuilder.cs` | Arma la geometría de cada mapa |
+| `Gameplay/Maps/MapDamage.cs` | Lo que el mapa daña y se rompe |
+| `Photon/Match/MatchOutcome.cs` | Bajas, puntos, tiempo, abandono y quién gana |
+| `MVC/Views/World/Fx/` | Efectos de soldados, horda y clima |
+| `MVC/Views/World/Modes/` | Objetivos, infectados y lo que queda en el piso |
 
 ## Lo que todavía no cumple MVC / SOLID
-- `Zombies.cs` (unas 1100 líneas), `MapDirector.cs`, `War.cs` y `MatchNetworkController.cs` siguen grandes: mezclan
-  reglas, estado y red.
+- `Zombies.cs` y `MatchNetworkController.cs` rondan las 530 líneas: guardan el estado de red y coordinan a las demás.
+- Las clases repartidas leen y escriben el estado de su dueña (campos `internal`). Tienen una tarea cada una, pero no
+  están aisladas: no se pueden probar sin el juego.
 - `Gameplay/Maps/` y `Weather` construyen y animan geometría junto con reglas.
 - El cuerpo que dibuja la vista es el mismo objeto que lleva la caja de impacto (zombies, tropas, limusina).
-- `FxDirector` concentra casi todos los efectos y `ModeView` dibuja demasiadas cosas distintas.
-- `WarView.Shot` repite la elección de blanco de las torres.
 - Los catálogos son estáticos y los modos se eligen con `if` sobre `MatchSetup`: agregar un modo toca varios archivos.
 - El modelo todavía alcanza a la presentación de tres formas que el verificador no marca: `Gameplay` usa arte
   (`Art/`) para armar sus mallas, los rayos (`Bolts`) y `LightRig.Flash`.
