@@ -113,7 +113,7 @@ namespace Redes.Player
 
         private void SpawnProjectile(Maps.Weapon weapon, Quaternion aim, float angle)
         {
-            int damage = Modes.War.Boost(_self.Team, weapon.Damage * (IsBoosted ? 2 : 1));
+            int damage = Modes.WarEconomy.Boost(_self.Team, weapon.Damage * (IsBoosted ? 2 : 1));
             if (Modes.Mods.Has(_self, Modes.Mod.Hollow)) damage = damage * 5 / 4;
             damage = Mathf.RoundToInt(damage * _self.Power);
             int pierce = weapon.Pierce + (Modes.Mods.Has(_self, Modes.Mod.Pierce) ? 1 : 0);

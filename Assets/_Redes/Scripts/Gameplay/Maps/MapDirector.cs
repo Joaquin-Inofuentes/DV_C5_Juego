@@ -759,7 +759,7 @@ namespace Redes.Maps
             {
                 Vector3 car = _center + new Vector3(x - back * direction, 0f, 0f);
                 Modes.Zombies.Blast(car, 2f, TrainDamage, -1);
-                Modes.War.Crush(car, 2f, TrainDamage);
+                Modes.WarDamage.Crush(car, 2f, TrainDamage);
                 foreach (ExplosiveBarrel barrel in _barrels)
                     if (barrel.IsAlive && (barrel.transform.position - car).sqrMagnitude < 4f) Detonate(barrel.Index);
                 foreach (MapProp prop in _props)
@@ -811,7 +811,7 @@ namespace Redes.Maps
                 else p.Health.TakeHazard(damage, away.normalized);
             }
             Modes.Zombies.Blast(position, radius, damage, owner);
-            Modes.War.Blast(position, radius, damage, owner);
+            Modes.WarDamage.Blast(position, radius, damage, owner);
             if (Instance == null) return;
             foreach (ExplosiveBarrel barrel in Instance._barrels)
                 if (barrel.IsAlive && (barrel.transform.position - position).sqrMagnitude <= radius * radius) Instance.Detonate(barrel.Index);

@@ -325,7 +325,7 @@ namespace Redes.Photon
             NetworkPlayer attacker = Redes.Player.PlayerRegistry.BySeat(attackerSeat);
             bool enemy = attacker != null && !NetworkPlayer.Allied(attacker, victim);
             if (enemy) attacker.ScoreKill();
-            if (enemy) War.Xp(attacker.Team, 8);
+            if (enemy) WarEconomy.Xp(attacker.Team, 8);
 
             if (MatchSetup.Zombies)
             {

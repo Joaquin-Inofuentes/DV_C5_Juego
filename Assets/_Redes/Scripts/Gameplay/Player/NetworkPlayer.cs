@@ -332,11 +332,11 @@ namespace Redes.Player
                 var pressed = data.Buttons.GetPressed(_previousButtons);
                 _previousButtons = data.Buttons;
 
-                if (pressed.IsSet(InputButton.BuySoldier)) Modes.War.Command(this, InputButton.BuySoldier);
-                if (pressed.IsSet(InputButton.BuyTank)) Modes.War.Command(this, InputButton.BuyTank);
-                if (pressed.IsSet(InputButton.Order)) Modes.War.Command(this, InputButton.Order);
-                if (MatchSetup.War && pressed.IsSet(InputButton.More)) Modes.War.Command(this, InputButton.More);
-                if (MatchSetup.War && pressed.IsSet(InputButton.Ready)) Modes.War.Command(this, InputButton.Ready);
+                if (pressed.IsSet(InputButton.BuySoldier)) Modes.WarEconomy.Command(this, InputButton.BuySoldier);
+                if (pressed.IsSet(InputButton.BuyTank)) Modes.WarEconomy.Command(this, InputButton.BuyTank);
+                if (pressed.IsSet(InputButton.Order)) Modes.WarEconomy.Command(this, InputButton.Order);
+                if (MatchSetup.War && pressed.IsSet(InputButton.More)) Modes.WarEconomy.Command(this, InputButton.More);
+                if (MatchSetup.War && pressed.IsSet(InputButton.Ready)) Modes.WarEconomy.Command(this, InputButton.Ready);
                 // Caido se sigue mandando tropas, pero no se dispara ni se recarga.
                 if (!_health.IsAlive) return;
                 if (Maps.Weather.Carries(HeldBy))   // en el aire no se dispara: solo se forcejea

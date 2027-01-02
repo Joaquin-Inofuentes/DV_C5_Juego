@@ -308,7 +308,7 @@ namespace Redes.Photon
                 for (int i = 0; i < War.Slots; i++)
                 {
                     int kind = match.UnitKinds[i];
-                    if (kind == 0 || War.SideOf(kind) == self.Team || War.Shielded(match, i)) continue;
+                    if (kind == 0 || War.SideOf(kind) == self.Team || WarDamage.Shielded(match, i)) continue;
                     float d = (match.UnitSpots[i] - at).sqrMagnitude;
                     if (d < best) { best = d; target = match.UnitSpots[i]; }
                 }

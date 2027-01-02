@@ -248,7 +248,7 @@ namespace Redes.Views
                 for (int i = 0; i < Modes.War.Slots; i++)
                 {
                     int kind = match.UnitKinds[i];
-                    if (kind == 0 || Modes.War.SideOf(kind) == me.Team || Modes.War.Shielded(match, i)) continue;
+                    if (kind == 0 || Modes.War.SideOf(kind) == me.Team || Modes.WarDamage.Shielded(match, i)) continue;
                     float d = (match.UnitSpots[i] - me.transform.position).sqrMagnitude;
                     if (d < nearest) { nearest = d; enemy = match.UnitSpots[i]; }
                 }
