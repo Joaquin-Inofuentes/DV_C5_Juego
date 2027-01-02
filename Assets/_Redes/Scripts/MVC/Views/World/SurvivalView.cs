@@ -230,6 +230,7 @@ namespace Redes.Views
         private void Buttons(NetworkPlayer me)
         {
             string knife = "32:@knife|512:@teleport";
+            TouchSticks.Shopping = Inside(me);
             if (Inside(me))
             {
                 TouchSticks.Labels($"1:@medkit {Shop.Price(Good.Medkit)}|2:@turret {Shop.Price(Good.Turret)}|4:@mine {Shop.Price(Good.Mine)}|256:@check|{knife}");
@@ -243,6 +244,10 @@ namespace Redes.Views
             TouchSticks.Labels(spec + knife + "|64:@target" + (_match.Refuge ? "|256:@check" : ""));
         }
 
-        private void OnDestroy() => TouchSticks.Labels("");
+        private void OnDestroy()
+        {
+            TouchSticks.Shopping = false;
+            TouchSticks.Labels("");
+        }
     }
 }

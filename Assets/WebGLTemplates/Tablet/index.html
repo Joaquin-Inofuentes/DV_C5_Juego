@@ -96,6 +96,9 @@ button{transition:transform .08s}
 button.hit{animation:hit .28s ease-out}
 @keyframes hit{30%{transform:scale(.86);filter:brightness(1.7)}70%{transform:scale(1.08)}}
 #cmd button.hit{background:#e86a17}
+/* En PC los botones muestran su tecla. */
+body:not(.touch) #cmd button{width:54px;height:46px;position:relative;font-size:10px}
+body:not(.touch) #cmd button[data-key]::after{content:attr(data-key);position:absolute;left:-2px;top:-7px;background:#ffd23c;color:#14181f;border-radius:5px;padding:0 4px;font:800 10px sans-serif}
 #tip{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);max-width:86vw;background:rgba(16,21,31,.96);color:#fff;font:600 14px sans-serif;border:2px solid #f2801f;border-radius:10px;padding:8px 12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s;z-index:12}
 #tip.on{opacity:1}
 body.touch #tip{bottom:240px}
@@ -318,6 +321,13 @@ guard();
 addEventListener('popstate', function () { guard(); back(); });
 ['pointerdown', 'keydown'].forEach(function (e) { addEventListener(e, guard, true); });
 addEventListener('keydown', function (e) { if (e.key === 'Escape') back(); });
+// La tecla tambien hunde y hace sonar su boton.
+addEventListener('keydown', function (e) {
+  if (e.repeat || !e.key) return;
+  var b = document.querySelector('#cmd button[data-key="' + (e.key === ' ' ? 'ESP' : e.key.toUpperCase().replace(/"/g, '')) + '"]');
+  if (!b) return;
+  b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); clickSound();
+}, true);
 document.getElementById('back').onclick = back;
 document.getElementById('opts').onclick = function () { if (menu.classList.contains('open')) closeMenu(); else openMenu(); };
 // Silencio total (tambien lo usa el boton de la pantalla de inicio) y queda recordado.
@@ -409,6 +419,9 @@ function fill(spec) {
     var cut = item.indexOf(':'); if (cut < 0) return;
     var b = document.createElement('button');
     b.setAttribute('data-bit', item.slice(0, cut)); paint(b, item.slice(cut + 1));
+    var bit = +item.slice(0, cut), icon = b.getAttribute('aria-label');
+    var key = icon === 'shotgun' ? '3' : icon === 'medic' ? '4' : { 1: '1', 2: '2', 4: '3', 8: '1', 16: '2', 32: 'F', 64: 'G', 128: '3', 256: '5', 512: 'ESP' }[bit];
+    if (key) b.setAttribute('data-key', key);
     cmd.appendChild(b);
   });
 }

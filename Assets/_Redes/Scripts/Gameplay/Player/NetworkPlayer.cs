@@ -370,8 +370,10 @@ namespace Redes.Player
                 if (MatchSetup.Zombies && !Survive(data, pressed)) return;
                 if (Stunned) return;   // paralizado: ni dispara ni recarga
 
-                // La ametralladora dispara mientras se mantiene; las demas, por pulsacion.
-                if (pressed.IsSet(InputButton.Fire) || (_shooting.Weapon.Automatic && data.Buttons.IsSet(InputButton.Trigger)))
+                // Con mouse o teclado, mantener apretado sigue disparando cualquier arma (a su cadencia). La IA y el tactil,
+                // como antes: solo las automaticas.
+                bool holds = _shooting.Weapon.Automatic || (!IsBot && !data.Buttons.IsSet(InputButton.Touch));
+                if (pressed.IsSet(InputButton.Fire) || (holds && data.Buttons.IsSet(InputButton.Trigger)))
                 {
                     _shooting.Fire();
                 }

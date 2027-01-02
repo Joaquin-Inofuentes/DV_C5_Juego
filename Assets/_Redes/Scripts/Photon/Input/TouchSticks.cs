@@ -44,18 +44,24 @@ namespace Redes.Photon
         /// <summary>Los sticks solo existen mientras se juega: en menus taparian botones.</summary>
         public static void SetVisible(bool visible) => TabletShowSticks(!visible ? 0 : !SplitScreen.Split ? 1 : 2);
 
+        /// <summary>El soldado de este teclado esta parado en la tienda: 1, 2 y 3 compran en vez de usar.</summary>
+        public static bool Shopping;
+
         /// <summary>Botones de mando: los de la pagina o las teclas numericas.</summary>
         public static void Commands(ref NetworkInputData data)
         {
             int bits = TabletCommandBits();
-            data.Buttons.Set(InputButton.BuySoldier, (bits & 1) != 0 || Input.GetKey(KeyCode.Alpha1));
-            data.Buttons.Set(InputButton.BuyTank, (bits & 2) != 0 || Input.GetKey(KeyCode.Alpha2));
-            data.Buttons.Set(InputButton.Order, (bits & 4) != 0 || Input.GetKey(KeyCode.Alpha3));
-            data.Buttons.Set(InputButton.Use, (bits & 8) != 0 || Input.GetKey(KeyCode.E));
-            data.Buttons.Set(InputButton.Throw, (bits & 16) != 0 || Input.GetKey(KeyCode.Q));
+            // 1, 2 y 3 segun donde se este: compran en la tienda y en el RTS; contra la horda, fuera de la tienda, usan.
+            bool one = Input.GetKey(KeyCode.Alpha1), two = Input.GetKey(KeyCode.Alpha2), three = Input.GetKey(KeyCode.Alpha3), four = Input.GetKey(KeyCode.Alpha4);
+            bool uses = Core.MatchSetup.Zombies && !Shopping, war = Core.MatchSetup.War;
+            data.Buttons.Set(InputButton.BuySoldier, (bits & 1) != 0 || (one && !uses));
+            data.Buttons.Set(InputButton.BuyTank, (bits & 2) != 0 || (two && !uses));
+            data.Buttons.Set(InputButton.Order, (bits & 4) != 0 || (three && !uses && !war));
+            data.Buttons.Set(InputButton.Use, (bits & 8) != 0 || Input.GetKey(KeyCode.E) || (one && uses));
+            data.Buttons.Set(InputButton.Throw, (bits & 16) != 0 || Input.GetKey(KeyCode.Q) || (two && uses));
             data.Buttons.Set(InputButton.Shove, (bits & 32) != 0 || Input.GetKey(KeyCode.F) || Input.GetMouseButton(1) || EscapeTaps.Consume(0));
-            data.Buttons.Set(InputButton.More, (bits & 128) != 0 || Input.GetKey(KeyCode.Alpha4));
-            data.Buttons.Set(InputButton.Ready, (bits & 256) != 0 || Input.GetKey(KeyCode.Alpha5));
+            data.Buttons.Set(InputButton.More, (bits & 128) != 0 || four || (three && (war || uses)));
+            data.Buttons.Set(InputButton.Ready, (bits & 256) != 0 || Input.GetKey(KeyCode.Alpha5) || (four && war));
             // El teletransporte del teclado (Espacio) lo pone LocalInputReader: aqui solo se suma el boton tactil.
             if ((bits & 512) != 0) data.Buttons.Set(InputButton.Teleport, true);
             data.Buttons.Set(InputButton.Ping, (bits & 64) != 0 || Input.GetKey(KeyCode.G) || Input.GetMouseButton(2));

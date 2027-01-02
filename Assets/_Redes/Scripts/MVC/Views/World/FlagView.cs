@@ -90,9 +90,13 @@ namespace Redes.Views
                 _arrows[i].enabled = _arrowIcons[i].enabled = false;
             }
             _state = ChipRow.Make(_canvas.transform, "State", 40f, new Vector2(0.5f, 1f), new Vector2(0f, -8f));
-            _bannerPlate = Icons.Make(_canvas.transform, Icon.Coin, new Color(0f, 0f, 0f, 0.6f), 190f);
-            _banner = Icons.Make(_canvas.transform, Icon.Flag, Color.white, 130f);
-            _bannerPlate.rectTransform.anchoredPosition = _banner.rectTransform.anchoredPosition = new Vector2(0f, 130f);
+            _bannerPlate = Icons.Make(_canvas.transform, Icon.Coin, new Color(0f, 0f, 0f, 0.6f), 64f);
+            _banner = Icons.Make(_canvas.transform, Icon.Flag, Color.white, 44f);
+            foreach (RectTransform mark in new[] { _bannerPlate.rectTransform, _banner.rectTransform })
+            {
+                mark.anchorMin = mark.anchorMax = new Vector2(0.5f, 0f);   // abajo de todo y al centro: no tapa la pelea
+                mark.anchoredPosition = new Vector2(0f, 112f);
+            }
             _banner.enabled = _bannerPlate.enabled = false;
         }
 
@@ -211,12 +215,12 @@ namespace Redes.Views
             _banner.enabled = _bannerPlate.enabled = show;
             if (show)
             {
-                float pop = since < 0.18f ? Mathf.Lerp(2.4f, 1f, since / 0.18f) : 1f + 0.08f * Mathf.Sin(since * 14f);
+                float pop = since < 0.18f ? Mathf.Lerp(1.5f, 1f, since / 0.18f) : 1f + 0.06f * Mathf.Sin(since * 14f);
                 _banner.rectTransform.localScale = _bannerPlate.rectTransform.localScale = Vector3.one * pop;
             }
             float flash = Time.unscaledTime - _flashAt;
             _flash.enabled = flash < 0.5f;
-            if (_flash.enabled) { Color c = _flashColor; c.a = 0.35f * (1f - flash * 2f); _flash.color = c; }
+            if (_flash.enabled) { Color c = _flashColor; c.a = 0.18f * (1f - flash * 2f); _flash.color = c; }
         }
 
         private void Arrow(int i, Vector3 target, Color color, Icon icon, bool wanted)
