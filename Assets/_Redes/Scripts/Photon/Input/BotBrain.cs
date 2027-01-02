@@ -218,7 +218,7 @@ namespace Redes.Photon
                 case Redes.Modes.Goal.Code:
                     // El codigo lo resuelven las personas; la IA solo lo hace por la persona cuando se prueba con -auto.
                     if (self.IsBot) return false;
-                    goal = match.MissionSpots[Zombies.CodeColor(match.PuzzleSeed, match.PuzzleStep)];
+                    goal = match.MissionSpots[ChapterMechanics.CodeColor(match.PuzzleSeed, match.PuzzleStep)];
                     near = 0.6f;
                     return goal != Vector3.zero;
                 case Redes.Modes.Goal.Plates:

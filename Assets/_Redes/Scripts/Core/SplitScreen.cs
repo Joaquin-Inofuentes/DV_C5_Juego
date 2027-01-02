@@ -21,7 +21,10 @@ namespace Redes.Core
         /// Los jugadores se sientan enfrentados. Grados (antihorario) que hay que girar lo de cada uno para que lo vea derecho:
         /// La pantalla se parte en izquierda y derecha: J1 se sienta en el lateral izquierdo y J2 en el derecho.
         /// </summary>
-        public static float Facing(int slot) => !Redes.Photon.TouchSticks.Active ? 0f :   // frente a un monitor no hay nadie enfrente
+        /// <summary>La pone quien lee los controles: Core no sabe de pantallas tactiles.</summary>
+        public static System.Func<bool> Touch = () => false;
+
+        public static float Facing(int slot) => !Touch() ? 0f :   // frente a un monitor no hay nadie enfrente
             (slot == 0 ? -90f : 90f);
 
         /// <summary>0 = jugador 1, 1 = jugador 2.</summary>

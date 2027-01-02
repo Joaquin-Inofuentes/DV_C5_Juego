@@ -60,8 +60,8 @@ namespace Redes.Art
                 rig._beams = new Transform[2];
                 for (int i = 0; i < 2; i++)
                 {
-                    var disc = new Redes.Maps.MeshKit().Cylinder(Vector3.zero, 0.55f, 0.3f, Color.white, 12).Build("Searchlight", host.transform,
-                        Redes.Maps.MeshKit.Glow(i == 0 ? new Color(1f, 0.93f, 0.7f) : new Color(0.7f, 0.88f, 1f)));
+                    var disc = new MeshKit().Cylinder(Vector3.zero, 0.55f, 0.3f, Color.white, 12).Build("Searchlight", host.transform,
+                        MeshKit.Glow(i == 0 ? new Color(1f, 0.93f, 0.7f) : new Color(0.7f, 0.88f, 1f)));
                     rig._beams[i] = disc.transform;
                 }
             }

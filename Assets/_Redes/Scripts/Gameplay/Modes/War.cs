@@ -38,8 +38,9 @@ namespace Redes.Modes
         private const float LaneZ = 7f, CoreX = 19.5f;
 
         private static War _instance;
+        private readonly ControlPoints _points;
         private readonly MatchNetworkController _match;
-        private readonly float[] _nextHit = new float[Slots], _capture = new float[Points];
+        private readonly float[] _nextHit = new float[Slots];
         private readonly int[] _lane = new int[Slots];
         private float _nextWave, _nextIncome, _nextBuy, _nextRegen;
         private int _xpBlue, _xpRed;
@@ -54,6 +55,7 @@ namespace Redes.Modes
 
         public War(MatchNetworkController match)
         {
+            _points = new ControlPoints(match);
             _match = match;
             _instance = this;
         }
@@ -224,7 +226,7 @@ namespace Redes.Modes
             }
             else if (_story.Goal == StoryGoal.Capture)
             {
-                _holding = Held(_match, PlayerTeam.Blue) >= ToWin ? _holding + _match.Runner.DeltaTime : 0f;
+                _holding = ControlPoints.Held(_match, PlayerTeam.Blue) >= ToWin ? _holding + _match.Runner.DeltaTime : 0f;
                 _match.StoryLeft = Mathf.Max(0, Mathf.CeilToInt(_story.Hold - _holding));
                 if (_holding >= _story.Hold) _match.Finish(PlayerTeam.Blue, -1, false);
             }
@@ -247,7 +249,7 @@ namespace Redes.Modes
             if (Time_ >= _nextReport)
             {
                 _nextReport += 30f;
-                RedesLog.Warn(RedesLog.MATCH, $"[BAL] {MatchSetup.Active} t={Time_:0}s base={CoreHealth(_match, PlayerTeam.Blue)}/{CoreHealth(_match, PlayerTeam.Red)} towers={Towers(_match, PlayerTeam.Blue)}/{Towers(_match, PlayerTeam.Red)} level={_match.LevelBlue}/{_match.LevelRed} army={Army(PlayerTeam.Blue)}/{Army(PlayerTeam.Red)} gold={_match.GoldBlue}/{_match.GoldRed} points={Held(_match, PlayerTeam.Blue)}/{Held(_match, PlayerTeam.Red)}");
+                RedesLog.Warn(RedesLog.MATCH, $"[BAL] {MatchSetup.Active} t={Time_:0}s base={CoreHealth(_match, PlayerTeam.Blue)}/{CoreHealth(_match, PlayerTeam.Red)} towers={Towers(_match, PlayerTeam.Blue)}/{Towers(_match, PlayerTeam.Red)} level={_match.LevelBlue}/{_match.LevelRed} army={Army(PlayerTeam.Blue)}/{Army(PlayerTeam.Red)} gold={_match.GoldBlue}/{_match.GoldRed} points={ControlPoints.Held(_match, PlayerTeam.Blue)}/{ControlPoints.Held(_match, PlayerTeam.Red)}");
             }
         }
 
@@ -298,21 +300,14 @@ namespace Redes.Modes
         private void Economy()
         {
             float dt = _match.Runner.DeltaTime;
-            for (int p = 0; p < Points; p++)
-            {
-                Vector3 spot = At(PointSpots[p].x, PointSpots[p].y);
-                int blue = Around(spot, PlayerTeam.Blue), red = Around(spot, PlayerTeam.Red);
-                if (blue > 0 && red == 0) _capture[p] = Mathf.Min(100f, _capture[p] + 14f * dt);
-                else if (red > 0 && blue == 0) _capture[p] = Mathf.Max(-100f, _capture[p] - 14f * dt);
-                _match.PointHold.Set(p, Mathf.RoundToInt(_capture[p]));
-            }
+            _points.Tick(dt);
             if (Time_ >= _nextIncome)
             {
                 _nextIncome = Time_ + IncomeEvery;
-                _match.GoldBlue += Mathf.RoundToInt((6 + 2 * Held(_match, PlayerTeam.Blue)) * DifficultyDirector.BotSkill(PlayerTeam.Blue));
+                _match.GoldBlue += Mathf.RoundToInt((6 + 2 * ControlPoints.Held(_match, PlayerTeam.Blue)) * DifficultyDirector.BotSkill(PlayerTeam.Blue));
                 // En la historia llegan refuerzos cuando el ejercito propio quedo diezmado.
                 if (_story != null && Army(PlayerTeam.Blue) < 4) _match.GoldBlue += 8;
-                _match.GoldRed += Mathf.RoundToInt((6 + 2 * Held(_match, PlayerTeam.Red)) * DifficultyDirector.BotSkill(PlayerTeam.Red));
+                _match.GoldRed += Mathf.RoundToInt((6 + 2 * ControlPoints.Held(_match, PlayerTeam.Red)) * DifficultyDirector.BotSkill(PlayerTeam.Red));
             }
             if (Time_ < _nextBuy) return;
             _nextBuy = Time_ + 3f;
@@ -340,27 +335,6 @@ namespace Redes.Modes
             // Con tropa suficiente la IA ahorra para un blindado.
             else if (gold >= SoldierCost && (gold > TankCost || Army(team) < 6))
                 Buy(team, Count(team, UnitType.Medic) == 0 && Army(team) >= 4 ? UnitType.Medic : Random.value < 0.3f ? UnitType.Shotgunner : UnitType.Soldier, true);
-        }
-
-        public static int Held(MatchNetworkController match, PlayerTeam team)
-        {
-            int n = 0;
-            for (int p = 0; p < Points; p++) if (match.PointHold[p] == (team == PlayerTeam.Blue ? 100 : -100)) n++;
-            return n;
-        }
-
-        private int Around(Vector3 spot, PlayerTeam team)
-        {
-            int n = 0;
-            for (int i = 0; i < Slots; i++)
-            {
-                int kind = _match.UnitKinds[i];
-                if (kind != 0 && SideOf(kind) == team && Flat(_match.UnitSpots[i] - spot).magnitude < 3.5f) n++;
-            }
-            var all = PlayerRegistry.All;
-            for (int i = 0; i < all.Count; i++)
-                if (all[i] != null && all[i].Team == team && all[i].Health.IsAlive && Flat(all[i].transform.position - spot).magnitude < 3.5f) n++;
-            return n;
         }
 
         private void Buy(PlayerTeam team, UnitType type, bool alone = false)
@@ -644,8 +618,8 @@ namespace Redes.Modes
                 if (story.Goal == StoryGoal.Survive) return CorePlace(team);
                 if (story.Goal == StoryGoal.Boss)
                     for (int i = 0; i < Slots; i++) if (match.UnitKinds[i] == Kind(UnitType.General, Other(team))) return match.UnitSpots[i];
-                if (story.Goal == StoryGoal.Destroy && Held(match, team) >= 1) return Towers(match, Other(team)) > 0 ? At(14f, 0f) : best;
-                if (story.Goal == StoryGoal.Capture && Held(match, team) >= ToWin) return At(0f, 0f);
+                if (story.Goal == StoryGoal.Destroy && ControlPoints.Held(match, team) >= 1) return Towers(match, Other(team)) > 0 ? At(14f, 0f) : best;
+                if (story.Goal == StoryGoal.Capture && ControlPoints.Held(match, team) >= ToWin) return At(0f, 0f);
             }
             if (Moba)
             {
@@ -660,7 +634,7 @@ namespace Redes.Modes
                 }
                 return best;
             }
-            if (Held(match, team) >= ToWin) return Towers(match, Other(team)) > 0 ? At(-Sign(team) * 14f, 0f) : best;
+            if (ControlPoints.Held(match, team) >= ToWin) return Towers(match, Other(team)) > 0 ? At(-Sign(team) * 14f, 0f) : best;
             float near = float.MaxValue;
             for (int p = 0; p < Points; p++)
             {

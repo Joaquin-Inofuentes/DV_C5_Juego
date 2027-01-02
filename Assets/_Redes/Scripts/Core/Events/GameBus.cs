@@ -11,19 +11,33 @@ namespace Redes.Core
     {
         private static class Channel<T>
         {
-            public static Action<T> Handlers;
+            public static Action<T>[] Handlers = Array.Empty<Action<T>>();
         }
 
-        public static void On<T>(Action<T> handler) => Channel<T>.Handlers += handler;
+        public static void On<T>(Action<T> handler)
+        {
+            var old = Channel<T>.Handlers;
+            var next = new Action<T>[old.Length + 1];
+            old.CopyTo(next, 0);
+            next[old.Length] = handler;
+            Channel<T>.Handlers = next;
+        }
 
-        public static void Off<T>(Action<T> handler) => Channel<T>.Handlers -= handler;
+        public static void Off<T>(Action<T> handler)
+        {
+            var old = Channel<T>.Handlers;
+            int at = Array.LastIndexOf(old, handler);
+            if (at < 0) return;
+            var next = new Action<T>[old.Length - 1];
+            Array.Copy(old, next, at);
+            Array.Copy(old, at + 1, next, at, old.Length - at - 1);
+            Channel<T>.Handlers = next;
+        }
 
         public static void Emit<T>(T message)
         {
-            var handlers = Channel<T>.Handlers;
-            if (handlers == null) return;
-            // Con un solo oyente no hace falta copiar la lista (se publica en cada cuadro).
-            foreach (Action<T> handler in handlers.GetInvocationList())
+            // La lista no se modifica en el lugar: si alguien se suscribe durante el aviso, entra en el siguiente.
+            foreach (Action<T> handler in Channel<T>.Handlers)
             {
                 try { handler(message); }
                 catch (Exception e) { Debug.LogException(e); }

@@ -5,10 +5,8 @@ using Fusion;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Redes.Combat;
-using Redes.Controllers;
 using Redes.Core;
 using Redes.Modes;
-using Redes.Views;
 using NetworkPlayer = Redes.Player.NetworkPlayer;
 
 namespace Redes.Photon
@@ -29,13 +27,18 @@ namespace Redes.Photon
         private const float SettleSeconds = 0.2f;
         private const int ObstacleLayer = 6;
 
-        [SerializeField] private MatchController _matchController;
         [SerializeField] private GameEventBus _eventBus;
         [SerializeField] private AudioClip _winSound;
         [SerializeField] private AudioClip _loseSound;
 
 
         public static MatchNetworkController Instance { get; private set; }
+
+        private static readonly Collider[] Near = new Collider[16];
+        private RescueRules _rescue;
+
+        /// <summary>Devuelve a la pelea a un soldado, desde su punto de aparicion.</summary>
+        public void Revive(NetworkPlayer soldier) => _rescue.Revive(soldier);
 
         [Networked] public int ReadyForRematchCount { get; set; }
         /// <summary>Cuenta para pasar sola a la siguiente partida, y si ya esta pasando.</summary>
@@ -213,6 +216,7 @@ namespace Redes.Photon
             Maps.Pickups.Reset();
             _zombies = new Zombies(this);
             _war = new War(this);
+            _rescue = new RescueRules(this);
             ApplyPhase();
 
 
@@ -220,7 +224,7 @@ namespace Redes.Photon
             {
                 _cinematicPlayed = true;
                 EnterMatchView();
-                CinematicView.Play(Story.At(Level).Intro, Maps.MapDefs.Center(Maps.MapDefs.Active));
+                GameBus.Emit(new CinematicRequested(Story.At(Level).Intro, Maps.MapDefs.Center(Maps.MapDefs.Active)));
             }
             else if (MatchSetup.Active == Mode.Campaign)
             {
@@ -230,7 +234,7 @@ namespace Redes.Photon
                 var scene = new System.Collections.Generic.List<Modes.Line>();
                 if (Level > 0) scene.AddRange(Campaign.Outro(Level - 1));
                 scene.AddRange(Campaign.Intro(Level));
-                CinematicView.Play(scene.ToArray(), Maps.MapDefs.Center(Maps.MapDefs.Active));
+                GameBus.Emit(new CinematicRequested(scene.ToArray(), Maps.MapDefs.Center(Maps.MapDefs.Active)));
             }
         }
 
@@ -256,7 +260,7 @@ namespace Redes.Photon
             {
                 case MatchPhase.WaitingForPlayers:
                     bool ready = SplitScreen.Enabled ? Redes.Player.PlayerRegistry.All.Count > 0 : StartRequested || Humans >= MatchSetup.MaxSize(MatchSetup.Active);
-                    if (!ready || CinematicView.Busy) { _readySince = -1f; break; }
+                    if (!ready || StoryScene.Busy()) { _readySince = -1f; break; }
                     if (_readySince < 0f)
                     {
                         _readySince = Time.time;
@@ -281,16 +285,16 @@ namespace Redes.Photon
                         Modes.DifficultyDirector.Tick(Elapsed);
                         Maps.MapDirector.Instance?.HostTick(Runner.DeltaTime);
                         Maps.Pickups.HostTick(this);
-                        TakeOverAllies();
+                        _rescue.TakeOverAllies();
                         if (MatchSetup.Zombies)
                         {
-                            ReviveDowned();
+                            _rescue.ReviveDowned();
                             _zombies.HostTick();
                             if (MatchSetup.Active == Mode.Versus) Versus.HostTick(this, _zombies);
                         }
                         else
                         {
-                            ReviveFallen();
+                            _rescue.ReviveFallen();
                             if (MatchSetup.War) _war.HostTick();
                             else Objectives.HostTick(this);
                         }
@@ -300,94 +304,7 @@ namespace Redes.Photon
         }
 
         private PlayerSpawner _spawner;
-        private PlayerSpawner Spawner => _spawner != null ? _spawner : _spawner = FindAnyObjectByType<PlayerSpawner>();
-
-        private void ReviveFallen()
-        {
-            var all = Redes.Player.PlayerRegistry.All;
-            for (int i = 0; i < all.Count; i++)
-                if (all[i] != null && !all[i].Health.IsAlive && all[i].RespawnTimer.Expired(Runner)) Revive(all[i]);
-        }
-
-        private const float TakeOverSeconds = 0.15f;   // al instante: solo lo justo para ver la caida
-        private readonly float[] _fallenFor = new float[MatchSetup.MaxSoldiers];
-
-        /// <summary>
-        /// Una persona caida sigue jugando en el companero manejado por la IA mas cercano: ocupa su lugar y su vida,
-        /// y el que queda tirado es el de la IA.
-        /// </summary>
-        private void TakeOverAllies()
-        {
-            var all = Redes.Player.PlayerRegistry.All;
-            for (int i = 0; i < all.Count; i++)
-            {
-                NetworkPlayer down = all[i];
-                if (down == null || down.IsBot || down.Infected > 0) continue;
-                if (down.Health.IsAlive) { _fallenFor[down.Seat] = 0f; continue; }
-                _fallenFor[down.Seat] += Runner.DeltaTime;
-                if (_fallenFor[down.Seat] < TakeOverSeconds) continue;
-
-                // Solo un bot vivo (nunca otra persona). En SOLOS no hay aliados: sirve cualquier bot.
-                NetworkPlayer bot = null;
-                float best = float.MaxValue;
-                for (int k = 0; k < all.Count; k++)
-                {
-                    if (all[k] == null || !all[k].IsBot || all[k].Infected > 0 || !all[k].Health.IsAlive) continue;
-                    if (MatchSetup.Active != Mode.Solo && !NetworkPlayer.Allied(all[k], down)) continue;
-                    float d = (all[k].transform.position - down.transform.position).sqrMagnitude;
-                    if (d < best) { best = d; bot = all[k]; }
-                }
-                if (bot == null) continue;   // sin IA viva: sigue la regla normal del modo
-
-                Vector3 fallen = down.transform.position, there = bot.transform.position;
-                int health = bot.Health.CurrentHealth;
-                Objectives.Dropped(this, bot);
-                bot.Movement.Place(fallen);
-                bot.Health.Vanish();
-                if (!MatchSetup.Zombies) bot.RespawnTimer = TickTimer.CreateFromSeconds(Runner, RespawnFor(bot));
-                down.RespawnTimer = default;
-                down.Reviving = 0f;
-                down.Movement.Place(there);
-                down.Health.ReviveWith(health);
-                RedesLog.Warn(RedesLog.MATCH, $"Soldier {down.Seat} took over AI soldier {bot.Seat} with {health} health");
-                _fallenFor[down.Seat] = 0f;
-            }
-        }
-
-        private const float ReviveRadius = 2.8f, ReviveSeconds = 2.5f;
-
-        /// <summary>Cooperativo: un caido se levanta donde quedo si un companero se le queda al lado.</summary>
-        private void ReviveDowned()
-        {
-            var all = Redes.Player.PlayerRegistry.All;
-            for (int i = 0; i < all.Count; i++)
-            {
-                NetworkPlayer down = all[i];
-                if (down == null || down.Infected > 0) continue;
-                if (down.Health.IsAlive) { down.Reviving = 0f; continue; }
-                bool helped = false;
-                for (int k = 0; k < all.Count; k++)
-                {
-                    if (all[k] == null || all[k].Infected > 0 || !all[k].Health.IsAlive) continue;
-                    Vector3 to = all[k].transform.position - down.transform.position;
-                    to.y = 0f;
-                    if (to.magnitude >= ReviveRadius) continue;
-                    helped = true;
-                }
-                down.Reviving = Mathf.Clamp01(down.Reviving + Runner.DeltaTime / ReviveSeconds * (helped ? 1f : -0.5f));
-                if (down.Reviving < 1f) continue;
-                down.Reviving = 0f;
-                down.Health.Revive(0.5f);
-            }
-        }
-
-        public void Revive(NetworkPlayer soldier)
-        {
-            if (Spawner == null) return;
-            soldier.RespawnTimer = default;
-            soldier.Movement.Place(Spawner.SpawnPoint(soldier.Seat));
-            soldier.Health.Revive();
-        }
+        internal PlayerSpawner Spawner => _spawner != null ? _spawner : _spawner = FindAnyObjectByType<PlayerSpawner>();
 
         /// <summary>Sin IA y en linea: si de un lado no queda nadie, no hay partida.</summary>
         private bool SideGone()
@@ -441,7 +358,7 @@ namespace Redes.Photon
             else if (MatchSetup.Active == Mode.Solo && enemy && attacker.Kills >= MatchSetup.ScoreToWin) Finish(PlayerTeam.None, attacker.Seat, false);
         }
 
-        private static float RespawnFor(Redes.Player.NetworkPlayer soldier) =>
+        internal static float RespawnFor(Redes.Player.NetworkPlayer soldier) =>
             MatchSetup.Active == Mode.Rts && MatchSetup.RtsLevel > 0 && soldier.Seat >= Story.Allies ? Story.RivalRespawn : RespawnSeconds;
 
         private void FinishByTimeUp()
@@ -540,17 +457,8 @@ namespace Redes.Photon
                 return mine ? "¡GANASTE!" : "PERDISTE";
             }
 
-            var view = ResolveMatchController();
-            string first = Title(Wins(0)), second = Title(Wins(1)), single = Title(good);
-            MatchResult result = draw ? MatchResult.Draw : good ? MatchResult.Win : MatchResult.Lose;
-            void Show()
-            {
-                if (SplitScreen.Split) view?.NotifySplitResult(first, second, detail);
-                else view?.NotifyResult(result, single, detail);
-            }
-
-            // Primero el cierre en camara lenta con fiesta o sangre; despues los puntajes.
-            Redes.Views.FinishFx.Play(draw || good || SplitScreen.Split, Show);
+            GameBus.Emit(new ResultReady(Title(Wins(0)), Title(Wins(1)), Title(good), detail,
+                draw ? MatchResult.Draw : good ? MatchResult.Win : MatchResult.Lose, draw || good || SplitScreen.Split));
         }
 
         private static readonly bool Audit = RedesLog.HasArgument("-verbose");
@@ -574,12 +482,12 @@ namespace Redes.Photon
             {
                 _heard = Beat;
                 if (MatchSetup.Active == Mode.Campaign && Beat > 0 && Beat <= Campaign.At(Level).Beats.Length)
-                    RadioView.Say(Campaign.At(Level).Beats[Beat - 1].Line);
+                    GameBus.Emit(new RadioRequested(Campaign.At(Level).Beats[Beat - 1].Line));
                 if (CallCount != _calls)
                 {
                     bool fresh = CallCount > _calls;
                     _calls = CallCount;
-                    if (fresh && MatchSetup.Zombies && CallId > 0 && CallId < Zombies.Calls.Length) RadioView.Say(Zombies.Calls[CallId]);
+                    if (fresh && MatchSetup.Zombies && CallId > 0 && CallId < Zombies.Calls.Length) GameBus.Emit(new RadioRequested(Zombies.Calls[CallId]));
                 }
             }
             if (Phase != _appliedPhase) ApplyPhase();
@@ -600,12 +508,12 @@ namespace Redes.Photon
             PhaseChanged?.Invoke(Phase);
             if (Phase == MatchPhase.Countdown || Phase == MatchPhase.Playing)
             {
-                if (_cinematicPlayed) CinematicView.Stop();
+                if (_cinematicPlayed) GameBus.Emit(new CinematicStopRequested());
                 EnterMatchView();
             }
         }
 
-        private void EnterMatchView() => FindAnyObjectByType<GameFlowController>()?.EnterMatch();
+        private static void EnterMatchView() => GameBus.Emit(new MatchEntered());
 
         private void EnterPhase(MatchPhase next, float seconds)
         {
@@ -624,15 +532,13 @@ namespace Redes.Photon
         [Rpc(RpcSources.All, RpcTargets.All)]
         public void RpcPlaySparkVfx(Vector3 position, Vector3 normal)
         {
-            if (VFXManager.Instance != null)
-            {
-                Quaternion rotation = normal != Vector3.zero ? Quaternion.LookRotation(normal) : Quaternion.identity;
-                VFXManager.Instance.PlaySpark(position, rotation);
-            }
+            GameBus.Emit(new FxRequested(FxKind.Spark, position, way: normal));
             Redes.Art.Wobble.HitAround(position, 1.5f);   // lo que recibe el tiro rebota
 
-            foreach (Collider hit in Physics.OverlapSphere(position, SparkFeedbackRadius))
+            int near = Physics.OverlapSphereNonAlloc(position, SparkFeedbackRadius, Near);
+            for (int n = 0; n < near; n++)
             {
+                Collider hit = Near[n];
                 if (hit.gameObject.layer != ObstacleLayer && !hit.CompareTag("Obstacle") && hit.GetComponentInParent<IDamageable>() == null) continue;
 
                 hit.GetComponentInParent<ObstacleHitFeedback>()?.DoBounce();
@@ -689,7 +595,7 @@ namespace Redes.Photon
         private void RpcBroadcastOpponentReady(PlayerRef readyPlayer)
         {
             if (Runner.LocalPlayer == readyPlayer || (readyPlayer.IsNone && Object.HasStateAuthority)) return;
-            ResolveMatchController()?.UpdateRematchStatus("¿Revancha? Pulsa Reintentar");
+            GameBus.Emit(new RematchStatusChanged("¿Revancha? Pulsa Reintentar"));
         }
 
         public void NotifyReturnToLobby()
@@ -704,7 +610,7 @@ namespace Redes.Photon
             // Solo si se va el anfitrion se acaba la sala para todos.
             if (Object.HasStateAuthority || Runner.LocalPlayer == info.Source || (!info.Source.IsNone && info.Source != HostRef)) return;
 
-            ResolveMatchController()?.UpdateRematchStatus("El anfitrión se fue");
+            GameBus.Emit(new RematchStatusChanged("El anfitrión se fue"));
             StartCoroutine(ReturnToLobbyAfterDelay());
         }
 
@@ -713,7 +619,7 @@ namespace Redes.Photon
         private IEnumerator ReturnToLobbyAfterDelay()
         {
             yield return new WaitForSeconds(AutoReturnDelaySeconds);
-            FindAnyObjectByType<GameFlowController>()?.TriggerReturnToLobby();
+            GameBus.Emit(new ReturnToLobbyRequested());
         }
 
         private IEnumerator RematchSequence()
@@ -733,19 +639,13 @@ namespace Redes.Photon
         }
 
         [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
-        private void RpcBroadcastRematchStatus(string text) => ResolveMatchController()?.UpdateRematchStatus(text);
-
-        private MatchController ResolveMatchController()
-        {
-            if (_matchController == null) _matchController = FindAnyObjectByType<MatchController>();
-            return _matchController;
-        }
+        private void RpcBroadcastRematchStatus(string text) => GameBus.Emit(new RematchStatusChanged(text));
 
         private void PlayResultSound(AudioClip clip)
         {
             if (clip == null || Camera.main == null) return;
             Redes.Core.GameBus.Emit(new Redes.Core.SoundRequested(clip, SoundVolume, 0f, true));
-            Views.MusicView.Duck(4f);
+            GameBus.Emit(new MusicDuckRequested(4f));
         }
     }
 }

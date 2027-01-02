@@ -25,7 +25,10 @@ namespace Redes.Core
         public static int Level = Arg("-nivel", UnityEngine.PlayerPrefs.GetInt("campaign", 0));
 
         /// <summary>Capitulo del RTS (0: escaramuza).</summary>
-        public static int RtsLevel = UnityEngine.Mathf.Clamp(Arg("-nivel", UnityEngine.PlayerPrefs.GetInt("rts", 1)), 0, Redes.Modes.Story.Chapters);
+        /// <summary>Capitulos y bando propio de la historia del RTS: los usa tambien Modes.Story.</summary>
+        public const int StoryChapterCount = 10, StoryAllies = 4;
+
+        public static int RtsLevel = UnityEngine.Mathf.Clamp(Arg("-nivel", UnityEngine.PlayerPrefs.GetInt("rts", 1)), 0, StoryChapterCount);
 
         /// <summary>Atajo de pruebas: -modo, -jug, -bots y -nivel (o ?modo=... en la pagina).</summary>
         private static int Arg(string name, int fallback) => int.TryParse(RedesLog.ReadArgument(name), out int value) ? value : fallback;
@@ -68,7 +71,7 @@ namespace Redes.Core
         public static bool War => IsWar(Active);
 
         /// <summary>Todos los modos admiten hasta 8.</summary>
-        public static int MaxSize(Mode mode) => mode == Mode.Rts && RtsLevel > 0 ? Redes.Modes.Story.Allies : MaxSoldiers;
+        public static int MaxSize(Mode mode) => mode == Mode.Rts && RtsLevel > 0 ? StoryAllies : MaxSoldiers;
         public static int MinSize(Mode mode) => IsCoop(mode) || (mode == Mode.Rts && RtsLevel > 0) ? 1 : 2;
 
         /// <summary>De a cuanto sube y baja la cantidad: en RTS de a dos, para que los bandos queden parejos.</summary>
@@ -92,7 +95,7 @@ namespace Redes.Core
         {
             if (Active == Mode.Solo) return PlayerTeam.None;
             if (Active == Mode.Versus) return (seat + Sides) % 2 == 0 ? PlayerTeam.Blue : PlayerTeam.Red;   // azul sobrevive, rojo es infectado
-            if (Active == Mode.Rts && RtsLevel > 0) return seat < Redes.Modes.Story.Allies ? PlayerTeam.Blue : PlayerTeam.Red;   // historia: las personas contra la IA
+            if (Active == Mode.Rts && RtsLevel > 0) return seat < StoryAllies ? PlayerTeam.Blue : PlayerTeam.Red;   // historia: las personas contra la IA
             if (Zombies) return PlayerTeam.Blue;
             return seat % 2 == 0 ? PlayerTeam.Blue : PlayerTeam.Red;
         }

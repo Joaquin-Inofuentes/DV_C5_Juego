@@ -1,7 +1,7 @@
+using Redes.Art;
 using System.Collections.Generic;
 using Redes.Core;
 using Redes.Player;
-using Redes.Views;
 using UnityEngine;
 using NetworkPlayer = Redes.Player.NetworkPlayer;
 
@@ -193,7 +193,7 @@ namespace Redes.Maps
             if (_river && Random.value < Time.deltaTime * 14f)
             {
                 float z = Random.Range(-15f, 15f);
-                Fx.Mote(_center + new Vector3(RiverAt(z) + Random.Range(-1.8f, 1.8f), 0.15f, z), Vector3.back * 2.5f, new Color(0.9f, 0.97f, 1f, 0.8f), 0.22f, 0.5f);
+                GameBus.Emit(new FxRequested(FxKind.Mote, _center + new Vector3(RiverAt(z) + Random.Range(-1.8f, 1.8f), 0.15f, z), new Color(0.9f, 0.97f, 1f, 0.8f), 0.22f, 0.5f, way: Vector3.back * 2.5f));
             }
             if (_storm) Strikes(time);
             if (_twister) Funnel(time);
@@ -219,17 +219,17 @@ namespace Redes.Maps
                 _warnFill.position = spot + Vector3.up * 0.06f;
                 float grow = into / StrikeWarning;
                 _warnFill.localScale = new Vector3(grow, 1f, grow);
-                if (Random.value < Time.deltaTime * 20f) Fx.Sparks(spot + Vector3.up * 0.3f, new Color(1f, 0.95f, 0.5f), 2);
+                if (Random.value < Time.deltaTime * 20f) GameBus.Emit(new FxRequested(FxKind.Sparks, spot + Vector3.up * 0.3f, new Color(1f, 0.95f, 0.5f), count: 2));
             }
             if (n > 0 && n != _flashed && into >= StrikeWarning && into < StrikeWarning + 0.5f)
             {
                 _flashed = n;
                 Vector3 spot = StrikeSpot(n);
                 Bolts.Draw(spot + new Vector3(Random.Range(-3f, 3f), 18f, 3f), spot, 0.55f, 0.28f);
-                Fx.Sparks(spot + Vector3.up * 0.5f, new Color(0.8f, 0.9f, 1f), 40);
-                Fx.Ring(spot, new Color(1f, 1f, 0.7f, 0.9f), StrikeRadius * 2.4f, 0.4f);
+                GameBus.Emit(new FxRequested(FxKind.Sparks, spot + Vector3.up * 0.5f, new Color(0.8f, 0.9f, 1f), count: 40));
+                GameBus.Emit(new FxRequested(FxKind.Ring, spot, new Color(1f, 1f, 0.7f, 0.9f), StrikeRadius * 2.4f, 0.4f));
                 Redes.Art.LightRig.Flash(spot, 14f, new Color(1.2f, 1.2f, 1.6f), 0.3f);
-                CameraShake.Trigger(0.25f, 0.2f);
+                GameBus.Emit(new ShakeRequested(0.25f, 0.2f));
             }
         }
 
@@ -266,10 +266,10 @@ namespace Redes.Maps
             {
                 float angle = Random.value * Mathf.PI * 2f, r = Random.Range(0.6f, 2.6f);
                 Vector3 round = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                Fx.Mote(eye + round * r + Vector3.up * Random.Range(0.2f, 4f), Vector3.Cross(Vector3.up, round) * 9f + Vector3.up * 2f, new Color(0.9f, 0.92f, 1f, 0.7f), Random.Range(0.15f, 0.4f), 0.35f);
+                GameBus.Emit(new FxRequested(FxKind.Mote, eye + round * r + Vector3.up * Random.Range(0.2f, 4f), new Color(0.9f, 0.92f, 1f, 0.7f), Random.Range(0.15f, 0.4f), 0.35f, way: Vector3.Cross(Vector3.up, round) * 9f + Vector3.up * 2f));
             }
-            if (Random.value < Time.deltaTime * 25f) Fx.Puff(eye + Random.insideUnitSphere, new Color(0.85f, 0.85f, 0.9f, 0.5f), 1.2f);
-            if (Random.value < Time.deltaTime * 12f) Fx.Chips(eye + Vector3.up, new Color(0.85f, 0.65f, 0.4f), 3);
+            if (Random.value < Time.deltaTime * 25f) GameBus.Emit(new FxRequested(FxKind.Puff, eye + Random.insideUnitSphere, new Color(0.85f, 0.85f, 0.9f, 0.5f), 1.2f));
+            if (Random.value < Time.deltaTime * 12f) GameBus.Emit(new FxRequested(FxKind.Chips, eye + Vector3.up, new Color(0.85f, 0.65f, 0.4f), count: 3));
         }
 
         /// <summary>El soldado atrapado gira en el aire, sale volando, cae y se levanta.</summary>

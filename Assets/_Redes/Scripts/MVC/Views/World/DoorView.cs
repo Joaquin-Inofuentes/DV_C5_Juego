@@ -1,3 +1,4 @@
+using Redes.Art;
 using Redes.Maps;
 using Redes.Photon;
 using UnityEngine;

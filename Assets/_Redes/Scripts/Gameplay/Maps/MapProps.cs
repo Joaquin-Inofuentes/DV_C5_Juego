@@ -163,7 +163,7 @@ namespace Redes.Maps
             if (!alive)
             {
                 FractureBuilder.Shatter(gameObject, transform.position);
-                Views.VFXManager.Instance?.PlayDebris(transform.position + Vector3.up);
+                Redes.Core.GameBus.Emit(new Redes.Core.FxRequested(Redes.Core.FxKind.Debris, transform.position + Vector3.up));
                 Wobble.HitAround(transform.position, 3f, 0.6f);
             }
             gameObject.SetActive(alive);

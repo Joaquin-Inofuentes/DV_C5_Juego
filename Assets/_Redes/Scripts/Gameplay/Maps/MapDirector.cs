@@ -1,8 +1,8 @@
+using Redes.Art;
 using System.Collections.Generic;
 using Redes.Core;
 using Redes.Photon;
 using Redes.Player;
-using Redes.Views;
 using UnityEngine;
 using NetworkPlayer = Redes.Player.NetworkPlayer;
 
@@ -68,23 +68,7 @@ namespace Redes.Maps
             MapProps.Build(Instance, Instance._center, Instance._props);
             foreach (var _ in Instance._props) Instance._propBack.Add(0f);
             Instance.Traps = Traps.Create(Instance, Instance._center);
-            go.AddComponent<PickupView>().Bind(match);
-            go.AddComponent<AlertsView>().Bind(match);
-            go.AddComponent<MatchOverlayView>();
-            go.AddComponent<ModeView>().Bind(match);
-            go.AddComponent<WarView>().Bind(match);
-            go.AddComponent<FxDirector>().Bind(match);
-            if (MatchSetup.Active == Mode.Flags)
-            {
-                go.AddComponent<FlagView>().Bind(match);
-                go.AddComponent<Redes.Controllers.FlagWatcher>().Bind(match);
-            }
-            if (MatchSetup.Zombies)
-            {
-                go.AddComponent<SurvivalView>().Bind(match);
-                go.AddComponent<DefenseView>().Bind(match);
-                go.AddComponent<DoorView>().Bind(match);
-            }
+            GameBus.Emit(new MapBuilt(go, match));   // las vistas se cuelgan solas del mapa
         }
 
         // ---------------------------------------------------------------- armado
@@ -542,7 +526,6 @@ namespace Redes.Maps
         }
 
         /// <summary>Empuje del viento sobre los jugadores en este momento.</summary>
-        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void TabletVibrate(int milliseconds);
 
         /// <summary>La lava que esta quemando a alguien de este equipo tiembla, sacude la camara y hace vibrar el telefono.</summary>
         private void Burn(bool playing)
@@ -558,11 +541,9 @@ namespace Redes.Maps
             foreach (Transform mesh in _lavaMeshes) if (mesh != null) mesh.localPosition = shake;
             if (!burning || Time.time < _nextShake) return;
             _nextShake = Time.time + 0.25f;
-            CameraShake.Trigger(0.45f, 0.25f);
-            DamageFlashView.Instance?.Flash();
-#if UNITY_WEBGL && !UNITY_EDITOR
-            TabletVibrate(180);
-#endif
+            GameBus.Emit(new ShakeRequested(0.45f, 0.25f));
+            GameBus.Emit(new DamageTaken());
+            GameBus.Emit(new VibrationRequested(180));
         }
 
         public Vector3 Wind()
@@ -589,7 +570,7 @@ namespace Redes.Maps
                 if (_train.gameObject.activeSelf != passing)
                 {
                     _train.gameObject.SetActive(passing);
-                    if (passing) CameraShake.Trigger(0.35f, 1.4f);
+                    if (passing) GameBus.Emit(new ShakeRequested(0.35f, 1.4f));
                 }
                 if (passing)
                 {
@@ -613,7 +594,7 @@ namespace Redes.Maps
 
             if (_match == null || _match.Object == null || !_match.Object.IsValid) return;
             if (_barrels.Count > 0) ShowBarrels(_match.BarrelsDown);
-            ShowZaps();
+            Tesla.Show();
             if (_match.PropsDown != _shownProps)
             {
                 _shownProps = _match.PropsDown;
@@ -641,14 +622,14 @@ namespace Redes.Maps
             Redes.Art.LightRig.Flash(position, radius * 3f, new Color(1.3f, 0.7f, 0.3f), 0.45f);
             foreach (KickBall ball in KickBall.All)
                 if ((ball.transform.position - position).sqrMagnitude < (radius + 3f) * (radius + 3f)) ball.Push(position, 13f);
-            Fx.Explosion(position, radius);
-            CameraShake.Trigger(0.35f, 0.25f);
+            GameBus.Emit(new FxRequested(FxKind.Explosion, position, size: radius));
+            GameBus.Emit(new ShakeRequested(0.35f, 0.25f));
             if (_boom == null)
             {
                 var bomb = FindAnyObjectByType<Redes.Combat.DestructibleBombObstacle>();
                 if (bomb != null) _boom = bomb.ExplosionSound;
             }
-            Sfx.Play(_boom, 0.6f, null, 0.06f);
+            GameBus.Emit(new SoundRequested(_boom, 0.6f, 0.06f));
         }
 
         // ---------------------------------------------------------------- dano (solo host)
@@ -786,65 +767,11 @@ namespace Redes.Maps
             }
         }
 
-        // ---- torres electricas ----
-        private const int Towers = 4;
-        private readonly Dictionary<MapProp, float> _zapped = new Dictionary<MapProp, float>();
-        private readonly int[] _zapsSeen = new int[Towers];
+        private TeslaGrid _tesla;
+        private TeslaGrid Tesla => _tesla ?? (_tesla = new TeslaGrid(_match, _props));
 
-        private int TowerNumber(MapProp tower)
-        {
-            int n = 0;
-            foreach (MapProp prop in _props)
-            {
-                if (prop == tower) return n;
-                if (prop.Kind == MapProp.Sort.Tower) n++;
-            }
-            return -1;
-        }
-
-        /// <summary>Hacia donde salta el rayo numero i de la descarga: igual en todos los equipos.</summary>
-        private static Vector3 ZapEnd(MapProp tower, int count, int i)
-        {
-            var random = new System.Random(tower.Index * 131 + count * 17 + i);
-            float angle = (float)random.NextDouble() * Mathf.PI * 2f, far = 3f + (float)random.NextDouble() * 4f;
-            return tower.transform.position + new Vector3(Mathf.Cos(angle) * far, 0f, Mathf.Sin(angle) * far);
-        }
-
-        /// <summary>Host: la torre recibio un golpe y descarga tres rayos alrededor.</summary>
-        public void Zap(MapProp tower)
-        {
-            int n = TowerNumber(tower);
-            if (_match == null || !_match.Object.HasStateAuthority || n < 0 || n >= Towers) return;
-            if (_zapped.TryGetValue(tower, out float until) && Time.time < until) return;
-            _zapped[tower] = Time.time + 1.1f;
-            int count = _match.Zaps[n] + 1;
-            _match.Zaps.Set(n, count);
-            for (int i = 0; i < 3; i++) Blast(ZapEnd(tower, count, i), 1.6f, 22, -1);
-        }
-
-        private void ShowZaps()
-        {
-            int n = 0;
-            foreach (MapProp prop in _props)
-            {
-                if (prop.Kind != MapProp.Sort.Tower || n >= Towers) continue;
-                int count = _match.Zaps[n];
-                if (count != _zapsSeen[n])
-                {
-                    _zapsSeen[n] = count;
-                    Vector3 top = prop.transform.position + Vector3.up * 3.65f;
-                    for (int i = 0; i < 3; i++)
-                    {
-                        Vector3 end = ZapEnd(prop, count, i);
-                        Bolts.Draw(top, end, 0.3f, 0.3f);
-                        Fx.Sparks(end + Vector3.up * 0.3f, new Color(0.7f, 0.9f, 1f), 18);
-                        Fx.Ring(end, new Color(0.6f, 0.85f, 1f, 0.8f), 3f, 0.3f);
-                    }
-                    Redes.Art.LightRig.Flash(prop.transform.position, 9f, new Color(0.7f, 1f, 1.5f), 0.25f);
-                }
-                n++;
-            }
-        }
+        /// <summary>Host: la torre recibio un golpe y descarga.</summary>
+        public void Zap(MapProp tower) => Tesla.Zap(tower);
 
         /// <summary>El tornado destroza lo que encuentra a su paso.</summary>
         public void Wreck(Vector3 at, float radius)

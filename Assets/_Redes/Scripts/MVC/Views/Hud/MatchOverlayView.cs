@@ -1,3 +1,4 @@
+using Redes.Art;
 using System.Collections.Generic;
 using Redes.Core;
 using Redes.Maps;
@@ -391,8 +392,8 @@ namespace Redes.Views
                         chips.Add(new Chip(Icon.House, Modes.War.CoreHealth(match, PlayerTeam.Red) + "%", RedText));
                         if (story == null)
                         {
-                            chips.Add(new Chip(Icon.Flag, Modes.War.Held(match, PlayerTeam.Blue).ToString(), BlueText));
-                            chips.Add(new Chip(Icon.Flag, Modes.War.Held(match, PlayerTeam.Red).ToString(), RedText));
+                            chips.Add(new Chip(Icon.Flag, Modes.ControlPoints.Held(match, PlayerTeam.Blue).ToString(), BlueText));
+                            chips.Add(new Chip(Icon.Flag, Modes.ControlPoints.Held(match, PlayerTeam.Red).ToString(), RedText));
                         }
                     }
                     return;

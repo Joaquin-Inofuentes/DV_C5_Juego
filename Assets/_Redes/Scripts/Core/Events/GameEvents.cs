@@ -136,4 +136,62 @@ namespace Redes.Core
         public readonly int Seat;
         public TeamShown(UnityEngine.GameObject soldier, PlayerTeam team, int seat) { Soldier = soldier; Team = team; Seat = seat; }
     }
+
+    public enum FxKind { Sparks, Ring, Mote, Puff, Chips, Flash, Explosion, Hit, Blood, Ouch, Shockwave, Debris, Spark }
+
+    /// <summary>Un efecto visual que pide la simulacion; la presentacion decide como se ve.</summary>
+    public readonly struct FxRequested
+    {
+        public readonly FxKind Kind;
+        public readonly UnityEngine.Vector3 At, Way;
+        public readonly UnityEngine.Color Color;
+        public readonly float Size, Life;
+        public readonly int Count;
+
+        public FxRequested(FxKind kind, UnityEngine.Vector3 at, UnityEngine.Color color = default, float size = 1f, float life = 0.5f, int count = 1, UnityEngine.Vector3 way = default)
+        { Kind = kind; At = at; Color = color; Size = size; Life = life; Count = count; Way = way; }
+    }
+
+    public readonly struct MusicDuckRequested
+    {
+        public readonly float Seconds;
+        public MusicDuckRequested(float seconds) => Seconds = seconds;
+    }
+
+    // Lo que la red y la sesion le piden a la interfaz, sin conocerla.
+    public readonly struct LoadingRequested
+    {
+        public readonly string Message;
+        public LoadingRequested(string message) => Message = message;
+    }
+
+    /// <summary>El jugador de este equipo recibio dano.</summary>
+    public readonly struct DamageTaken { }
+
+    public readonly struct VibrationRequested
+    {
+        public readonly int Milliseconds;
+        public VibrationRequested(int milliseconds) => Milliseconds = milliseconds;
+    }
+    public readonly struct ServersUnreachable { }
+    public readonly struct ReturnToLobbyRequested { }
+    public readonly struct OpponentLeft { }
+    public readonly struct MatchEntered { }
+    public readonly struct CinematicStopRequested { }
+
+    public readonly struct RematchStatusChanged
+    {
+        public readonly string Text;
+        public RematchStatusChanged(string text) => Text = text;
+    }
+
+    /// <summary>Los textos y el tono del cierre de la partida, ya resueltos por el modelo.</summary>
+    public readonly struct ResultReady
+    {
+        public readonly string First, Second, Single, Detail;
+        public readonly MatchResult Result;
+        public readonly bool Party;
+        public ResultReady(string first, string second, string single, string detail, MatchResult result, bool party)
+        { First = first; Second = second; Single = single; Detail = detail; Result = result; Party = party; }
+    }
 }

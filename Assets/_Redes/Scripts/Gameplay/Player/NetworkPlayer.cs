@@ -2,7 +2,6 @@ using Fusion;
 using UnityEngine;
 using Redes.Core;
 using Redes.Photon;
-using Redes.Controllers;
 
 namespace Redes.Player
 {
@@ -266,7 +265,7 @@ namespace Redes.Player
             else if (SplitScreen.Enabled) { }
             else if (Object.HasInputAuthority)
             {
-                RedesLog.Info(RedesLog.PLAYER, $"Sending nickname '{GameFlowController.LocalUsername}' for player {Object.InputAuthority} to the host");
+                RedesLog.Info(RedesLog.PLAYER, $"Sending nickname '{PlayerName.Current}' for player {Object.InputAuthority} to the host");
                 RpcSetNickname(PlayerName.Current);
                 RpcSetHue(Hues.Saved);
             }
@@ -282,8 +281,7 @@ namespace Redes.Player
 
             if (Object.HasInputAuthority)
             {
-                var pc = FindAnyObjectByType<Redes.Controllers.HudController>();
-                pc?.Bind(this);
+                GameBus.Emit(new LocalSoldierSpawned(this));
                 GameBus.Emit(new CameraFollowRequested(transform.position));
             }
         }

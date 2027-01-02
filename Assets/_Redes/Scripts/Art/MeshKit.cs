@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Redes.Art;
 
-namespace Redes.Maps
+namespace Redes.Art
 {
     /// <summary>
     /// Modela por codigo: junta formas biseladas en una sola malla (un solo dibujo). Todo color se busca en la

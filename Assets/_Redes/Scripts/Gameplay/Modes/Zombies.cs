@@ -20,14 +20,14 @@ namespace Redes.Modes
     /// Supervivencia: oleadas sin fin. Campana: capitulos con objetivos, puzzles y jefes. Un director dosifica
     /// los especiales y las avalanchas segun como venga el equipo.
     /// </summary>
-    public partial class Zombies
+    public partial class Zombies : IHorde
     {
         public const int Slots = 24, Pools = 20;
         public const float PlateSeconds = 3f, RefugeRadius = 5f;
 
         /// <summary>Se puede comprar: el refugio esta abierto y el soldado esta en el (con un metro de gracia).</summary>
         public static bool InStore(bool open, Vector3 spot, Vector3 at) => open && Vector3.Distance(at, spot) < RefugeRadius + 1f;
-        private const float SpawnEvery = 0.9f, BreakSeconds = 4f, SampleSeconds = 4.5f;
+        private const float SpawnEvery = 0.9f, BreakSeconds = 4f;
 
         public static float PoolRadius(PoolKind kind) => kind == PoolKind.Frag ? 4f : kind == PoolKind.Warning || kind == PoolKind.Flames ? 3f : kind == PoolKind.Lure ? 1f : kind == PoolKind.Bear ? 0.9f : kind == PoolKind.Mine ? 1.1f : kind == PoolKind.Turret ? 0.7f : 2.2f;
 
@@ -61,11 +61,9 @@ namespace Redes.Modes
         private readonly bool[] _awake = new bool[Slots];
         private readonly float[] _poolEnd = new float[Pools], _poolNext = new float[Pools];
         private readonly int[] _poolSeat = new int[Pools], _poolDamage = new int[Pools];
-        private readonly float[] _taking = new float[4];
-        private readonly bool[] _standing = new bool[4];
-        private float _nextSpawn, _breakUntil, _nextSpecial, _nextHorde, _stress, _plates;
+        private float _nextSpawn, _breakUntil, _nextSpecial, _nextHorde, _stress;
         private int _queue, _bosses, _lastHealth;
-        private bool _started, _halfway, _evacuation;
+        private bool _started, _halfway;
         private float _refugeUntil, _safeTime, _nextRest;
         private float _waveAt;   // cuando empezo la oleada, en el reloj sin refugios
         private int _shopped;
@@ -73,6 +71,14 @@ namespace Redes.Modes
         /// <summary>Lo que cada puesto se lleva al capitulo siguiente.</summary>
         private static readonly Dictionary<int, (int coins, int melee, int traps, int mods)> Carry = new Dictionary<int, (int, int, int, int)>();
         private Chapter _chapter;
+        private readonly ChapterMechanics _mechanics;
+        Chapter IHorde.Chapter => _chapter;
+        int IHorde.Size => Size;
+        int IHorde.Round => _round;
+        void IHorde.AdvanceRound() => _round++;
+        int IHorde.SpawnHealth(int kind) => SpawnHealth(kind);
+        void IHorde.Say(int call) => Say(call);
+        void IHorde.Reinforce(int kind, int count) => Reinforce(kind, count);
         private readonly Queue<int> _extra = new Queue<int>();
         private readonly List<Vector4> _births = new List<Vector4>();
         private int _beat, _total, _kills, _round;
@@ -82,6 +88,7 @@ namespace Redes.Modes
         {
             _match = match;
             _instance = this;
+            _mechanics = new ChapterMechanics(match, this);
         }
 
         private int Size => MatchSetup.Size;
@@ -162,7 +169,7 @@ namespace Redes.Modes
             TickPools(_match.Elapsed);
             Barricades();
             Move(_match.Elapsed);
-            Carrying();
+            _mechanics.Carrying();
         }
 
         /// <summary>El director: mide cuanto esta sufriendo el equipo y decide si apretar o dar aire.</summary>
@@ -281,7 +288,7 @@ namespace Redes.Modes
                     won = _match.MissionDone >= _chapter.Target;
                     break;
                 case Goal.Samples:
-                    Collect();
+                    _mechanics.Collect();
                     if (_match.MissionDone == (_round + 1) * 3 && _match.MissionDone < _chapter.Target) NextRound();
                     progress = (float)_match.MissionDone / _chapter.Target;
                     won = _match.MissionDone >= _chapter.Target;
@@ -301,20 +308,20 @@ namespace Redes.Modes
                     won = spawned && health < 0;
                     break;
                 case Goal.Plates:
-                    won = Plates();
+                    won = _mechanics.Plates();
                     progress = (float)_match.MissionDone / _chapter.Target;
                     break;
                 case Goal.Code:
-                    won = Code();
+                    won = _mechanics.Code();
                     progress = (_match.MissionDone * 4f + _match.PuzzleStep) / (_chapter.Target * 4f);
                     break;
                 case Goal.Carry:
-                    won = Deliveries();
+                    won = _mechanics.Deliveries();
                     progress = (float)_match.MissionDone / _chapter.Target;
                     break;
                 case Goal.Escape:
-                    won = Escape(time);
-                    progress = _evacuation ? 0.95f : time / _chapter.Target * 0.9f;
+                    won = _mechanics.Escape(time);
+                    progress = _mechanics.Evacuation ? 0.95f : time / _chapter.Target * 0.9f;
                     break;
             }
 
@@ -362,201 +369,6 @@ namespace Redes.Modes
             _total += count;
         }
 
-        /// <summary>Muestras: un soldado parado encima las va extrayendo.</summary>
-        private void Collect()
-        {
-            for (int s = 0; s < 3; s++)
-            {
-                Vector3 spot = _match.MissionSpots[s];
-                if (spot == Vector3.zero) continue;
-                bool standing = Someone(spot, 2f, false) != null;
-                _taking[s] = standing ? _taking[s] + _match.Runner.DeltaTime : Mathf.Max(0f, _taking[s] - _match.Runner.DeltaTime);
-                if (_taking[s] < SampleSeconds * 2.5f) continue;   // en campana extraer lleva mas
-                _match.MissionSpots.Set(s, Vector3.zero);
-                _match.MissionDone++;
-            }
-        }
-
-        private static NetworkPlayer Someone(Vector3 spot, float radius, bool humansOnly)
-        {
-            var all = PlayerRegistry.All;
-            for (int i = 0; i < all.Count; i++)
-            {
-                if (all[i] == null || all[i].Infected > 0 || !all[i].Health.IsAlive || (humansOnly && all[i].IsBot)) continue;
-                Vector3 to = all[i].transform.position - spot;
-                to.y = 0f;
-                if (to.magnitude < radius) return all[i];
-            }
-            return null;
-        }
-
-        private static int Standing
-        {
-            get
-            {
-                int n = 0;
-                var all = PlayerRegistry.All;
-                for (int i = 0; i < all.Count; i++)
-                    if (all[i] != null && all[i].Infected == 0 && all[i].Health.IsAlive) n++;
-                return n;
-            }
-        }
-
-        /// <summary>Cuantas placas hay que pisar a la vez: una por soldado en pie, hasta tres.</summary>
-        private int PlatesNeeded => Mathf.Clamp(Size, 1, 3);
-
-        /// <summary>Todas las placas pisadas al mismo tiempo durante unos segundos.</summary>
-        private bool Plates()
-        {
-            int needed = PlatesNeeded, pressed = 0, shown = 0;
-            for (int s = 0; s < needed; s++)
-            {
-                Vector3 spot = _match.MissionSpots[s];
-                if (spot == Vector3.zero) continue;
-                shown++;
-                // Si quedan menos en pie que placas, las pisadas quedan trabadas un momento.
-                if (Someone(spot, 1.8f, false) != null) { pressed++; _taking[s] = _match.Elapsed + (Standing < needed ? 9f : 0.2f); }
-                else if (_match.Elapsed < _taking[s]) pressed++;
-            }
-            _plates = shown > 0 && pressed == shown ? _plates + _match.Runner.DeltaTime : 0f;
-            _match.PuzzleStep = pressed;
-            if (_plates < PlateSeconds) return false;
-            _plates = 0f;
-            _match.MissionDone++;
-            Say(6);
-            if (_match.MissionDone >= _chapter.Target) return true;
-            _round++;
-            PlaceTargets();
-            Reinforce(Enemies.Walker, 2 + Size);
-            return false;
-        }
-
-        /// <summary>Los colores (0..3) en el orden pedido por la semilla.</summary>
-        public static int CodeColor(int seed, int step)
-        {
-            var order = new[] { 0, 1, 2, 3 };
-            var random = new System.Random(seed);
-            for (int i = 3; i > 0; i--)
-            {
-                int j = random.Next(i + 1);
-                (order[i], order[j]) = (order[j], order[i]);
-            }
-            return order[step % 4];
-        }
-
-        /// <summary>Cuatro consolas de colores que pisan las personas en el orden que muestra la pantalla.</summary>
-        private bool Code()
-        {
-            for (int s = 0; s < 4; s++)
-            {
-                bool now = Someone(_match.MissionSpots[s], 1.6f, true) != null;
-                bool entered = now && !_standing[s];
-                _standing[s] = now;
-                if (!entered) continue;
-                int done = -1;
-                for (int k = 0; k < _match.PuzzleStep; k++) if (CodeColor(_match.PuzzleSeed, k) == s) done = k;
-                if (done >= 0) continue;   // ya estaba bien puesta
-                if (CodeColor(_match.PuzzleSeed, _match.PuzzleStep) == s) _match.PuzzleStep++;
-                else
-                {
-                    _match.PuzzleStep = 0;
-                    Say(5);
-                    Reinforce(Enemies.Walker, 3 + Size);
-                    Reinforce(Enemies.Runner, 2);
-                }
-            }
-            if (_match.PuzzleStep < 4) return false;
-            _match.MissionDone++;
-            _match.PuzzleStep = 0;
-            _match.PuzzleSeed = Random.Range(1, 1000000);
-            Say(6);
-            return _match.MissionDone >= _chapter.Target;
-        }
-
-        /// <summary>Bidones al generador. El que carga camina lento y no dispara: los otros lo cubren.</summary>
-        private bool Deliveries()
-        {
-            var all = PlayerRegistry.All;
-            Vector3 generator = _match.MissionSpots[3];
-            for (int i = 0; i < all.Count; i++)
-            {
-                NetworkPlayer p = all[i];
-                if (p == null || !p.Carrying) continue;
-                Vector3 to = p.transform.position - generator;
-                to.y = 0f;
-                if (to.magnitude > 2.4f) continue;
-                p.Carrying = false;
-                _match.MissionDone++;
-                Say(6);
-                Reinforce(Enemies.Walker, 1 + Size);
-            }
-            return _match.MissionDone >= _chapter.Target;
-        }
-
-        private void Carrying()
-        {
-            if (_chapter == null || _chapter.Goal != Goal.Carry) return;
-            var all = PlayerRegistry.All;
-            int held = 0;
-            for (int i = 0; i < all.Count; i++)
-            {
-                NetworkPlayer p = all[i];
-                if (p == null || !p.Carrying) continue;
-                if (!p.Health.IsAlive)   // se le cae: queda donde cayo
-                {
-                    p.Carrying = false;
-                    for (int s = 0; s < 3; s++)
-                        if (_match.MissionSpots[s] == Vector3.zero) { _match.MissionSpots.Set(s, Flat(p.transform.position)); break; }
-                    continue;
-                }
-                held++;
-            }
-            int loose = 0;
-            for (int s = 0; s < 3; s++)
-            {
-                Vector3 can = _match.MissionSpots[s];
-                if (can == Vector3.zero) continue;
-                NetworkPlayer taker = Someone(can, 1.5f, true) ?? Someone(can, 1.5f, false);
-                if (taker != null && !taker.Carrying && taker.HeldBy == 0)
-                {
-                    taker.Carrying = true;
-                    _match.MissionSpots.Set(s, Vector3.zero);
-                    held++;
-                }
-                else loose++;
-            }
-            if (loose == 0 && held == 0 && _match.MissionDone < _chapter.Target) PlaceTargets();
-        }
-
-        /// <summary>Final: aguantar hasta que llegue el helicoptero y subir todos juntos.</summary>
-        private bool Escape(float time)
-        {
-            _match.ObjectiveSeconds = Mathf.Max(0f, _chapter.Target - time);
-            if (time < _chapter.Target) return false;
-            if (!_evacuation)
-            {
-                _evacuation = true;
-                _match.MissionSpots.Set(0, Free(MapDefs.Center(MapDefs.Active)));
-                Say(8);
-                Reinforce(Enemies.Walker, 4 + 2 * Size);
-                Reinforce(Enemies.Runner, Size);
-            }
-            Vector3 zone = _match.MissionSpots[0];
-            var all = PlayerRegistry.All;
-            int inside = 0, standing = 0;
-            for (int i = 0; i < all.Count; i++)
-            {
-                if (all[i] == null) continue;
-                if (!all[i].Health.IsAlive) { if (!all[i].IsBot) return false; continue; }   // nadie se queda atras
-                standing++;
-                Vector3 to = all[i].transform.position - zone;
-                to.y = 0f;
-                if (to.magnitude < 4f) inside++;
-            }
-            _match.PuzzleStep = inside;
-            return standing > 0 && inside == standing;
-        }
-
         // ---------------------------------------------------------------- arranque y rondas
 
         private void Begin()
@@ -601,55 +413,7 @@ namespace Redes.Modes
                 case Goal.Samples:
                 case Goal.Plates:
                 case Goal.Code:
-                case Goal.Carry: PlaceTargets(); break;
-            }
-        }
-
-        private static readonly Vector3[] Places =
-        {
-            new Vector3(-13f, 0f, 8f), new Vector3(13f, 0f, 9f), new Vector3(2f, 0f, -11f),
-            new Vector3(13f, 0f, -8f), new Vector3(-13f, 0f, -8f), new Vector3(0f, 0f, 12f)
-        };
-
-        /// <summary>Nidos, muestras, placas, consolas o bidones; cada ronda rota las posiciones.</summary>
-        private void PlaceTargets()
-        {
-            Vector3 center = MapDefs.Center(MapDefs.Active);
-            if (_chapter.Goal == Goal.Code)
-            {
-                int[] corners = { 0, 1, 4, 3 };
-                for (int s = 0; s < 4; s++) _match.MissionSpots.Set(s, Free(center + Places[corners[s]]));
-                return;
-            }
-            if (_chapter.Goal == Goal.Plates)
-            {
-                for (int s = 0; s < 3; s++)
-                {
-                    _taking[s] = 0f;
-                    _match.MissionSpots.Set(s, s < PlatesNeeded ? Free(center + Places[(_round * 2 + s) % Places.Length]) : Vector3.zero);
-                }
-                return;
-            }
-            if (_chapter.Goal == Goal.Carry)
-            {
-                _match.MissionSpots.Set(3, Free(center + Places[3]));
-                int missing = Mathf.Min(3, _chapter.Target - _match.MissionDone);
-                for (int s = 0; s < 3; s++) _match.MissionSpots.Set(s, s < missing ? Free(center + Places[s == 0 ? 4 : s - 1]) : Vector3.zero);
-                return;
-            }
-
-            float side = _round % 2 == 0 ? 1f : -1f;
-            for (int i = 0; i < 3; i++)
-            {
-                Vector3 offset = _round == 2 ? Places[i] * 0.6f : new Vector3(Places[i].x * side, 0f, Places[i].z * side);
-                Vector3 at = Free(center + offset);
-                if (_chapter.Goal == Goal.Samples) { _taking[i] = 0f; _match.MissionSpots.Set(i, at); continue; }
-                int slot = i;
-                for (int k = Slots - 1; k >= 0; k--) if (_match.ZombieKinds[k] == 0) slot = k;
-                _match.ZombieSpots.Set(slot, at);
-                _match.ZombieHealth.Set(slot, SpawnHealth(Enemies.Nest));
-                _match.ZombieKinds.Set(slot, Enemies.Nest);
-                _match.MissionSpots.Set(i, at);
+                case Goal.Carry: _mechanics.PlaceTargets(); break;
             }
         }
 
@@ -658,7 +422,7 @@ namespace Redes.Modes
         {
             _round++;
             HealSquad(35);
-            PlaceTargets();
+            _mechanics.PlaceTargets();
             return 3;
         }
 
@@ -673,13 +437,13 @@ namespace Redes.Modes
             }
         }
 
-        private static Vector3 Flat(Vector3 v)
+        internal static Vector3 Flat(Vector3 v)
         {
             v.y = 0f;
             return v;
         }
 
-        private static Vector3 Free(Vector3 wanted)
+        internal static Vector3 Free(Vector3 wanted)
         {
             Vector3 p = wanted;
             for (int attempt = 0; attempt < 30; attempt++)
@@ -952,7 +716,7 @@ namespace Redes.Modes
                 return;
             }
             // Solo se suelta despues de un rato; si no, hace falta un companero.
-            bool alone = Standing <= 1;
+            bool alone = ChapterMechanics.Standing <= 1;
             if (e.Trait == Trait.Bite)
             {
                 // El perro clava los dientes: no se puede caminar hasta sacudirselo (o hasta que se canse).

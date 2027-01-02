@@ -85,22 +85,43 @@ Todos los jugadores deben tener la misma compilación.
 ## Pools (se reutiliza, no se crea ni destruye)
 Sonidos (`Sfx`), rayos (`Bolts`), partículas (`PooledParticleHelper`, `Fx`) y objetos de red (`PooledObjectProvider`).
 
+## Reglas de capas (se verifican solas)
+```bash
+python3 Tools/arquitectura/revisar.py
+```
+`Core` y `Balance` no conocen a nadie; `Art` solo a `Core`; `Gameplay` y `Photon` (el modelo) no conocen ni vistas ni
+controladores. El modelo avisa por `GameBus` y quien escucha decide qué se ve. El bus se prueba con
+`dotnet run --project Tools/tests/Bus`.
+
+| El modelo avisa | Lo atiende |
+|---|---|
+| `FxRequested`, `DamageTaken`, `VibrationRequested`, `MusicDuckRequested` | `Controllers/EffectsRouter.cs` |
+| `ResultReady`, `CinematicRequested`, `RadioRequested`, `LoadingRequested`, sala y sesión | `Controllers/ScreenRouter.cs` |
+| `MapBuilt` (qué vistas lleva cada modo) | `Controllers/MapViewsInstaller.cs` |
+| `SoundRequested`, `ShakeRequested`, `BulletFired`, cámara, equipo | `Controllers/FeedbackController.cs` |
+
+## Una clase, una tarea
+| Clase | Tarea |
+|---|---|
+| `Photon/Match/RescueRules.cs` | Cómo vuelve un caído |
+| `Gameplay/Modes/ChapterMechanics.cs` | Placas, consolas, bidones, muestras y escape (habla con la horda por `IHorde`) |
+| `Gameplay/Modes/ControlPoints.cs` | Toma de puestos en MOBA y RTS |
+| `Gameplay/Maps/TeslaGrid.cs` | Torres eléctricas |
+| `MVC/Views/World/DownedView.cs` | Cómo se ve y suena un caído |
+| `MVC/Views/World/ActionFeedbackView.cs` | Respuesta a cada baja, compra y objeto usado |
+| `MVC/Views/Common/TabletPage.cs` | Puente de las vistas con la página |
+
 ## Lo que todavía no cumple MVC / SOLID
-- `Zombies.cs`, `War*.cs` y `MatchNetworkController.cs` son clases muy grandes que mezclan reglas, estado y red.
-- `Gameplay/Maps/` (`MapDirector`, `MapProps`, `Pickups`, `Weather`) construye y anima geometría junto con reglas; solo
-  los destruibles tienen catálogo (`PropCatalog`). `FractureBuilder` y `DestructibleBombObstacle` también crean visuales.
-- El cuerpo que dibuja la vista es el mismo objeto que lleva la caja de impacto (zombies, tropas, limusina). La caja la
-  arma el juego (`Attach`), pero la vista mueve y escala ese transform: una animación nueva puede mover el blanco.
-- `WarView.Shot` repite a ojo la elección de blanco de las torres (el destello puede no coincidir con el daño) y el
-  anillo de alcance de la torre tiene su radio escrito en el modelo.
-- `ModeView` decide cuándo no se ve a una `SOMBRA` (la distancia ya está en `Enemies`).
-- Código de juego llama directo a la vista (`VFXManager`, `Fx`, `TeamVisual`, `SoldierFade`) en lugar de avisar
-  con eventos; `PlayerAnimationView` además reporta la intensidad de la pelea a la música.
+- `Zombies.cs` (unas 1100 líneas), `MapDirector.cs`, `War.cs` y `MatchNetworkController.cs` siguen grandes: mezclan
+  reglas, estado y red.
+- `Gameplay/Maps/` y `Weather` construyen y animan geometría junto con reglas.
+- El cuerpo que dibuja la vista es el mismo objeto que lleva la caja de impacto (zombies, tropas, limusina).
+- `FxDirector` concentra casi todos los efectos y `ModeView` dibuja demasiadas cosas distintas.
+- `WarView.Shot` repite la elección de blanco de las torres.
 - Los catálogos son estáticos y los modos se eligen con `if` sobre `MatchSetup`: agregar un modo toca varios archivos.
-- `FxDirector` concentra casi todos los efectos, y `ModeView` dibuja demasiadas cosas distintas.
-- Banderas, limusina, refugio, puzzles y cuerpos de los efectos están modelados dentro de las vistas, sin catálogo.
-- `TeamVisual` y `PlayerCrouch`/`SoldierFade` tocan materiales de cualquier animador de soldado: uno nuevo debe admitir
-  `_Color`, `_BaseColor` y `_EmissionColor`.
+- El modelo todavía alcanza a la presentación de tres formas que el verificador no marca: `Gameplay` usa arte
+  (`Art/`) para armar sus mallas, los rayos (`Bolts`) y `LightRig.Flash`.
+- Banderas, limusina, refugio y puzzles se modelan dentro de las vistas, sin catálogo.
 
 ## Final de partida y nombres
 | Capa | Archivo |
@@ -113,13 +134,11 @@ Sonidos (`Sfx`), rayos (`Bolts`), partículas (`PooledParticleHelper`, `Fx`) y o
 
 ## Avisos y efectos por el bus
 
-La simulación no llama a la presentación para sonar ni para dibujar golpes: emite `SoundRequested`,
-`ShakeRequested`, `BulletFired` y `SoldierFaded`, y `MVC/Controllers/FeedbackController.cs` los conecta con
-las vistas. Las banderas salen como `FlagChanged` (las detecta `FlagWatcher`) y el corte de audio como
+La simulación no llama a la presentación: emite sucesos y los controladores los conectan con las vistas. Las banderas salen como `FlagChanged` (las detecta `FlagWatcher`) y el corte de audio como
 `AudioGateChanged`.
 
 La cámara, la marca de impacto y los colores de equipo también salen por el bus (`CameraFollowRequested`,
-`HitLanded`, `TeamShown`). `MapDirector` compone las vistas del mapa: es la raíz de composición.
+`HitLanded`, `TeamShown`). `MapViewsInstaller` compone las vistas del mapa.
 
 ## Puntos para mods
 

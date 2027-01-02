@@ -2,7 +2,6 @@ using UnityEngine;
 using Fusion;
 using Redes.Core;
 using Redes.Photon;
-using Redes.Views;
 
 namespace Redes.Combat
 {
@@ -58,7 +57,7 @@ namespace Redes.Combat
 
             int fragments = FractureBuilder.Shatter(_target, position);
             RedesLog.Info(RedesLog.VFX, $"Prop '{name}' fractured into {fragments} fragments");
-            VFXManager.Instance?.PlayDebris(position);
+            Redes.Core.GameBus.Emit(new Redes.Core.FxRequested(Redes.Core.FxKind.Debris, position));
             Redes.Core.GameBus.Emit(new Redes.Core.ShakeRequested(0.2f, 0.2f));
             Redes.Core.GameBus.Emit(new Redes.Core.SoundRequested(_breakSound, 0.5f, 0.06f));   // una caja no suena como una bomba
 

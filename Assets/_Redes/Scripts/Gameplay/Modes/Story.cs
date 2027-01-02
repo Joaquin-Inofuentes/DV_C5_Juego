@@ -1,3 +1,4 @@
+using Redes.Core;
 using UnityEngine;
 
 namespace Redes.Modes
@@ -23,9 +24,9 @@ namespace Redes.Modes
     /// <summary>"IRON FRONT": la historia del RTS. El capitulo 0 es la escaramuza clasica.</summary>
     public static class Story
     {
-        public const int Chapters = 10;
+        public const int Chapters = MatchSetup.StoryChapterCount;
         /// <summary>En la historia juegan hasta 4 del lado propio; los puestos 4 en adelante son los rivales.</summary>
-        public const int Allies = 4;
+        public const int Allies = MatchSetup.StoryAllies;
         /// <summary>Los rivales tardan mas en volver: si no, ningun capitulo se puede cerrar.</summary>
         public const float RivalRespawn = 15f;
 

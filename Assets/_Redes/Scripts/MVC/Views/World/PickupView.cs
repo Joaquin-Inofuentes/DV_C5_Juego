@@ -1,3 +1,4 @@
+using Redes.Art;
 using Redes.Maps;
 using Redes.Photon;
 using UnityEngine;
@@ -10,11 +11,6 @@ namespace Redes.Views
         private readonly GameObject[] _shown = new GameObject[Pickups.Slots];
         private readonly int[] _kinds = new int[Pickups.Slots];
         private MatchNetworkController _match;
-#if UNITY_WEBGL && !UNITY_EDITOR
-        [System.Runtime.InteropServices.DllImport("__Internal")] private static extern void TabletToast(string text);
-#else
-        private static void TabletToast(string text) { }
-#endif
 
         /// <summary>Si lo que desaparecio estaba a los pies del soldado de este aparato, lo agarro el.</summary>
         private void Announce(PickupKind kind, Vector3 at)
@@ -24,7 +20,7 @@ namespace Redes.Views
             Vector3 d = local.transform.position - at;
             if (d.x * d.x + d.z * d.z > 5f) return;
             string name = Pickups.Label(kind);
-            TabletToast((Weapon.IsGun(kind) ? "Agarraste un arma: " : "Agarraste ") + name);
+            TabletPage.Toast((Weapon.IsGun(kind) ? "Agarraste un arma: " : "Agarraste ") + name);
             UiSounds.Play(Cue.LevelUp);
             var burst = new GameObject("Got");
             burst.transform.position = at + Vector3.up;

@@ -1,6 +1,6 @@
+using Redes.Core;
 using Redes.Art;
 using Redes.Maps;
-using Redes.Views;
 using UnityEngine;
 
 namespace Redes.Props
@@ -137,8 +137,8 @@ namespace Redes.Props
             if (Time.time < _next) return;
             _next = Time.time + Random.Range(0.08f, 0.45f);
             Vector3 top = transform.position + Vector3.up * 3.65f;
-            Fx.Sparks(top, new Color(0.6f, 0.85f, 1f), 3);
-            Fx.Flash(top, new Color(0.45f, 0.7f, 1f, 0.6f), 1.1f, 0.12f);
+            GameBus.Emit(new FxRequested(FxKind.Sparks, top, new Color(0.6f, 0.85f, 1f), count: 3));
+            GameBus.Emit(new FxRequested(FxKind.Flash, top, new Color(0.45f, 0.7f, 1f, 0.6f), 1.1f, 0.12f));
             if (Random.value < 0.35f) Bolts.Draw(top, top + Random.onUnitSphere * 1.1f, 0.09f, 0.1f);
         }
     }

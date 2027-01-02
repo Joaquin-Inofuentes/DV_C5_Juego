@@ -2,7 +2,6 @@ using Fusion;
 using UnityEngine;
 using Redes.Core;
 using Redes.Combat;
-using Redes.Views;
 
 namespace Redes.Player
 {
@@ -65,12 +64,9 @@ namespace Redes.Player
             bool own = Object.HasInputAuthority;
             Redes.Core.GameBus.Emit(new Redes.Core.SoundRequested(_hitSound, own ? 1f : 0.6f, 0.06f, own));
 
-            if (VFXManager.Instance != null)
-            {
-                VFXManager.Instance.PlayHit(center, Quaternion.LookRotation(direction));
-                VFXManager.Instance.PlayBlood(center, direction, killed ? 2.5f : 1f);
-                if (killed) VFXManager.Instance.PlayOuch(transform.position);   // las demas quejas las da PlayerAnimationView
-            }
+            Redes.Core.GameBus.Emit(new Redes.Core.FxRequested(Redes.Core.FxKind.Hit, center, way: direction));
+            Redes.Core.GameBus.Emit(new Redes.Core.FxRequested(Redes.Core.FxKind.Blood, center, size: killed ? 2.5f : 1f, way: direction));
+            if (killed) Redes.Core.GameBus.Emit(new Redes.Core.FxRequested(Redes.Core.FxKind.Ouch, transform.position));   // las demas quejas las da PlayerAnimationView
 
             RedesLog.Info(RedesLog.VFX, $"Damage feedback on player {Object.InputAuthority} (local={Object.HasInputAuthority}, killed={killed})");
 
@@ -78,7 +74,7 @@ namespace Redes.Player
             if (!Object.HasInputAuthority) return;
 
             Redes.Core.GameBus.Emit(new Redes.Core.ShakeRequested(killed ? 0.7f : 0.35f, 0.3f));
-            DamageFlashView.Instance?.Flash();
+            Redes.Core.GameBus.Emit(new Redes.Core.DamageTaken());
         }
 
         private NetworkPlayer _owner;

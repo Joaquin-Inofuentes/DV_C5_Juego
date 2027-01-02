@@ -1,7 +1,7 @@
+using Redes.Core;
 using System.Collections.Generic;
 using Redes.Art;
 using Redes.Player;
-using Redes.Views;
 using UnityEngine;
 using NetworkPlayer = Redes.Player.NetworkPlayer;
 

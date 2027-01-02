@@ -41,6 +41,9 @@ namespace Redes.Photon
 
         public static bool Active => TabletTouchActive() != 0;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Register() => Core.SplitScreen.Touch = () => Active;
+
         /// <summary>Los sticks solo existen mientras se juega: en menus taparian botones.</summary>
         public static void SetVisible(bool visible) => TabletShowSticks(!visible ? 0 : !SplitScreen.Split ? 1 : 2);
 

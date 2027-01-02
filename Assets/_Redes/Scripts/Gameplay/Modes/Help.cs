@@ -1,4 +1,5 @@
-namespace Redes.Core
+using Redes.Core;
+namespace Redes.Modes
 {
     /// <summary>Que hay que hacer y con que teclas: se muestra al preparar la partida y en la cuenta regresiva.</summary>
     public static class Help

@@ -4,7 +4,6 @@ using UnityEngine.UI;
 using System.Collections;
 using Redes.Player;
 using Redes.Core;
-using Redes.Views;
 
 namespace Redes.Combat
 {
@@ -271,7 +270,7 @@ namespace Redes.Combat
                 Destroy(_explosionParticles.gameObject, 4.0f);
             }
 
-            VFXManager.Instance?.PlayShockwave(transform.position, _explosionRadius);
+            Redes.Core.GameBus.Emit(new Redes.Core.FxRequested(Redes.Core.FxKind.Shockwave, transform.position, size: _explosionRadius));
         }
     }
 }

@@ -6,9 +6,7 @@ using Fusion;
 using Fusion.Sockets;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Redes.Controllers;
 using Redes.Core;
-using Redes.Views;
 
 namespace Redes.Photon
 {
@@ -100,7 +98,7 @@ namespace Redes.Photon
                 {
                     // En equipos lentos el primer intento puede caer mientras el navegador esta trabado: se reintenta.
                     RedesLog.Warn(RedesLog.LOBBY, $"Lobby join failed ({result.ShutdownReason}), retrying");
-                    FindAnyObjectByType<GameFlowController>()?.ShowServersUnreachable();
+                    GameBus.Emit(new ServersUnreachable());
                     DestroyRunner(ref _lobbyRunner);
                     if (!_isInSession) Invoke(nameof(StartLobbyWatch), LobbyRetryDelay * 2f);
                 }
@@ -397,7 +395,7 @@ namespace Redes.Photon
 
         private void MarkOpponentLeft()
         {
-            FindAnyObjectByType<ResultView>()?.MarkOpponentLeft();
+            GameBus.Emit(new OpponentLeft());
         }
 
         public void OnConnectedToServer(NetworkRunner runner)
@@ -440,7 +438,7 @@ namespace Redes.Photon
             IsRunning = false;
             _isInSession = false;
             _gameRunner = null;
-            FindAnyObjectByType<GameFlowController>()?.TriggerReturnToLobby();
+            GameBus.Emit(new ReturnToLobbyRequested());
 
             if (shutdownReason != ShutdownReason.Ok && shutdownReason != ShutdownReason.GameClosed)
                 OnConnectionFailed?.Invoke($"Session ended: {shutdownReason}");
@@ -480,7 +478,7 @@ namespace Redes.Photon
 
         public void OnSceneLoadStart(NetworkRunner runner)
         {
-            if (runner == _gameRunner && !runner.IsServer) LoadingScreenView.Instance?.ShowLoading("CARGANDO PARTIDA...");
+            if (runner == _gameRunner && !runner.IsServer) GameBus.Emit(new LoadingRequested("CARGANDO PARTIDA..."));
         }
         public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
         public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token) { }

@@ -106,9 +106,9 @@ namespace Redes.Player
             {
                 Instantiate(prefab, position, Quaternion.identity);
             }
-            else if (Views.VFXManager.Instance != null)
+            else
             {
-                Views.VFXManager.Instance.PlaySpark(position, Quaternion.identity);
+                Redes.Core.GameBus.Emit(new Redes.Core.FxRequested(Redes.Core.FxKind.Spark, position));
             }
         }
     }
