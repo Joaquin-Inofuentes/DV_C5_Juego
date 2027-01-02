@@ -40,7 +40,7 @@ namespace Redes.Views.Screens
                 var icon = new GameObject("Icon", typeof(RawImage)).GetComponent<RawImage>();
                 icon.transform.SetParent(card.transform, false);
                 icon.raycastTarget = false;
-                icon.texture = Resources.Load<Texture2D>("ModeIcons/mode" + i);
+                RemoteArt.Into(icon, "ModeIcons/mode" + i + ".png");
                 icon.rectTransform.sizeDelta = new Vector2(176f, 118f);
                 icon.rectTransform.anchoredPosition = new Vector2(0f, 20f);
                 UiKit.Label(card.transform, Names[i], 16, new Vector2(0f, -63f), new Vector2(184f, 40f));

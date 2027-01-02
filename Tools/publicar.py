@@ -6,6 +6,8 @@ Sube la ultima compilacion que haya en la PC: no compila (para eso, Tools/build.
 """
 import glob, os, shutil, subprocess, sys, zipfile
 
+import unityfs
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 SRC, OUT, ZIP = 'Builds/WebGL', 'Builds/itch', 'Entrega/ArenaDuel_itch.zip'
@@ -33,7 +35,10 @@ def build_folder(make_zip):
         shutil.copytree(SRC + '/StreamingAssets', OUT + '/StreamingAssets')
     for name in PACKED:
         with open(f'{SRC}/Build/{name}', 'rb') as f:
-            data = brotli.compress(f.read(), quality=11)
+            raw = f.read()
+        if name == 'WebGL.data':
+            raw = unityfs.web_data(raw)
+        data = brotli.compress(raw, quality=11, lgwin=24)
         with open(f'{OUT}/Build/{name}.br', 'wb') as f:
             f.write(data)
     if not make_zip:

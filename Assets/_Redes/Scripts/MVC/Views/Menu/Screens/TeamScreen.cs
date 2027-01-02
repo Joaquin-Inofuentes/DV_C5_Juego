@@ -24,7 +24,7 @@ namespace Redes.Views.Screens
                 var icon = new GameObject("Icon", typeof(RawImage)).GetComponent<RawImage>();
                 icon.transform.SetParent(card.transform, false);
                 icon.raycastTarget = false;
-                icon.texture = Resources.Load<Texture2D>("ModeIcons/team" + i);
+                RemoteArt.Into(icon, "ModeIcons/team" + i + ".png");
                 icon.rectTransform.sizeDelta = new Vector2(280f, 250f);
                 icon.rectTransform.anchoredPosition = new Vector2(0f, 34f);
                 UiKit.Label(card.transform, i == 0 ? "AZUL" : "ROJO", 46, new Vector2(0f, -136f), new Vector2(380f, 60f));

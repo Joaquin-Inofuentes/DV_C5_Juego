@@ -132,7 +132,7 @@ namespace Redes.Views.Screens
             var image = new GameObject("Thumb", typeof(RawImage)).GetComponent<RawImage>();
             image.transform.SetParent(card.transform, false);
             image.raycastTarget = false;
-            image.texture = Resources.Load<Texture2D>("Thumbs/map" + map);
+            RemoteArt.Into(image, "Thumbs/map" + map + ".jpg");
             image.rectTransform.sizeDelta = new Vector2(width - 12f, picture);
             image.rectTransform.anchoredPosition = new Vector2(0f, 11f);
             TextFit.OneLine(UiKit.Label(card.transform, name, 17, new Vector2(0f, -picture / 2f - 4f), new Vector2(width, 26f)), name, 17);

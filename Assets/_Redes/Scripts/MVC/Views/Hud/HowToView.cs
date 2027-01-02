@@ -7,7 +7,7 @@ namespace Redes.Views
 {
     /// <summary>
     /// Los primeros segundos de cada partida: el objetivo del modo en tres dibujos, sin frenar el juego.
-    /// Las imagenes (Resources/HowTo/how0..8) se pueden reemplazar sin tocar codigo.
+    /// Las imagenes (StreamingAssets/img/HowTo/how0..8.png) se pueden reemplazar sin tocar codigo.
     /// </summary>
     public class HowToView : MonoBehaviour
     {
@@ -51,7 +51,7 @@ namespace Redes.Views
                 rect.anchoredPosition = new Vector2(0f, -56f);
             }
             _image.rectTransform.anchoredPosition = new Vector2(0f, Tall.Now ? -300f : -96f);   // debajo del reloj, las fichas y el marcador
-            _image.texture = Resources.Load<Texture2D>("HowTo/how" + (int)MatchSetup.Active);
+            _image.texture = RemoteArt.Get("HowTo/how" + (int)MatchSetup.Active + ".png");
             _image.gameObject.SetActive(_image.texture != null);
             _image.color = new Color(1f, 1f, 1f, Mathf.Clamp01((Seconds - match.Elapsed) * 1.5f));
         }

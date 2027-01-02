@@ -150,7 +150,8 @@ namespace Redes.Views
             string icon = "zombie";
             if (p.HeldBy == Weather.Whirled) icon = "tornado";
             else if (p.HeldBy <= Zombies.Slots && Enemies.All[_match.ZombieKinds[p.HeldBy - 1]].Trait == Trait.Bite) icon = "dog";
-            panel.Icon.texture = Resources.Load<Texture2D>("Grab/" + icon);
+            panel.Icon.texture = RemoteArt.Get("Grab/" + icon + ".png");
+            panel.Icon.enabled = panel.Icon.texture != null;
             panel.Title.text = "";
             panel.Help.text = TouchSticks.Active ? "" : "F";
         }
