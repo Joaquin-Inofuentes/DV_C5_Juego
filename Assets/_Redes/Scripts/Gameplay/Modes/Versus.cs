@@ -107,14 +107,14 @@ namespace Redes.Modes
             {
                 case 7: p.Dash = way * 14f; p.DashTimer = Fusion.TickTimer.CreateFromSeconds(p.Runner, 0.55f); break;
                 case 12: p.Dash = way * 13f; p.DashTimer = Fusion.TickTimer.CreateFromSeconds(p.Runner, 0.9f); break;
-                case 14: horde.AddPool(PoolKind.Acid, point, 5f); break;
-                case 20: horde.AddPool(PoolKind.Warning, point, 1f, -1, 30); break;
+                case 14: horde.Floor.AddPool(PoolKind.Acid, point, 5f); break;
+                case 20: horde.Floor.AddPool(PoolKind.Warning, point, 1f, -1, 30); break;
                 case 9: if (near != null) Grab(p, near); else p.AbilityTimer = Fusion.TickTimer.CreateFromSeconds(p.Runner, 1f); break;
                 case 16:
                     var all = PlayerRegistry.All;
                     for (int i = 0; i < all.Count; i++)
                         if (Survivors(all[i]) && Vector3.Distance(all[i].transform.position, from) < 5f) all[i].Blind(4f);
-                    horde.AddPool(PoolKind.Acid, from, 3f);
+                    horde.Floor.AddPool(PoolKind.Acid, from, 3f);
                     horde.Summon(3 + MatchSetup.Size / 2);
                     p.Health.Vanish();
                     MatchNetworkController.Instance.SoldierDied(p, -1);
@@ -137,7 +137,7 @@ namespace Redes.Modes
                     if (p.RespawnTimer.Expired(p.Runner))
                     {
                         p.RespawnTimer = default;
-                        if (horde != null && horde.TryEntrance(out Vector3 spot)) p.Movement.Place(spot + Vector3.up * 0.1f);
+                        if (horde != null && horde.Spawner.TryEntrance(out Vector3 spot)) p.Movement.Place(spot + Vector3.up * 0.1f);
                         Become(p);
                     }
                     continue;

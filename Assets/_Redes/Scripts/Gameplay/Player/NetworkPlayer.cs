@@ -355,10 +355,10 @@ namespace Redes.Player
                 }
                 // El golpe cuerpo a cuerpo vale en todos los modos.
                 // Agarrado: cada toque o disparo cuenta para soltarse.
-                if (HeldBy > 0 && pressed.IsSet(InputButton.Fire) && Object.HasStateAuthority) MatchNetworkController.Instance?.Horde?.Mash(this);
+                if (HeldBy > 0 && pressed.IsSet(InputButton.Fire) && Object.HasStateAuthority) MatchNetworkController.Instance?.Horde?.Grabs.Mash(this);
                 if (pressed.IsSet(InputButton.Shove) && Object.HasStateAuthority && MatchNetworkController.Instance != null)
                 {
-                    if (HeldBy != 0) MatchNetworkController.Instance.Horde?.Struggle(this);
+                    if (HeldBy != 0) MatchNetworkController.Instance.Horde?.Grabs.Struggle(this);
                     else if (MeleeTimer.ExpiredOrNotRunning(Runner))
                     {
                         MeleeTimer = TickTimer.CreateFromSeconds(Runner, Modes.MeleeWeapons.Of(this).Cooldown);

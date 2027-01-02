@@ -75,7 +75,7 @@ namespace Redes.Views
                 EscapeTaps.Clear(slot);
                 if (TouchSticks.Active && playing) TouchSticks.SetVisible(!grabbed);   // los sticks taparian el boton
                 if (grabbed) { panel.Grab.gameObject.SetActive(true); Begin(panel, p); }
-                else if (p != null && (p.Escape >= Zombies.MashNeeded || panel.Taps >= Zombies.MashNeeded)) Explode(panel, p);
+                else if (p != null && (p.Escape >= HordeGrabs.MashNeeded || panel.Taps >= HordeGrabs.MashNeeded)) Explode(panel, p);
                 else panel.Grab.gameObject.SetActive(false);
             }
             Blast(panel);
@@ -84,7 +84,7 @@ namespace Redes.Views
             if (!TouchSticks.Active && Input.GetKeyDown(KeyCode.F) && slot == 0) { panel.Taps++; panel.Punch = 0.22f; }
             if (p.Escape > panel.Escape) UiSounds.Play(Struggle[panel.Sounds++ % Struggle.Length]);
             panel.Escape = p.Escape;
-            float done = Mathf.Clamp01((float)Mathf.Max(p.Escape, panel.Taps) / Zombies.MashNeeded);
+            float done = Mathf.Clamp01((float)Mathf.Max(p.Escape, panel.Taps) / HordeGrabs.MashNeeded);
             panel.Fill.localScale = new Vector3(done, 1f, 1f);
             float t = Time.unscaledTime * 21f;
             panel.Icon.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(t) * 16f, 110f + Mathf.Sin(t * 1.7f) * 12f);

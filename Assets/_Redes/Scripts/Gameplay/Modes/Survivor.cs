@@ -79,14 +79,14 @@ namespace Redes.Modes
             bool mine = p.Mines > 0;
             if (mine) p.Mines--;
             else p.Traps--;
-            horde.AddPool(mine ? PoolKind.Mine : PoolKind.Bear, Ahead(p), Zombies.TrapSeconds, p.Seat);
+            horde.Floor.AddPool(mine ? PoolKind.Mine : PoolKind.Bear, Ahead(p), HazardPools.TrapSeconds, p.Seat);
         }
 
         public static void PlaceTurret(Zombies horde, NetworkPlayer p)
         {
             if (horde == null || p.Turrets <= 0) return;
             p.Turrets--;
-            horde.AddPool(PoolKind.Turret, Ahead(p), Zombies.TurretSeconds, p.Seat);
+            horde.Floor.AddPool(PoolKind.Turret, Ahead(p), HazardPools.TurretSeconds, p.Seat);
         }
 
         private static Vector3 Ahead(NetworkPlayer p)

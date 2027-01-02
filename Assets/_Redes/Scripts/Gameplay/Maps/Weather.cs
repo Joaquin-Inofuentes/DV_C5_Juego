@@ -151,7 +151,7 @@ namespace Redes.Maps
                 NetworkPlayer p = entry.Key;
                 Grip grip = entry.Value;
                 float held = time - grip.Since;
-                bool shaken = Alive(p) && p.HeldBy == Whirled && p.Escape >= Modes.Zombies.MashNeeded;
+                bool shaken = Alive(p) && p.HeldBy == Whirled && p.Escape >= Modes.HordeGrabs.MashNeeded;
                 if (shaken || !Alive(p) || !Carries(p.HeldBy) || held >= HoldSeconds + FlightSeconds + FloorSeconds) { (free ?? (free = new List<NetworkPlayer>())).Add(p); continue; }
                 if (held < HoldSeconds && blowing)
                 {

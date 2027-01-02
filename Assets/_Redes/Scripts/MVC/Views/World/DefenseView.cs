@@ -94,7 +94,7 @@ namespace Redes.Views
             if (kind != PoolKind.Turret) return;
 
             int target = -1;
-            float near = Zombies.TurretRange * Zombies.TurretRange;
+            float near = HazardPools.TurretRange * HazardPools.TurretRange;
             for (int k = 0; k < Zombies.Slots; k++)
             {
                 if (_match.ZombieKinds[k] == 0) continue;
